@@ -1,8 +1,55 @@
-# Zarubka
+<p align="center">
+  <img src="site/icon.png" width="96" height="96" alt="" />
+</p>
 
-Програма для нотаток по проєктах. Кожен проєкт — один суцільний текст, як звичайний md- чи txt-файл. Окремі рядки можна позначити тегом («доступи», «ідея», будь-який свій) або зробити задачею, а потім одним кліком побачити всі задачі чи всі доступи з усіх проєктів. Нотатки зберігаються лише на вашому комп'ютері й зашифровані.
+<h1 align="center">Zarubka</h1>
 
-![Вікно Zarubka](site/screenshot.jpg)
+<p align="center">
+  Зашифровані нотатки по проєктах. Пишете як у звичайному txt, а рядки, які не можна загубити, позначаєте тегом.
+</p>
+
+<p align="center">
+  <a href="https://github.com/byhaskell/zarubka/releases/latest"><img src="https://img.shields.io/github/v/release/byhaskell/zarubka?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=2f6f5e" alt="Остання версія" /></a>
+  <a href="https://github.com/byhaskell/zarubka/releases"><img src="https://img.shields.io/github/downloads/byhaskell/zarubka/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&color=2f6f5e" alt="Завантаження" /></a>
+  <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=e0a043" alt="Зірки на GitHub" /></a>
+  <a href="https://github.com/byhaskell/zarubka/actions/workflows/release.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/release.yml/badge.svg" alt="Release" /></a>
+  <a href="https://github.com/byhaskell/zarubka/actions/workflows/security.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-555?logo=electron&logoColor=white" alt="macOS, Windows, Linux" />
+  <img src="https://img.shields.io/badge/AES--256--GCM-scrypt-2f6f5e?logo=letsencrypt&logoColor=white" alt="AES-256-GCM і scrypt" />
+  <img src="https://img.shields.io/badge/Touch%20ID-Secure%20Enclave-2f6f5e?logo=apple&logoColor=white" alt="Touch ID через Secure Enclave" />
+  <img src="https://img.shields.io/badge/%D1%80%D0%B5%D0%BB%D1%96%D0%B7%D0%B8-SHA256%20%C2%B7%20attestation%20%C2%B7%20SBOM-2f6f5e?logo=githubactions&logoColor=white" alt="Релізи з SHA256SUMS, атестацією та SBOM" />
+  <img src="https://img.shields.io/badge/%D0%B1%D0%B5%D0%B7%20%D1%85%D0%BC%D0%B0%D1%80%D0%B8-%D0%BB%D0%B8%D1%88%D0%B5%20%D0%BD%D0%B0%20%D0%B2%D0%B0%D1%88%D0%BE%D0%BC%D1%83%20%D0%B4%D0%B8%D1%81%D0%BA%D1%83-555" alt="Без хмари, лише на вашому диску" />
+  <a href="https://github.com/byhaskell/zarubka/commits/main"><img src="https://img.shields.io/github/last-commit/byhaskell/zarubka?label=%D0%BE%D1%81%D1%82%D0%B0%D0%BD%D0%BD%D1%96%D0%B9%20%D0%BA%D0%BE%D0%BC%D1%96%D1%82&color=555" alt="Останній коміт" /></a>
+</p>
+
+<p align="center">
+  <a href="https://byhaskell.github.io/zarubka/"><b>Сторінка завантаження</b></a> ·
+  <a href="#завантаження">Файли</a> ·
+  <a href="#доступ-і-захист">Як захищено</a> ·
+  <a href="docs/security.md">Модель загроз</a>
+</p>
+
+![Вікно Zarubka: проєкти й субпроєкти ліворуч, текст праворуч; доступи сховані крапками, біля них кнопки копіювання](site/screenshot.jpg)
+
+Кожен проєкт — один суцільний текст, як звичайний md- чи txt-файл. Окремі рядки можна позначити тегом («доступи», «ідея», будь-який свій) або зробити задачею, а потім одним кліком побачити всі задачі чи всі доступи з усіх проєктів. Нотатки зберігаються лише на вашому комп'ютері й зашифровані. Без хмари, акаунтів і телеметрії.
+
+## Чим корисна
+
+- **Теги біля рядків.** `#доступи` біля назви сервера забирає під тег увесь блок до порожнього рядка. Клік на тезі показує такі блоки з усіх проєктів.
+- **Задачі прямо в тексті.** `- [ ]` стає чекбоксом, а список «Задачі» збирає невиконане з усіх проєктів і субпроєктів.
+- **Паролі не світяться на екрані.** Значення в блоках `#доступи` показуються крапками, кнопка `⧉` копіює їх, а через хвилину буфер обміну очищується.
+- **Субпроєкти, кошик на 30 днів, Cmd+K** для переходу до проєкту, пошук і заміна.
+- **Щоденний зашифрований автобекап** у вибрану теку, наприклад в iCloud Drive.
+- **Touch ID через Secure Enclave.** Ключ сховища загорнутий апаратним ключем, який не покидає чип.
+- **Блокується сама:** після бездіяльності, при блокуванні екрана, перед сном. Навіть коли вікно зависло.
+- **Перевірювані релізи.** До кожного файлу є SHA-256, атестація GitHub про походження збірки та SBOM.
+
+| Усі доступи з усіх проєктів | Задачі з усіх проєктів | Вхід через Touch ID |
+|---|---|---|
+| ![Список блоків з тегом доступи з різних проєктів](site/screenshot-tags.jpg) | ![Список невиконаних задач з різних проєктів і субпроєктів](site/screenshot-tasks.jpg) | ![Екран входу з полем майстер-пароля і кнопкою Touch ID](site/screenshot-lock.jpg) |
 
 ## Завантаження
 
@@ -113,6 +160,18 @@ user: deploy         ← теж під тегом
 - **Touch ID** (macOS 13+, Mac з Apple Silicon або чипом T2) запитується сам щоразу, коли з'являється екран входу. Ключ сховища загорнутий ключем у Secure Enclave, яким macOS дозволяє скористатися лише після відбитка пальця. Скопійований файл без цього Mac і вашого відбитка нічого не дає.
 - Якщо додати або видалити відбиток у системі, ключ Touch ID стає недійсним: програма попросить пароль і запропонує увімкнути Touch ID знову. Нотатки при цьому не губляться.
 - На Windows і Linux вхід поки що лише за паролем.
+
+### Що ще під капотом
+
+- **Жодного мережевого запиту.** Content-Security-Policy забороняє вікну з'єднання (`connect-src 'none'`), оновлень і телеметрії немає.
+- **Ізольоване вікно.** Інтерфейс працює в пісочниці Chromium без доступу до Node.js. Основний процес приймає команди лише від власної сторінки програми, перевіряє тип і довжину кожного аргументу, а шлях до файлу ніколи не бере з інтерфейсу, лише з власних діалогів.
+- **Захищений бінарник.** Electron Fuses вимикають запуск як Node.js, `NODE_OPTIONS` і налагоджувач, а код завантажується тільки з архіву самої програми (`app.asar`), не з підкладених поруч файлів.
+- **Ключі не лишаються в пам'яті.** Після блокування ключ сховища й проміжні ключі затираються нулями, буфер обміну з ключем відновлення очищується.
+- **Файли бачите лише ви.** Тека даних має права `700`, сховище, ключ Touch ID, експорт і ключ відновлення — `600`.
+- **Запис без втрат.** Сховище записується атомарно через тимчасовий файл з `fsync`, а залишки після збою прибираються при старті. Пошкоджений чи підроблений файл не відкриється: кожне поле перевіряється до розшифрування, а дані — після.
+- **Перевірено тестами:** криптоконтейнер, сесія, валідація IPC, імпорт, Touch ID-помічник і автоблокування покриті тестами. Кожен реліз збирається лише після тестів і `npm audit`, а кожен коміт додатково проходить `gitleaks`.
+
+Докладно про модель загроз і обмеження — у [docs/security.md](docs/security.md).
 
 ## Перевірка завантаженого файлу
 
