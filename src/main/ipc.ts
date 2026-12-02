@@ -1,6 +1,13 @@
 import { type BrowserWindow, ipcMain } from 'electron'
 import type { AppStatus, ProjectText, VaultData } from '../shared/types'
 import {
+  biometricEnabled,
+  biometricSupported,
+  disableBiometric,
+  enableBiometric,
+  unlockDek
+} from './biometric'
+import {
   copyRecoveryKey,
   exportEncrypted,
   exportMarkdown,
@@ -27,8 +34,8 @@ export function registerIpc(
       return {
         vault: await session.status(),
         platform: process.platform,
-        biometricSupported: false,
-        biometricEnabled: false
+        biometricSupported: await biometricSupported(),
+        biometricEnabled: biometricEnabled()
       }
     } catch (err) {
       throw new Error(`${vaultPath}\n${(err as Error).message}`, { cause: err })
@@ -38,6 +45,17 @@ export function registerIpc(
   handle('unlockWithPassword', (password: string) => session.unlockWithPassword(password))
   handle('recover', (key: string, password: string) => session.recover(key, password))
   handle('save', (data: VaultData) => session.save(data))
+  handle('unlockWithBiometric', async () => {
+    const dek = await unlockDek()
+    if (!Buffer.isBuffer(dek)) return dek
+    const data = await session.unlockWithDek(dek)
+    if (data) return data
+    await disableBiometric()
+    return 'stale'
+  })
+  handle('setBiometric', (enabled: boolean) =>
+    enabled ? enableBiometric(session.dek()) : disableBiometric()
+  )
   handle('lock', () => {
     session.lock()
     onLocked()

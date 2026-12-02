@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { tagCounts } from '../../../shared/tags'
-import type { TagStyle, VaultData } from '../../../shared/types'
+import type { AppStatus, TagStyle, VaultData } from '../../../shared/types'
+import { biometricLabel } from '../biometric'
 import { tagStyle } from '../view'
 import { NewPassword } from './NewPassword'
 
@@ -8,7 +9,6 @@ type Props = {
   data: VaultData
   update: (fn: (data: VaultData) => VaultData) => void
   onBackup: () => void
-  children?: React.ReactNode
 }
 
 function ChangePassword(): React.JSX.Element {
@@ -97,7 +97,32 @@ function NewRecoveryKey(): React.JSX.Element {
   )
 }
 
-export function Settings({ data, update, onBackup, children }: Props): React.JSX.Element {
+function Biometric(): React.JSX.Element | null {
+  const [status, setStatus] = useState<AppStatus | null>(null)
+  useEffect(() => {
+    window.zarubka.status().then(setStatus)
+  }, [])
+  if (!status?.biometricSupported) return null
+  const label = biometricLabel(status)
+  return (
+    <section>
+      <h2>{label}</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={status.biometricEnabled}
+          onChange={async (e) => {
+            await window.zarubka.setBiometric(e.target.checked)
+            setStatus(await window.zarubka.status())
+          }}
+        />
+        Відкривати через {label}
+      </label>
+    </section>
+  )
+}
+
+export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
   const setTagStyle = (tag: string, change: Partial<TagStyle>): void =>
     update((d) => {
       const current = tagStyle(d.tags, tag)
@@ -125,7 +150,7 @@ export function Settings({ data, update, onBackup, children }: Props): React.JSX
           <NewRecoveryKey />
         </section>
 
-        {children}
+        <Biometric />
 
         <section>
           <h2>Автоблокування</h2>

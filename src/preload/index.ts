@@ -10,6 +10,8 @@ const api: ZarubkaApi = {
   status: invoke('status'),
   setup: invoke('setup'),
   unlockWithPassword: invoke('unlockWithPassword'),
+  unlockWithBiometric: invoke('unlockWithBiometric'),
+  setBiometric: invoke('setBiometric'),
   recover: invoke('recover'),
   save: invoke('save'),
   lock: invoke('lock'),

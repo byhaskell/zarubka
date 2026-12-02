@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { VaultData } from '../../shared/types'
+import type { AppStatus, VaultData } from '../../shared/types'
+import { biometricLabel } from './biometric'
 import { importTextFilesInto } from './importProjects'
 import { AuthFrame } from './screens/AuthFrame'
 import { Recover } from './screens/Recover'
@@ -11,7 +12,15 @@ import { useIdleLock } from './useIdleLock'
 import { Workspace } from './Workspace'
 
 type Phase =
-  'loading' | 'error' | 'setup' | 'showRecovery' | 'welcome' | 'locked' | 'recover' | 'unlocked'
+  | 'loading'
+  | 'error'
+  | 'setup'
+  | 'showRecovery'
+  | 'offerBiometric'
+  | 'welcome'
+  | 'locked'
+  | 'recover'
+  | 'unlocked'
 
 function App(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('loading')
@@ -19,11 +28,16 @@ function App(): React.JSX.Element {
   const [data, setData] = useState<VaultData | null>(null)
   const [recoveryKey, setRecoveryKey] = useState('')
   const [afterKey, setAfterKey] = useState<'welcome' | 'unlocked'>('unlocked')
+  const [status, setStatus] = useState<AppStatus | null>(null)
+  const [autoPrompt, setAutoPrompt] = useState(true)
 
   useEffect(() => {
     window.zarubka
       .status()
-      .then((s) => setPhase(s.vault === 'new' ? 'setup' : 'locked'))
+      .then((s) => {
+        setStatus(s)
+        setPhase(s.vault === 'new' ? 'setup' : 'locked')
+      })
       .catch((e: Error) => {
         setError(e.message)
         setPhase('error')
@@ -35,8 +49,11 @@ function App(): React.JSX.Element {
   const lockNow = useCallback(async () => {
     await flush()
     await window.zarubka.lock()
+    const next = await window.zarubka.status()
     setData(null)
     setRecoveryKey('')
+    setAutoPrompt(false)
+    setStatus(next)
     setPhase('locked')
   }, [flush])
 
@@ -74,9 +91,32 @@ function App(): React.JSX.Element {
           recoveryKey={recoveryKey}
           onContinue={() => {
             setRecoveryKey('')
-            setPhase(afterKey)
+            setPhase(
+              afterKey === 'welcome' && status?.biometricSupported ? 'offerBiometric' : afterKey
+            )
           }}
         />
+      )
+    case 'offerBiometric':
+      return (
+        <AuthFrame>
+          <h2>Входити через {biometricLabel(status!)}?</h2>
+          <p className="hint">
+            Пароль лишається запасним способом. Вимкнути можна будь-коли в налаштуваннях.
+          </p>
+          <div className="row end">
+            <button onClick={() => setPhase('welcome')}>Ні, лише пароль</button>
+            <button
+              className="primary"
+              onClick={async () => {
+                await window.zarubka.setBiometric(true)
+                setPhase('welcome')
+              }}
+            >
+              Увімкнути
+            </button>
+          </div>
+        </AuthFrame>
       )
     case 'welcome':
       return (
@@ -100,6 +140,8 @@ function App(): React.JSX.Element {
     case 'locked':
       return (
         <Unlock
+          biometric={status?.biometricEnabled ? biometricLabel(status) : null}
+          autoPrompt={autoPrompt}
           onUnlocked={(d) => {
             setData(d)
             setPhase('unlocked')

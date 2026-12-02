@@ -52,6 +52,8 @@ export interface ZarubkaApi {
   status(): Promise<AppStatus>
   setup(password: string): Promise<{ data: VaultData; recoveryKey: string }>
   unlockWithPassword(password: string): Promise<VaultData | null>
+  unlockWithBiometric(): Promise<VaultData | 'cancelled' | 'stale'>
+  setBiometric(enabled: boolean): Promise<void>
   recover(
     recoveryKey: string,
     newPassword: string
