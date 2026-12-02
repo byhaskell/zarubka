@@ -1,0 +1,75 @@
+import type { LineRef, Project, TagBlock, TagStyle } from './types'
+
+export const TAG_RE = /(?<=^|\s)#(\p{L}[\p{L}\p{N}_-]*)/gu
+const TASK_RE = /^\s*(?:[-*]\s+)?\[( |x|X)\]\s/
+
+const isBlank = (line: string): boolean => line.trim() === ''
+
+export function lineTags(line: string): string[] {
+  const tags = [...line.matchAll(TAG_RE)].map((m) => m[1].toLowerCase())
+  return [...new Set(tags)]
+}
+
+export function taskState(line: string): 'open' | 'done' | null {
+  const m = TASK_RE.exec(line)
+  if (!m) return null
+  return m[1] === ' ' ? 'open' : 'done'
+}
+
+export function tagBlocks(content: string): TagBlock[] {
+  const lines = content.split('\n')
+  const blocks: TagBlock[] = []
+  lines.forEach((line, startLine) => {
+    const tags = lineTags(line)
+    if (tags.length === 0) return
+    let endLine = startLine
+    while (endLine + 1 < lines.length && !isBlank(lines[endLine + 1])) endLine++
+    for (const tag of tags) blocks.push({ tag, startLine, endLine })
+  })
+  return blocks
+}
+
+function ref(project: Project, line: number, text: string): LineRef {
+  return { projectId: project.id, projectName: project.name, line, text }
+}
+
+export function findTagBlocks(projects: Project[], tag: string): LineRef[] {
+  const wanted = tag.toLowerCase()
+  return projects.flatMap((project) => {
+    const lines = project.content.split('\n')
+    return tagBlocks(project.content)
+      .filter((b) => b.tag === wanted)
+      .map((b) => ({
+        ...ref(project, b.startLine, lines[b.startLine]),
+        blockLines: b.endLine - b.startLine + 1
+      }))
+  })
+}
+
+function findLines(projects: Project[], match: (line: string) => boolean): LineRef[] {
+  return projects.flatMap((project) =>
+    project.content.split('\n').flatMap((text, line) => (match(text) ? [ref(project, line, text)] : []))
+  )
+}
+
+export function findTasks(projects: Project[], done: boolean): LineRef[] {
+  const wanted = done ? 'done' : 'open'
+  return findLines(projects, (line) => taskState(line) === wanted)
+}
+
+export function searchProjects(projects: Project[], query: string): LineRef[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return findLines(projects, (line) => line.toLowerCase().includes(q))
+}
+
+export function tagCounts(projects: Project[], styles: TagStyle[]): { tag: string; count: number }[] {
+  const counts = new Map<string, number>(styles.map((s) => [s.name.toLowerCase(), 0]))
+  for (const project of projects)
+    for (const b of tagBlocks(project.content)) counts.set(b.tag, (counts.get(b.tag) ?? 0) + 1)
+  return [...counts].map(([tag, count]) => ({ tag, count }))
+}
+
+export function openTaskCount(projects: Project[]): number {
+  return findTasks(projects, false).length
+}

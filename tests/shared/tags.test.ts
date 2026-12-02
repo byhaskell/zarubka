@@ -1,0 +1,82 @@
+import { expect, test } from 'vitest'
+import { BUILTIN_TAGS, type Project } from '../../src/shared/types'
+import {
+  findTagBlocks,
+  findTasks,
+  lineTags,
+  openTaskCount,
+  searchProjects,
+  tagBlocks,
+  tagCounts,
+  taskState
+} from '../../src/shared/tags'
+
+const p = (content: string, name = 'P'): Project => ({
+  id: name,
+  name,
+  content,
+  createdAt: '',
+  updatedAt: ''
+})
+
+test('lineTags: real tags, lowercase, unique', () => {
+  expect(lineTags('staging #Доступи and #доступи #idea-2')).toEqual(['доступи', 'idea-2'])
+  expect(lineTags('#ідея на початку')).toEqual(['ідея'])
+})
+
+test('lineTags: not tags', () => {
+  for (const s of ['https://x.io/a#anchor', '#123', 'C# code', '# Заголовок', '&#39;', 'a#b'])
+    expect(lineTags(s)).toEqual([])
+})
+
+test('taskState', () => {
+  expect(taskState('- [ ] зробити')).toBe('open')
+  expect(taskState('  * [x] зроблено')).toBe('done')
+  expect(taskState('[X] теж')).toBe('done')
+  expect(taskState('[ ]без пробілу')).toBe(null)
+  expect(taskState('текст [ ] всередині')).toBe(null)
+})
+
+test('tagBlocks: until blank line, whitespace-only counts as blank', () => {
+  const c = 'вище\nstaging #доступи\nhost: 1\npass: 2\n   \nінше'
+  expect(tagBlocks(c)).toEqual([{ tag: 'доступи', startLine: 1, endLine: 3 }])
+})
+
+test('tagBlocks: tag on last line, two tags on one line', () => {
+  expect(tagBlocks('a\nb #x #y')).toEqual([
+    { tag: 'x', startLine: 1, endLine: 1 },
+    { tag: 'y', startLine: 1, endLine: 1 }
+  ])
+})
+
+test('findTagBlocks returns one ref per block with blockLines', () => {
+  const r = findTagBlocks([p('s #доступи\nhost\n\nq #доступи')], 'Доступи')
+  expect(r).toEqual([
+    { projectId: 'P', projectName: 'P', line: 0, text: 's #доступи', blockLines: 2 },
+    { projectId: 'P', projectName: 'P', line: 3, text: 'q #доступи', blockLines: 1 }
+  ])
+})
+
+test('findTasks splits open/done', () => {
+  const ps = [p('- [ ] a\n- [x] b\nc')]
+  expect(findTasks(ps, false).map((r) => r.text)).toEqual(['- [ ] a'])
+  expect(findTasks(ps, true).map((r) => r.line)).toEqual([1])
+})
+
+test('searchProjects: case-insensitive, every match, empty query → []', () => {
+  const ps = [p('Host A\nhost b'), p('nothing', 'Q')]
+  expect(searchProjects(ps, 'HOST').map((r) => r.line)).toEqual([0, 1])
+  expect(searchProjects(ps, '   ')).toEqual([])
+})
+
+test('tagCounts includes styled tags with 0 and counts blocks', () => {
+  expect(tagCounts([p('a #ідея\nb\n\nc #ідея #нове')], BUILTIN_TAGS)).toEqual(
+    expect.arrayContaining([
+      { tag: 'доступи', count: 0 },
+      { tag: 'ідея', count: 2 },
+      { tag: 'нове', count: 1 }
+    ])
+  )
+})
+
+test('openTaskCount', () => expect(openTaskCount([p('- [ ] a\n- [x] b'), p('[ ] c')])).toBe(2))
