@@ -48,7 +48,9 @@ export function findTagBlocks(projects: Project[], tag: string): LineRef[] {
 
 function findLines(projects: Project[], match: (line: string) => boolean): LineRef[] {
   return projects.flatMap((project) =>
-    project.content.split('\n').flatMap((text, line) => (match(text) ? [ref(project, line, text)] : []))
+    project.content
+      .split('\n')
+      .flatMap((text, line) => (match(text) ? [ref(project, line, text)] : []))
   )
 }
 
@@ -63,7 +65,10 @@ export function searchProjects(projects: Project[], query: string): LineRef[] {
   return findLines(projects, (line) => line.toLowerCase().includes(q))
 }
 
-export function tagCounts(projects: Project[], styles: TagStyle[]): { tag: string; count: number }[] {
+export function tagCounts(
+  projects: Project[],
+  styles: TagStyle[]
+): { tag: string; count: number }[] {
   const counts = new Map<string, number>(styles.map((s) => [s.name.toLowerCase(), 0]))
   for (const project of projects)
     for (const b of tagBlocks(project.content)) counts.set(b.tag, (counts.get(b.tag) ?? 0) + 1)

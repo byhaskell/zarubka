@@ -21,7 +21,10 @@ export type Container = {
 
 const encodeData = (data: unknown): Buffer => Buffer.from(JSON.stringify(data), 'utf8')
 
-async function passwordPart(dek: Buffer, password: string): Promise<Pick<Container, 'kdf' | 'keyByPassword'>> {
+async function passwordPart(
+  dek: Buffer,
+  password: string
+): Promise<Pick<Container, 'kdf' | 'keyByPassword'>> {
   const kdf = newKdfParams()
   return { kdf, keyByPassword: seal(await passwordKey(password, kdf), dek) }
 }
@@ -77,11 +80,18 @@ export function withData(c: Container, dek: Buffer, data: unknown): Container {
   return { ...c, data: seal(dek, encodeData(data)) }
 }
 
-export async function withPassword(c: Container, dek: Buffer, password: string): Promise<Container> {
+export async function withPassword(
+  c: Container,
+  dek: Buffer,
+  password: string
+): Promise<Container> {
   return { ...c, ...(await passwordPart(dek, password)) }
 }
 
-export function withNewRecovery(c: Container, dek: Buffer): { container: Container; recoveryKey: string } {
+export function withNewRecovery(
+  c: Container,
+  dek: Buffer
+): { container: Container; recoveryKey: string } {
   const { keyByRecovery, recoveryKey } = recoveryPart(dek)
   return { container: { ...c, keyByRecovery }, recoveryKey }
 }

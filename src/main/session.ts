@@ -1,0 +1,116 @@
+import { emptyVaultData, type VaultData } from '../shared/types'
+import {
+  type Container,
+  createContainer,
+  dekFromPassword,
+  dekFromRecovery,
+  readData,
+  withData,
+  withNewRecovery,
+  withPassword
+} from './vault/container'
+import { readContainer, writeContainer } from './vault/file'
+
+export type VaultStatus = 'new' | 'locked' | 'unlocked'
+
+export class Session {
+  private container: Container | null = null
+  private key: Buffer | null = null
+  private writes: Promise<void> = Promise.resolve()
+
+  constructor(private readonly vaultPath: string) {}
+
+  async status(): Promise<VaultStatus> {
+    if (this.key) return 'unlocked'
+    return (await readContainer(this.vaultPath)) ? 'locked' : 'new'
+  }
+
+  async setup(password: string): Promise<{ data: VaultData; recoveryKey: string }> {
+    if (await readContainer(this.vaultPath)) throw new Error('Vault already exists')
+    const data = emptyVaultData()
+    const { container, dek, recoveryKey } = await createContainer(password, data)
+    await this.persist(container)
+    this.key = dek
+    return { data, recoveryKey }
+  }
+
+  async unlockWithPassword(password: string): Promise<VaultData | null> {
+    const c = await this.existing()
+    const dek = await dekFromPassword(c, password)
+    return dek ? this.open(c, dek) : null
+  }
+
+  async unlockWithDek(dek: Buffer): Promise<VaultData | null> {
+    const c = await this.existing()
+    try {
+      return this.open(c, dek)
+    } catch {
+      return null
+    }
+  }
+
+  async recover(
+    recoveryKey: string,
+    newPassword: string
+  ): Promise<{ data: VaultData; recoveryKey: string } | null> {
+    const c = await this.existing()
+    const dek = dekFromRecovery(c, recoveryKey)
+    if (!dek) return null
+    const rotated = withNewRecovery(await withPassword(c, dek, newPassword), dek)
+    await this.persist(rotated.container)
+    return { data: this.open(rotated.container, dek), recoveryKey: rotated.recoveryKey }
+  }
+
+  async save(data: VaultData): Promise<void> {
+    await this.persist(withData(this.unlocked(), this.dek(), data))
+  }
+
+  async changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
+    if (!(await dekFromPassword(this.unlocked(), oldPassword))) return false
+    await this.persist(await withPassword(this.unlocked(), this.dek(), newPassword))
+    return true
+  }
+
+  async regenerateRecoveryKey(password: string): Promise<string | null> {
+    if (!(await dekFromPassword(this.unlocked(), password))) return null
+    const { container, recoveryKey } = withNewRecovery(this.unlocked(), this.dek())
+    await this.persist(container)
+    return recoveryKey
+  }
+
+  dek(): Buffer {
+    if (!this.key) throw new Error('Vault is locked')
+    return this.key
+  }
+
+  lock(): void {
+    this.key?.fill(0)
+    this.key = null
+    this.container = null
+  }
+
+  private async existing(): Promise<Container> {
+    const c = await readContainer(this.vaultPath)
+    if (!c) throw new Error('Vault does not exist')
+    return c
+  }
+
+  private open(c: Container, dek: Buffer): VaultData {
+    const data = readData<VaultData>(c, dek)
+    this.container = c
+    this.key = dek
+    return data
+  }
+
+  private unlocked(): Container {
+    if (!this.container) throw new Error('Vault is locked')
+    return this.container
+  }
+
+  // writes are chained so an older snapshot never lands after a newer one
+  private persist(c: Container): Promise<void> {
+    this.container = c
+    this.writes = this.writes.catch(() => {}).then(() => writeContainer(this.vaultPath, c))
+    return this.writes
+  }
+}
