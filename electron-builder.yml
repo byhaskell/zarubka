@@ -1,6 +1,5 @@
 appId: app.zarubka
 productName: Zarubka
-artifactName: Zarubka-${version}-${os}-${arch}.${ext}
 directories:
   buildResources: build
   output: dist
@@ -16,10 +15,13 @@ mac:
   category: public.app-category.productivity
   entitlementsInherit: build/entitlements.mac.plist
   notarize: false
+dmg:
+  artifactName: Zarubka-mac-${arch}.${ext}
 win:
   target: nsis
   executableName: Zarubka
 nsis:
+  artifactName: Zarubka-windows-setup.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
   shortcutName: Zarubka
@@ -29,7 +31,7 @@ linux:
   category: Utility
   maintainer: byhaskell
   synopsis: Зашифровані нотатки по проєктах
-publish:
-  provider: github
-  owner: byhaskell
-  repo: zarubka
+appImage:
+  artifactName: Zarubka-linux.${ext}
+deb:
+  artifactName: Zarubka-linux.${ext}

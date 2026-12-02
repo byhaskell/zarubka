@@ -45,3 +45,19 @@ Touch ID відмикає ключ, який `safeStorage` тримає в Keych
 
 - **macOS:** якщо з'являється «Zarubka пошкоджена» або «не вдалося перевірити розробника», виконайте `xattr -dr com.apple.quarantine /Applications/Zarubka.app` або відкрийте через правий клік → Відкрити.
 - **Windows:** SmartScreen → «Докладніше» → «Однаково запустити».
+
+## Випуск версії
+
+1. `npm version patch` (або `minor` / `major`): змінює версію в `package.json` і створює тег `vX.Y.Z`.
+2. `git push --follow-tags`.
+3. Workflow **Release** збирає інсталятори на macOS, Windows і Linux та публікує GitHub Release з файлами:
+   `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg`, `Zarubka-windows-setup.exe`, `Zarubka-linux.AppImage`, `Zarubka-linux.deb`.
+   Назви файлів не містять версії, тому посилання `releases/latest/download/<файл>` на сторінці завантаження завжди ведуть на останню версію.
+
+## Сторінка завантаження
+
+Сторінка лежить у `site/` і публікується workflow **Pages** при кожній зміні в `site/` (або вручну: Actions → Pages → Run workflow).
+
+Один раз перед першою публікацією увімкніть GitHub Pages: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+
+Адреса: https://byhaskell.github.io/zarubka/
