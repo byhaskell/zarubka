@@ -27,7 +27,11 @@ jobs:
       - run: npm test
       - run: npx electron-vite build
       - name: Package
-        run: npx electron-builder ${{ matrix.target }} --publish never
+        shell: bash
+        # an unset secret arrives as "", which electron-builder reads as a path to the cwd
+        run: |
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; fi
+          npx electron-builder ${{ matrix.target }} --publish never
         env:
           # the same self-signed certificate across versions keeps Touch ID working after updates
           CSC_LINK: ${{ secrets.CSC_LINK }}
