@@ -5,7 +5,9 @@ import { Recover } from './screens/Recover'
 import { RecoveryKey } from './screens/RecoveryKey'
 import { Setup } from './screens/Setup'
 import { Unlock } from './screens/Unlock'
+import { useAutosave } from './useAutosave'
 import { useIdleLock } from './useIdleLock'
+import { Workspace } from './Workspace'
 
 type Phase = 'loading' | 'error' | 'setup' | 'showRecovery' | 'locked' | 'recover' | 'unlocked'
 
@@ -25,12 +27,15 @@ function App(): React.JSX.Element {
       })
   }, [])
 
+  const { flush } = useAutosave(data)
+
   const lockNow = useCallback(async () => {
+    await flush()
     await window.zarubka.lock()
     setData(null)
     setRecoveryKey('')
     setPhase('locked')
-  }, [])
+  }, [flush])
 
   const lockRef = useRef(lockNow)
   useEffect(() => {
@@ -83,10 +88,12 @@ function App(): React.JSX.Element {
       return <Recover onRecovered={showKey} onBack={() => setPhase('locked')} />
     case 'unlocked':
       return (
-        <main style={{ padding: 24 }}>
-          <p>Проєктів: {data?.projects.length}</p>
-          <button onClick={lockNow}>Заблокувати</button>
-        </main>
+        <Workspace
+          data={data!}
+          update={(fn) => setData((d) => (d ? fn(d) : d))}
+          flush={flush}
+          onLock={lockNow}
+        />
       )
   }
 }
