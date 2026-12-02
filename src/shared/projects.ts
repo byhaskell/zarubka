@@ -1,5 +1,5 @@
 import { stripTagBlocks, uniqueName } from './tags'
-import type { Project, ProjectText, VaultData } from './types'
+import type { Project, ProjectText, TrashEntry, VaultData } from './types'
 
 const parentOf = (project: Project, projects: Project[]): Project | undefined =>
   project.parentId ? projects.find((p) => p.id === project.parentId) : undefined
@@ -64,4 +64,60 @@ export function withImported(data: VaultData, imported: ProjectText[]): VaultDat
     if (parent) added[i].parentId = parent
   })
   return { ...data, projects: [...data.projects, ...added] }
+}
+
+export function moveToTrash(data: VaultData, id: string, now: string): VaultData {
+  const removed = projectBundle(data.projects, id)
+  return {
+    ...data,
+    projects: withoutProject(data.projects, id),
+    trash: [...(data.trash ?? []), ...removed.map((project) => ({ project, deletedAt: now }))]
+  }
+}
+
+const inBundle = (entry: TrashEntry, id: string): boolean =>
+  entry.project.id === id || entry.project.parentId === id
+
+export function restoreFromTrash(data: VaultData, id: string): VaultData {
+  const trash = data.trash ?? []
+  const restored = trash.filter((e) => inBundle(e, id)).map((e) => e.project)
+  const projects = [...data.projects, ...restored]
+  return {
+    ...data,
+    // the parent may be gone or may itself have become a subproject meanwhile
+    projects: projects.map((p) => {
+      const parent = p.parentId && projects.find((q) => q.id === p.parentId)
+      return p.parentId && (!parent || parent.parentId) ? { ...p, parentId: undefined } : p
+    }),
+    trash: trash.filter((e) => !inBundle(e, id))
+  }
+}
+
+export function deleteFromTrash(data: VaultData, id: string): VaultData {
+  return { ...data, trash: (data.trash ?? []).filter((e) => !inBundle(e, id)) }
+}
+
+export function purgeTrash(data: VaultData, now: Date, days = 30): VaultData {
+  const cutoff = now.getTime() - days * 24 * 60 * 60 * 1000
+  return { ...data, trash: (data.trash ?? []).filter((e) => Date.parse(e.deletedAt) >= cutoff) }
+}
+
+/** `targetId` null = move to the top level. Keeps subprojects one level deep. */
+export function canMove(projects: Project[], id: string, targetId: string | null): boolean {
+  if (targetId === null) return projects.some((p) => p.id === id)
+  const target = projects.find((p) => p.id === targetId)
+  if (!target || targetId === id || isSubproject(target, projects)) return false
+  return childrenOf(projects, id).length === 0
+}
+
+export function moveProject(data: VaultData, id: string, targetId: string | null): VaultData {
+  if (!canMove(data.projects, id, targetId)) return data
+  return {
+    ...data,
+    projects: data.projects.map((p) =>
+      p.id === id
+        ? { ...p, parentId: targetId ?? undefined, updatedAt: new Date().toISOString() }
+        : p
+    )
+  }
 }

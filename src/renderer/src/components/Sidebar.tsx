@@ -4,6 +4,7 @@ import { openTaskCount, tagCounts } from '../../../shared/tags'
 import type { VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
+import { ProjectMenu } from './ProjectMenu'
 
 type Props = {
   data: VaultData
@@ -12,7 +13,10 @@ type Props = {
   /** Creates a project (a subproject when `parentId` is given) and returns its id. */
   onCreate: (parentId?: string) => string
   onRename: (id: string, name: string) => void
+  /** Moves the project and its subprojects to the trash. */
   onDelete: (id: string) => void
+  onMove: (id: string, targetId: string | null) => void
+  onExport: (id: string) => void
   onImport: () => void
   onLock: () => void
 }
@@ -25,6 +29,11 @@ export function Sidebar(props: Props): React.JSX.Element {
   const openTasks = useMemo(() => openTaskCount(projects), [projects])
   const counts = useMemo(() => tagCounts(projects, data.tags), [projects, data.tags])
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const menuProject = menu ? data.projects.find((p) => p.id === menu.id) : undefined
+  const trashCount = (data.trash ?? []).filter(
+    (e) => !(data.trash ?? []).some((t) => t.project.id === e.project.parentId)
+  ).length
   const commitName = (id: string, value: string): void => {
     if (value.trim()) props.onRename(id, value.trim())
     setRenaming(null)
@@ -70,7 +79,6 @@ export function Sidebar(props: Props): React.JSX.Element {
                 />
               </li>
             )
-          const children = childrenOf(data.projects, p.id).length
           return (
             <li
               key={p.id}
@@ -89,30 +97,64 @@ export function Sidebar(props: Props): React.JSX.Element {
               >
                 {p.name}
               </button>
-              {!isChild && (
-                <button
-                  className="icon add-sub"
-                  title="Новий субпроєкт"
-                  onClick={() => setRenaming(props.onCreate(p.id))}
-                >
-                  +
-                </button>
-              )}
               <button
-                className="icon remove"
-                title="Видалити проєкт"
-                onClick={() => {
-                  const extra = children ? ` разом із субпроєктами (${children})` : ''
-                  if (confirm(`Видалити «${p.name}»${extra}? Текст зникне назавжди.`))
-                    props.onDelete(p.id)
-                }}
+                className="icon more"
+                title="Дії з проєктом"
+                aria-label={`Дії з проєктом ${p.name}`}
+                onClick={(e) => setMenu({ id: p.id, x: e.clientX, y: e.clientY })}
               >
-                ×
+                ⋯
               </button>
             </li>
           )
         })}
       </ul>
+      {trashCount > 0 && (
+        <ul className="side-list">
+          <li className={view.kind === 'trash' ? 'active' : ''}>
+            <button className="side-item muted" onClick={() => onView({ kind: 'trash' })}>
+              Кошик
+              <span className="count">{trashCount}</span>
+            </button>
+          </li>
+        </ul>
+      )}
+      {menuProject && menu && (
+        <ProjectMenu
+          project={menuProject}
+          projects={data.projects}
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          onNewSubproject={() => {
+            setMenu(null)
+            setRenaming(props.onCreate(menuProject.id))
+          }}
+          onRename={() => {
+            setMenu(null)
+            setRenaming(menuProject.id)
+          }}
+          onMove={(target) => {
+            setMenu(null)
+            props.onMove(menuProject.id, target)
+          }}
+          onExport={() => {
+            setMenu(null)
+            props.onExport(menuProject.id)
+          }}
+          onDelete={() => {
+            setMenu(null)
+            const children = childrenOf(data.projects, menuProject.id).length
+            const extra = children ? ` разом із субпроєктами (${children})` : ''
+            if (
+              confirm(
+                `Видалити «${menuProject.name}»${extra}? Його можна відновити з кошика протягом 30 днів.`
+              )
+            )
+              props.onDelete(menuProject.id)
+          }}
+        />
+      )}
       {data.projects.length === 0 && (
         <p className="hint side-empty">Створіть перший проєкт або імпортуйте наявні файли.</p>
       )}

@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+import { maskRefs, secretRanges } from '../../src/shared/secrets'
+
+test('masks everything after the first colon, whole line otherwise', () => {
+  expect(secretRanges('x #доступи\nurl: https://a.b\npass 1\n\nno')).toEqual([
+    { line: 1, from: 5, to: 16, value: 'https://a.b' },
+    { line: 2, from: 0, to: 6, value: 'pass 1' }
+  ])
+})
+
+test('keeps indentation and the tag line visible', () => {
+  expect(secretRanges('db #доступи\n  key:  v1 ')).toEqual([
+    { line: 1, from: 8, to: 10, value: 'v1' }
+  ])
+})
+
+test('ignores other tags and empty values', () => {
+  expect(secretRanges('a #ідея\nurl: x')).toEqual([])
+  expect(secretRanges('a #доступи\nuser:')).toEqual([])
+})
+
+test('a line covered by two #доступи blocks is listed once', () => {
+  expect(secretRanges('a #доступи\nb #доступи\npass 1').map((r) => r.value)).toEqual(['pass 1'])
+})
+
+test('maskRefs hides #доступи values in result lists', () => {
+  const project = {
+    id: 'p',
+    name: 'P',
+    content: 'srv #доступи\npass: hunter2\n\npass: open',
+    createdAt: '',
+    updatedAt: ''
+  }
+  const refs = [
+    { projectId: 'p', projectName: 'P', line: 1, text: 'pass: hunter2' },
+    { projectId: 'p', projectName: 'P', line: 3, text: 'pass: open' }
+  ]
+  expect(maskRefs(refs, [project]).map((r) => r.text)).toEqual(['pass: ••••••••', 'pass: open'])
+})

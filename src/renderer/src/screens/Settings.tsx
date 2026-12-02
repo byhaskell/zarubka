@@ -121,6 +121,46 @@ function NewRecoveryKey(): React.JSX.Element {
   )
 }
 
+function BackupStatus({
+  status
+}: {
+  status: { at?: string; error?: string } | null
+}): React.JSX.Element | null {
+  if (!status) return null
+  if (status.error) return <p className="error">Останній бекап не вдався: {status.error}</p>
+  return (
+    <p className="hint">
+      {status.at
+        ? `Останній бекап: ${new Date(status.at).toLocaleString('uk-UA')}`
+        : 'Бекапів у цій теці ще немає.'}
+    </p>
+  )
+}
+
+function GlobalShortcut(): React.JSX.Element {
+  const [state, setState] = useState<{ enabled: boolean; registered: boolean } | null>(null)
+  useEffect(() => {
+    window.zarubka.getGlobalShortcut().then(setState)
+  }, [])
+  const keys = navigator.platform.startsWith('Mac') ? 'Cmd+Shift+Space' : 'Ctrl+Shift+Space'
+  return (
+    <section>
+      <h2>Глобальна клавіша</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={state?.enabled ?? false}
+          onChange={async (e) => setState(await window.zarubka.setGlobalShortcut(e.target.checked))}
+        />
+        {keys} показує або ховає Zarubka з будь-якої програми
+      </label>
+      {state?.enabled && !state.registered && (
+        <p className="error">Комбінація зайнята іншою програмою.</p>
+      )}
+    </section>
+  )
+}
+
 function Biometric(): React.JSX.Element | null {
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [error, setError] = useState('')
@@ -154,6 +194,10 @@ function Biometric(): React.JSX.Element | null {
 }
 
 export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
+  const [backup, setBackup] = useState<{ at?: string; error?: string } | null>(null)
+  useEffect(() => {
+    window.zarubka.backupStatus().then(setBackup)
+  }, [])
   const setTagStyle = (tag: string, change: Partial<TagStyle>): void =>
     update((d) => {
       const current = tagStyle(d.tags, tag)
@@ -198,6 +242,42 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
           </label>
           <p className="hint">Вимкніть, якщо вставлений текст виглядає як форматований.</p>
         </section>
+
+        <section>
+          <h2>Автобекап</h2>
+          <p className="hint">
+            Раз на день зашифрована копія сховища кладеться в обрану теку; зберігаються останні 14.
+            Відкривається через «Імпорт» майстер-паролем.
+          </p>
+          <p className="backup-dir">
+            {data.settings.backupDir ?? 'Тека не вибрана: бекап вимкнено'}
+          </p>
+          {data.settings.backupDir && <BackupStatus status={backup} />}
+          <div className="row">
+            <button
+              onClick={async () => {
+                const backupDir = await window.zarubka.pickBackupDir()
+                if (!backupDir) return
+                update((d) => ({ ...d, settings: { ...d.settings, backupDir } }))
+                setBackup(await window.zarubka.backupNow(backupDir))
+              }}
+            >
+              {data.settings.backupDir ? 'Змінити теку…' : 'Вибрати теку…'}
+            </button>
+            {data.settings.backupDir && (
+              <button
+                className="link"
+                onClick={() =>
+                  update((d) => ({ ...d, settings: { ...d.settings, backupDir: undefined } }))
+                }
+              >
+                Вимкнути
+              </button>
+            )}
+          </div>
+        </section>
+
+        <GlobalShortcut />
 
         <section>
           <h2>Автоблокування</h2>

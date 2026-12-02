@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest'
 import {
   bundleMarkdown,
+  canMove,
+  deleteFromTrash,
+  moveProject,
+  moveToTrash,
+  purgeTrash,
+  restoreFromTrash,
   isSubproject,
   projectBundle,
   orderedProjects,
@@ -8,7 +14,7 @@ import {
   withImported,
   withoutProject
 } from '../../src/shared/projects'
-import { emptyVaultData, type Project } from '../../src/shared/types'
+import { emptyVaultData, type Project, type VaultData } from '../../src/shared/types'
 
 const P = (id: string, name: string, parentId?: string, content = ''): Project => ({
   id,
@@ -92,4 +98,47 @@ test('isSubproject is false for an orphan', () => {
   expect(isSubproject(ps[2], ps)).toBe(true)
   expect(isSubproject(ps[3], ps)).toBe(false)
   expect(isSubproject(ps[0], ps)).toBe(false)
+})
+
+const vault = (projects: Project[]): VaultData => ({ ...emptyVaultData(), projects })
+const NOW = '2026-12-02T10:00:00.000Z'
+
+test('moveToTrash takes the project with its children; restore brings both back', () => {
+  const d = moveToTrash(vault(ps), 'a', NOW)
+  expect(d.projects.map((p) => p.id)).toEqual(['b', 'x'])
+  expect(d.trash!.map((t) => t.project.id)).toEqual(['a', 'a1'])
+  const r = restoreFromTrash(d, 'a')
+  expect(r.projects.map((p) => p.id)).toEqual(['b', 'x', 'a', 'a1'])
+  expect(r.trash).toEqual([])
+})
+
+test('restoring a subproject whose parent is gone makes it top-level', () => {
+  const d = moveToTrash(vault(ps), 'a1', NOW)
+  const gone = { ...d, projects: d.projects.filter((p) => p.id !== 'a') }
+  expect(restoreFromTrash(gone, 'a1').projects.find((p) => p.id === 'a1')!.parentId).toBeUndefined()
+})
+
+test('purgeTrash drops entries older than 30 days; deleteFromTrash removes one', () => {
+  const d = moveToTrash(moveToTrash(vault(ps), 'b', '2026-10-01T00:00:00.000Z'), 'x', NOW)
+  expect(purgeTrash(d, new Date(NOW)).trash!.map((t) => t.project.id)).toEqual(['x'])
+  expect(deleteFromTrash(d, 'x').trash!.map((t) => t.project.id)).toEqual(['b'])
+})
+
+test('canMove / moveProject keep one level', () => {
+  expect(canMove(ps, 'a', 'b')).toBe(false) // has children
+  expect(canMove(ps, 'b', 'a')).toBe(true)
+  expect(canMove(ps, 'b', 'b')).toBe(false)
+  expect(canMove(ps, 'b', 'a1')).toBe(false) // target is a subproject
+  expect(canMove(ps, 'a1', null)).toBe(true)
+  expect(moveProject(vault(ps), 'b', 'a').projects.find((p) => p.id === 'b')!.parentId).toBe('a')
+  expect(
+    moveProject(vault(ps), 'a1', null).projects.find((p) => p.id === 'a1')!.parentId
+  ).toBeUndefined()
+})
+
+test('restoring a subproject whose parent became a subproject makes it top-level', () => {
+  let d = moveToTrash(vault(ps), 'a1', NOW)
+  d = moveProject(d, 'a', 'b')
+  const restored = restoreFromTrash(d, 'a1').projects.find((p) => p.id === 'a1')!
+  expect(restored.parentId).toBeUndefined()
 })

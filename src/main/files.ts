@@ -65,7 +65,7 @@ export async function pickEncryptedFile(win: BrowserWindow): Promise<string | nu
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
     title: 'Імпорт зашифрованого файлу',
     properties: ['openFile'],
-    filters: [{ name: 'Zarubka', extensions: ['zrbx'] }]
+    filters: [{ name: 'Zarubka', extensions: ['zrbx', 'zrb'] }]
   })
   pickedEncryptedFile = canceled ? null : filePaths[0]
   return pickedEncryptedFile && basename(pickedEncryptedFile)
@@ -109,4 +109,12 @@ export async function exportEncrypted(
   if (canceled || !filePath) return false
   await writeContainer(filePath, await createExportContainer(password, { projects }))
   return true
+}
+
+export async function pickBackupDir(win: BrowserWindow): Promise<string | null> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Тека для автобекапу',
+    properties: ['openDirectory', 'createDirectory']
+  })
+  return canceled ? null : filePaths[0]
 }

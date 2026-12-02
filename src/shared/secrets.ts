@@ -1,0 +1,48 @@
+import { lineTags, tagBlocks } from './tags'
+import type { LineRef, Project } from './types'
+
+export const SECRET_TAG = 'доступи'
+
+/** `line` is 0-based; `from`/`to` are columns within that line. */
+export type SecretRange = { line: number; from: number; to: number; value: string }
+
+/** In `#доступи` blocks everything after the first ':' is secret; a line without ':' is all secret. */
+export function secretRanges(content: string): SecretRange[] {
+  const lines = content.split('\n')
+  const ranges: SecretRange[] = []
+  const seen = new Set<number>()
+  for (const block of tagBlocks(content)) {
+    if (block.tag !== SECRET_TAG) continue
+    for (let line = block.startLine + 1; line <= block.endLine; line++) {
+      if (seen.has(line)) continue
+      seen.add(line)
+      const text = lines[line]
+      // a line carrying its own #доступи is a heading of the next block, not a secret
+      if (lineTags(text).includes(SECRET_TAG)) continue
+      const colon = text.indexOf(':')
+      const start = colon + 1
+      const rest = text.slice(start)
+      const value = rest.trim()
+      if (!value) continue
+      const from = start + rest.length - rest.trimStart().length
+      ranges.push({ line, from, to: from + value.length, value })
+    }
+  }
+  return ranges
+}
+
+export const MASK = '••••••••'
+
+/** Search, tag and task lists show lines too: hide #доступи values there as in the editor. */
+export function maskRefs(refs: LineRef[], projects: Project[]): LineRef[] {
+  const cache = new Map<string, SecretRange[]>()
+  const rangesOf = (id: string): SecretRange[] => {
+    if (!cache.has(id))
+      cache.set(id, secretRanges(projects.find((p) => p.id === id)?.content ?? ''))
+    return cache.get(id)!
+  }
+  return refs.map((ref) => {
+    const range = rangesOf(ref.projectId).find((r) => r.line === ref.line)
+    return range ? { ...ref, text: ref.text.slice(0, range.from) + MASK } : ref
+  })
+}

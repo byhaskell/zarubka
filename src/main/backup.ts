@@ -1,0 +1,55 @@
+import { copyFile, readdir, rename, rm, stat } from 'fs/promises'
+import { join } from 'path'
+
+const KEEP = 14
+const NAME = /^zarubka-backup-\d{4}-\d{2}-\d{2}\.zrb$/
+
+const localDate = (d: Date): string =>
+  [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+
+/** Copies the (already encrypted) vault once per calendar day; returns the new file or null. */
+export async function backupIfDue(
+  vaultPath: string,
+  dir: string,
+  now: Date
+): Promise<string | null> {
+  const name = `zarubka-backup-${localDate(now)}.zrb`
+  const target = join(dir, name)
+  const existing = (await readdir(dir)).filter((f) => NAME.test(f)).sort()
+  if (existing.includes(name)) return null
+  // copy under a temp name first: a half-written file must never look like today's backup
+  await copyFile(vaultPath, `${target}.tmp`)
+  await rename(`${target}.tmp`, target)
+  const all = [...existing, name].sort()
+  for (const old of all.slice(0, Math.max(0, all.length - KEEP))) await rm(join(dir, old))
+  return target
+}
+
+async function latestBackupTime(dir: string): Promise<string | undefined> {
+  const latest = (await readdir(dir))
+    .filter((f) => NAME.test(f))
+    .sort()
+    .pop()
+  return latest && (await stat(join(dir, latest))).mtime.toISOString()
+}
+
+let queue: Promise<unknown> = Promise.resolve()
+let status: { at?: string; error?: string } = {}
+
+/** Runs backups one at a time and remembers the outcome for the settings screen. */
+export function queueBackup(vaultPath: string, dir: string, now: Date): Promise<string | null> {
+  const run = queue.then(async () => {
+    try {
+      const file = await backupIfDue(vaultPath, dir, now)
+      status = { at: await latestBackupTime(dir) }
+      return file
+    } catch (err) {
+      status = { ...status, error: (err as Error).message }
+      return null
+    }
+  })
+  queue = run
+  return run
+}
+
+export const backupStatus = (): { at?: string; error?: string } => status

@@ -1,14 +1,17 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
 import type { LineRef, Project, VaultData } from '../../shared/types'
 import { Editor } from './components/Editor'
 import { ExportDialog } from './components/ExportDialog'
 import { ImportDialog } from './components/ImportDialog'
+import { QuickSwitch } from './components/QuickSwitch'
 import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import { Settings } from './screens/Settings'
+import { Trash } from './screens/Trash'
+import { maskRefs } from '../../shared/secrets'
 import type { View } from './view'
-import { withoutProject } from '../../shared/projects'
+import { deleteFromTrash, moveProject, moveToTrash, restoreFromTrash } from '../../shared/projects'
 
 type Props = {
   data: VaultData
@@ -55,8 +58,21 @@ export function Workspace({
     [deferredProjects, data.tags]
   )
   const [dialog, setDialog] = useState<
-    { kind: 'import' } | { kind: 'export'; projectId?: string } | null
+    { kind: 'import' } | { kind: 'export'; projectId?: string } | { kind: 'switch' } | null
   >(null)
+
+  useEffect(() => {
+    // KeyK, not 'k': works with the Ukrainian layout too
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && e.code === 'KeyK') {
+        e.preventDefault()
+        // never replace an open dialog: it may hold a typed password
+        setDialog((current) => current ?? { kind: 'switch' })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const show = (next: View): void => {
     flush().catch(() => {})
@@ -108,10 +124,12 @@ export function Workspace({
         onRename={(id, name) => setProject(id, () => ({ name }))}
         onDelete={(id) => {
           const open = view.kind === 'project' && data.projects.find((p) => p.id === view.id)
-          update((d) => ({ ...d, projects: withoutProject(d.projects, id) }))
+          update((d) => moveToTrash(d, id, new Date().toISOString()))
           if (open && (open.id === id || open.parentId === id))
             setView({ kind: 'tasks', done: false })
         }}
+        onMove={(id, target) => update((d) => moveProject(d, id, target))}
+        onExport={(id) => setDialog({ kind: 'export', projectId: id })}
         onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
       />
@@ -148,7 +166,7 @@ export function Workspace({
         {view.kind === 'tasks' && (
           <ResultsList
             title="Задачі"
-            refs={findTasks(data.projects, view.done)}
+            refs={maskRefs(findTasks(data.projects, view.done), data.projects)}
             empty={
               view.done
                 ? 'Виконаних задач ще немає.'
@@ -176,7 +194,7 @@ export function Workspace({
         {view.kind === 'tag' && (
           <ResultsList
             title={`#${view.tag}`}
-            refs={findTagBlocks(data.projects, view.tag)}
+            refs={maskRefs(findTagBlocks(data.projects, view.tag), data.projects)}
             empty={`Рядків з тегом #${view.tag} поки немає.`}
             onOpen={openRef}
           />
@@ -184,15 +202,32 @@ export function Workspace({
         {view.kind === 'search' && (
           <ResultsList
             title={`Пошук: ${view.query}`}
-            refs={searchProjects(data.projects, view.query)}
+            refs={maskRefs(searchProjects(data.projects, view.query), data.projects)}
             empty="Нічого не знайдено."
             onOpen={openRef}
+          />
+        )}
+        {view.kind === 'trash' && (
+          <Trash
+            trash={data.trash ?? []}
+            onRestore={(id) => update((d) => restoreFromTrash(d, id))}
+            onDeleteForever={(id) => update((d) => deleteFromTrash(d, id))}
           />
         )}
         {view.kind === 'settings' && (
           <Settings data={data} update={update} onBackup={() => setDialog({ kind: 'export' })} />
         )}
       </div>
+      {dialog?.kind === 'switch' && (
+        <QuickSwitch
+          projects={data.projects}
+          onOpen={(id) => {
+            setDialog(null)
+            show({ kind: 'project', id })
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'import' && (
         <ImportDialog update={update} flush={flush} onClose={() => setDialog(null)} />
       )}

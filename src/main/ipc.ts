@@ -13,12 +13,15 @@ import {
   exportMarkdown,
   importEncrypted,
   importTextFiles,
+  pickBackupDir,
   pickEncryptedFile,
   saveRecoveryKeyFile,
   trashImportedFiles
 } from './files'
 import type { Session } from './session'
 import { showTrayProjects } from './tray'
+import { backupStatus, queueBackup } from './backup'
+import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 
 export function registerIpc(
   session: Session,
@@ -42,8 +45,11 @@ export function registerIpc(
       throw new Error(`${vaultPath}\n${(err as Error).message}`, { cause: err })
     }
   })
+  // every unlock and save passes through here: refresh the tray and take the daily backup
   const withTray = <T extends VaultData | null>(data: T): T => {
-    if (data) showTrayProjects(data.projects)
+    if (!data) return data
+    showTrayProjects(data.projects)
+    if (data.settings.backupDir) queueBackup(vaultPath, data.settings.backupDir, new Date())
     return data
   }
 
@@ -84,6 +90,15 @@ export function registerIpc(
   handle('changePassword', (oldPw: string, newPw: string) => session.changePassword(oldPw, newPw))
   handle('regenerateRecoveryKey', (password: string) => session.regenerateRecoveryKey(password))
   handle('copyRecoveryKey', (key: string) => copyRecoveryKey(key))
+  handle('copySecret', (value: string) => copyRecoveryKey(value))
+  handle('pickBackupDir', () => pickBackupDir(window()))
+  handle('backupStatus', () => backupStatus())
+  handle('backupNow', async (dir: string) => {
+    await queueBackup(vaultPath, dir, new Date())
+    return backupStatus()
+  })
+  handle('getGlobalShortcut', () => globalShortcutState())
+  handle('setGlobalShortcut', (enabled: boolean) => setGlobalShortcutEnabled(enabled))
   handle('saveRecoveryKeyFile', (key: string) => saveRecoveryKeyFile(window(), key))
   handle('importTextFiles', () => importTextFiles(window()))
   handle('trashImportedFiles', () => trashImportedFiles())

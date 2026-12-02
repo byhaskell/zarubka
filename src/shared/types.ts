@@ -10,13 +10,20 @@ export type Project = {
 
 export type TagStyle = { name: string; icon: string; color: string }
 
+/** A deleted project, kept for 30 days. */
+export type TrashEntry = { project: Project; deletedAt: string }
+
 export type VaultData = {
   projects: Project[]
+  /** Missing in vaults from before 0.3. */
+  trash?: TrashEntry[]
   tags: TagStyle[]
   settings: {
     autoLockMinutes: number
     /** Missing in vaults from before 0.2: treat as on. */
     markdownHighlight?: boolean
+    /** Folder for daily encrypted copies of the vault; unset = no backups. */
+    backupDir?: string
   }
 }
 
@@ -75,6 +82,14 @@ export interface ZarubkaApi {
   onSystemUnlock(cb: () => void): void
   onOpenProject(cb: (id: string) => void): void
   copyRecoveryKey(key: string): Promise<void>
+  /** Copies a #доступи value; cleared from the clipboard after 60 s. */
+  copySecret(value: string): Promise<void>
+  pickBackupDir(): Promise<string | null>
+  backupStatus(): Promise<{ at?: string; error?: string }>
+  backupNow(dir: string): Promise<{ at?: string; error?: string }>
+  /** Show/hide shortcut from any app; stored outside the vault so it works while locked. */
+  getGlobalShortcut(): Promise<{ enabled: boolean; registered: boolean }>
+  setGlobalShortcut(enabled: boolean): Promise<{ enabled: boolean; registered: boolean }>
   saveRecoveryKeyFile(key: string): Promise<void>
   importTextFiles(): Promise<{ projects: ProjectText[]; count: number }>
   trashImportedFiles(): Promise<void>

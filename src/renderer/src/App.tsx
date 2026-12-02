@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppStatus, LockReason, VaultData } from '../../shared/types'
+import { purgeTrash } from '../../shared/projects'
 import { failure } from './failure'
 import { biometricLabel } from './biometric'
 import { TrashOriginals } from './components/TrashOriginals'
@@ -181,6 +182,9 @@ function App(): React.JSX.Element {
           systemUnlocks={systemUnlocks}
           onUnlocked={(d) => {
             load(d)
+            // expired trash must leave the disk too, not only this screen
+            const purged = purgeTrash(d, new Date())
+            if (purged.trash?.length !== d.trash?.length) update(() => purged)
             setPhase('unlocked')
           }}
           onForgot={() => setPhase('recover')}

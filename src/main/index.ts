@@ -5,6 +5,7 @@ import { registerIpc } from './ipc'
 import { Session } from './session'
 import type { LockReason } from '../shared/types'
 import { createTray } from './tray'
+import { initGlobalShortcut } from './shortcut'
 
 let mainWindow: BrowserWindow | null = null
 let session: Session
@@ -125,6 +126,10 @@ if (!app.requestSingleInstanceLock()) {
       quit: () => app.quit()
     })
     app.on('activate', showWindow)
+    initGlobalShortcut(() => {
+      if (mainWindow?.isVisible() && mainWindow.isFocused()) mainWindow.hide()
+      else showWindow()
+    })
   })
 
   // the 60 s clipboard timer dies with the app, so clear the key on the way out

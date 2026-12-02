@@ -1,10 +1,12 @@
 import { markdown } from '@codemirror/lang-markdown'
-import { Compartment } from '@codemirror/state'
-import { EditorView, lineNumbers } from '@codemirror/view'
+import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
+import { Compartment, EditorState } from '@codemirror/state'
+import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
 import { addTaskMarker, lineTags, toggleTagOnLine } from '../../../shared/tags'
 import type { TagStyle } from '../../../shared/types'
+import { secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
 
@@ -19,6 +21,24 @@ type Props = {
 }
 
 const FLASH_MS = 1500
+
+const SEARCH_PHRASES = {
+  Find: 'Знайти',
+  Replace: 'Замінити на',
+  next: 'далі',
+  previous: 'назад',
+  all: 'усі',
+  'match case': 'регістр',
+  regexp: 'регулярний вираз',
+  'by word': 'ціле слово',
+  replace: 'замінити',
+  'replace all': 'замінити всі',
+  close: 'закрити',
+  'current match': 'поточний збіг',
+  'on line': 'у рядку',
+  'Go to line': 'Перейти до рядка',
+  go: 'перейти'
+}
 
 export function Editor(props: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
@@ -40,6 +60,11 @@ export function Editor(props: Props): React.JSX.Element {
         lineNumbers(),
         markdownCompartment.of(latest.current.markdown ? markdown() : []),
         EditorView.lineWrapping,
+        search({ top: true }),
+        highlightSelectionMatches(),
+        keymap.of(searchKeymap),
+        EditorState.phrases.of(SEARCH_PHRASES),
+        secretMask((value) => window.zarubka.copySecret(value)),
         zarubkaExtensions({
           styles: () => latest.current.styles,
           onGutterMenu: (line, x, y) => setMenu({ line, x, y })
