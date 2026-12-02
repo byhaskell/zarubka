@@ -6,6 +6,7 @@ import { ExportDialog } from './components/ExportDialog'
 import { ImportDialog } from './components/ImportDialog'
 import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
+import { Settings } from './screens/Settings'
 import type { View } from './view'
 
 type Props = {
@@ -147,7 +148,9 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
             onOpen={openRef}
           />
         )}
-        {view.kind === 'settings' && <section className="results" />}
+        {view.kind === 'settings' && (
+          <Settings data={data} update={update} onBackup={() => setDialog({ kind: 'export' })} />
+        )}
       </div>
       {dialog?.kind === 'import' && (
         <ImportDialog update={update} onClose={() => setDialog(null)} />
