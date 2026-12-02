@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { tagCounts } from '../../../shared/tags'
 import type { AppStatus, TagStyle, VaultData } from '../../../shared/types'
 import { biometricLabel } from '../biometric'
+import { failure } from '../failure'
 import { tagStyle } from '../view'
 import { NewPassword } from './NewPassword'
 
@@ -15,6 +16,8 @@ function ChangePassword(): React.JSX.Element {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState<string | null>(null)
   const [result, setResult] = useState<'ok' | 'wrong' | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [form, setForm] = useState(0)
 
   return (
@@ -23,11 +26,20 @@ function ChangePassword(): React.JSX.Element {
       className="stack"
       onSubmit={async (e) => {
         e.preventDefault()
-        const ok = await window.zarubka.changePassword(current, next!)
-        setResult(ok ? 'ok' : 'wrong')
-        if (ok) {
-          setCurrent('')
-          setForm((f) => f + 1)
+        setBusy(true)
+        setResult(null)
+        setError('')
+        try {
+          const ok = await window.zarubka.changePassword(current, next!)
+          setResult(ok ? 'ok' : 'wrong')
+          if (ok) {
+            setCurrent('')
+            setForm((f) => f + 1)
+          }
+        } catch (err) {
+          setError(failure(err))
+        } finally {
+          setBusy(false)
         }
       }}
     >
@@ -40,9 +52,10 @@ function ChangePassword(): React.JSX.Element {
       <NewPassword label="Новий пароль" onChange={setNext} />
       {result === 'ok' && <p className="hint">Пароль змінено.</p>}
       {result === 'wrong' && <p className="error">Поточний пароль невірний</p>}
+      {error && <p className="error">{error}</p>}
       <div className="row">
-        <button type="submit" disabled={!current || !next}>
-          Змінити пароль
+        <button type="submit" disabled={!current || !next || busy}>
+          {busy ? 'Змінюю пароль…' : 'Змінити пароль'}
         </button>
       </div>
     </form>
@@ -53,6 +66,8 @@ function NewRecoveryKey(): React.JSX.Element {
   const [password, setPassword] = useState('')
   const [key, setKey] = useState<string | null>(null)
   const [wrong, setWrong] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   if (key)
     return (
@@ -71,10 +86,18 @@ function NewRecoveryKey(): React.JSX.Element {
       className="stack"
       onSubmit={async (e) => {
         e.preventDefault()
-        const k = await window.zarubka.regenerateRecoveryKey(password)
-        setPassword('')
-        if (k) setKey(k)
-        else setWrong(true)
+        setBusy(true)
+        setError('')
+        try {
+          const k = await window.zarubka.regenerateRecoveryKey(password)
+          setPassword('')
+          if (k) setKey(k)
+          else setWrong(true)
+        } catch (err) {
+          setError(failure(err))
+        } finally {
+          setBusy(false)
+        }
       }}
     >
       <p className="hint">Новий ключ замінить старий.</p>
@@ -88,9 +111,10 @@ function NewRecoveryKey(): React.JSX.Element {
         }}
       />
       {wrong && <p className="error">Невірний пароль</p>}
+      {error && <p className="error">{error}</p>}
       <div className="row">
-        <button type="submit" disabled={!password}>
-          Створити новий ключ
+        <button type="submit" disabled={!password || busy}>
+          {busy ? 'Створюю ключ…' : 'Створити новий ключ'}
         </button>
       </div>
     </form>

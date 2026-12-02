@@ -16,21 +16,23 @@ npm run lint
 
 | ОС | Команда | Результат у `dist/` |
 |---|---|---|
-| macOS | `npm run build:mac` | `Zarubka-<версія>-mac-arm64.dmg`, `…-mac-x64.dmg` |
-| Windows | `npm run build:win` | `Zarubka-<версія>-win-x64.exe` |
-| Linux | `npm run build:linux` | `.AppImage`, `.deb` |
+| macOS | `npm run build:mac` | `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg` |
+| Windows | `npm run build:win` | `Zarubka-windows-setup.exe` |
+| Linux | `npm run build:linux` | `Zarubka-linux.AppImage`, `Zarubka-linux.deb` |
 
 Кожну збірку робіть на тій самій ОС (або в GitHub Actions, див. нижче).
 
 ## Підпис для macOS і Touch ID
 
-Touch ID відмикає ключ, який `safeStorage` тримає в Keychain. macOS дає доступ до цього елемента Keychain лише програмі з тим самим підписом. Якщо кожна версія підписана по-різному або не підписана зовсім, після оновлення Touch ID перестане працювати: програма попросить пароль і запропонує ввімкнути Touch ID знову. Дані при цьому не губляться.
+За замовчуванням macOS-збірка підписується ad-hoc (`identity: '-'` у [electron-builder.yml](../electron-builder.yml)). Такий підпис цілий, тому macOS дозволяє відкрити програму через «Приватність і безпека», але він змінюється з кожною збіркою.
 
-Щоб цього не було, підписуйте всі версії одним самопідписаним сертифікатом:
+Touch ID відмикає ключ, який `safeStorage` тримає в Keychain. macOS дає доступ до цього елемента Keychain лише програмі з тим самим підписом, тож після оновлення ad-hoc збірки Touch ID перестане працювати: програма попросить пароль і запропонує ввімкнути Touch ID знову. Дані при цьому не губляться.
+
+Щоб Touch ID переживав оновлення, підписуйте всі версії одним самопідписаним сертифікатом:
 
 1. Keychain Access → Certificate Assistant → Create a Certificate…
 2. Name: `Zarubka Self-Signed`, Identity Type: Self Signed Root, Certificate Type: Code Signing.
-3. Збирайте з ним: `CSC_NAME="Zarubka Self-Signed" npm run build:mac`.
+3. Збирайте з ним: `npm run build:mac -- -c.mac.identity="Zarubka Self-Signed"`.
 
 Не створюйте сертифікат заново між версіями: новий сертифікат — це новий підпис.
 
@@ -39,11 +41,13 @@ Touch ID відмикає ключ, який `safeStorage` тримає в Keych
 - `CSC_LINK`: вміст `.p12` у base64 (`base64 -i zarubka.p12 | pbcopy`);
 - `CSC_KEY_PASSWORD`: пароль від `.p12`.
 
-Без цих секретів macOS-збірка в CI буде без підпису.
+Якщо секрет `CSC_LINK` заданий, CI підписує збірку сертифікатом «Zarubka Self-Signed», інакше — ad-hoc.
 
-## Перший запуск непідписаної збірки
+Попередження Gatekeeper при першому запуску не прибирає жоден із цих варіантів: для цього потрібен платний Apple Developer ID і нотаризація.
 
-- **macOS:** якщо з'являється «Zarubka пошкоджена» або «не вдалося перевірити розробника», виконайте `xattr -dr com.apple.quarantine /Applications/Zarubka.app` або відкрийте через правий клік → Відкрити.
+## Перший запуск збірки без Developer ID
+
+- **macOS:** спробуйте відкрити програму, у вікні попередження натисніть «Готово», потім Системні параметри → Приватність і безпека → «Усе одно відкрити». Або в Терміналі: `xattr -dr com.apple.quarantine /Applications/Zarubka.app`.
 - **Windows:** SmartScreen → «Докладніше» → «Однаково запустити».
 
 ## Випуск версії

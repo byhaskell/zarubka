@@ -2,14 +2,17 @@ import { useState } from 'react'
 import type { ProjectText, VaultData } from '../../../shared/types'
 import { importTextFilesInto, withImported } from '../importProjects'
 import { Modal } from './Modal'
+import { TrashOriginals } from './TrashOriginals'
 
 type Props = {
   update: (fn: (data: VaultData) => VaultData) => void
+  flush: () => Promise<void>
   onClose: () => void
 }
 
-export function ImportDialog({ update, onClose }: Props): React.JSX.Element {
+export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Element {
   const [file, setFile] = useState<string | null>(null)
+  const [imported, setImported] = useState(0)
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,14 +36,16 @@ export function ImportDialog({ update, onClose }: Props): React.JSX.Element {
 
   return (
     <Modal title="Імпорт" onClose={onClose}>
-      {file === null ? (
+      {imported > 0 ? (
+        <TrashOriginals count={imported} flush={flush} onDone={onClose} />
+      ) : file === null ? (
         <>
           <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
           <div className="row">
             <button
               className="primary"
               onClick={async () => {
-                if (await importTextFilesInto(update)) onClose()
+                setImported(await importTextFilesInto(update))
               }}
             >
               Файли md/txt…

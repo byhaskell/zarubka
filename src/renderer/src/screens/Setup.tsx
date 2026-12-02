@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { VaultData } from '../../../shared/types'
+import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 import { NewPassword } from './NewPassword'
 
@@ -10,12 +11,19 @@ export function Setup({
 }): React.JSX.Element {
   const [password, setPassword] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const submit = async (): Promise<void> => {
     if (!password) return
     setBusy(true)
-    const { data, recoveryKey } = await window.zarubka.setup(password)
-    onDone(data, recoveryKey)
+    setError('')
+    try {
+      const { data, recoveryKey } = await window.zarubka.setup(password)
+      onDone(data, recoveryKey)
+    } catch (err) {
+      setError(failure(err))
+      setBusy(false)
+    }
   }
 
   return (
@@ -32,6 +40,7 @@ export function Setup({
         }}
       >
         <NewPassword label="Майстер-пароль" onChange={setPassword} />
+        {error && <p className="error">{error}</p>}
         <div className="row end">
           <button className="primary" type="submit" disabled={!password || busy}>
             {busy ? 'Створюю сховище…' : 'Створити сховище'}

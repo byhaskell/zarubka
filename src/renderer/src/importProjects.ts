@@ -12,13 +12,11 @@ export function withImported(data: VaultData, imported: ProjectText[]): VaultDat
   return { ...data, projects: [...data.projects, ...added] }
 }
 
+/** Returns how many files were imported (0 when the dialog was cancelled). */
 export async function importTextFilesInto(
   apply: (fn: (data: VaultData) => VaultData) => void
-): Promise<boolean> {
+): Promise<number> {
   const { projects, count } = await window.zarubka.importTextFiles()
-  if (count === 0) return false
-  apply((d) => withImported(d, projects))
-  if (confirm(`Імпортовано файлів: ${count}. Перемістити оригінали в кошик?`))
-    await window.zarubka.trashImportedFiles()
-  return true
+  if (count > 0) apply((d) => withImported(d, projects))
+  return count
 }

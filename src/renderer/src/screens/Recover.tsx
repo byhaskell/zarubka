@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { VaultData } from '../../../shared/types'
+import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 import { NewPassword } from './NewPassword'
 
@@ -14,14 +15,21 @@ export function Recover({
   const [password, setPassword] = useState<string | null>(null)
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const submit = async (): Promise<void> => {
     if (!password) return
     setBusy(true)
-    const result = await window.zarubka.recover(key, password)
-    setBusy(false)
-    if (result) onRecovered(result.data, result.recoveryKey)
-    else setWrong(true)
+    setError('')
+    try {
+      const result = await window.zarubka.recover(key, password)
+      if (result) onRecovered(result.data, result.recoveryKey)
+      else setWrong(true)
+    } catch (err) {
+      setError(failure(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -46,6 +54,7 @@ export function Recover({
           }}
         />
         {wrong && <p className="error">Ключ відновлення не підходить</p>}
+        {error && <p className="error">{error}</p>}
         <NewPassword label="Новий майстер-пароль" onChange={setPassword} />
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <button type="button" className="link" onClick={onBack}>

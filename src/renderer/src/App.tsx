@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppStatus, VaultData } from '../../shared/types'
 import { biometricLabel } from './biometric'
+import { TrashOriginals } from './components/TrashOriginals'
 import { importTextFilesInto } from './importProjects'
 import { AuthFrame } from './screens/AuthFrame'
 import { Recover } from './screens/Recover'
@@ -30,6 +31,7 @@ function App(): React.JSX.Element {
   const [afterKey, setAfterKey] = useState<'welcome' | 'unlocked'>('unlocked')
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [autoPrompt, setAutoPrompt] = useState(true)
+  const [imported, setImported] = useState(0)
 
   useEffect(() => {
     window.zarubka
@@ -126,20 +128,26 @@ function App(): React.JSX.Element {
     case 'welcome':
       return (
         <AuthFrame>
-          <h2>Перенести наявні нотатки?</h2>
-          <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
-          <div className="row end">
-            <button onClick={() => setPhase('unlocked')}>Пропустити</button>
-            <button
-              className="primary"
-              onClick={async () => {
-                if (await importTextFilesInto((fn) => setData((d) => (d ? fn(d) : d))))
-                  setPhase('unlocked')
-              }}
-            >
-              Вибрати файли…
-            </button>
-          </div>
+          {imported > 0 ? (
+            <TrashOriginals count={imported} flush={flush} onDone={() => setPhase('unlocked')} />
+          ) : (
+            <>
+              <h2>Перенести наявні нотатки?</h2>
+              <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
+              <div className="row end">
+                <button onClick={() => setPhase('unlocked')}>Пропустити</button>
+                <button
+                  className="primary"
+                  onClick={async () => {
+                    const count = await importTextFilesInto((fn) => setData((d) => (d ? fn(d) : d)))
+                    if (count > 0) setImported(count)
+                  }}
+                >
+                  Вибрати файли…
+                </button>
+              </div>
+            </>
+          )}
         </AuthFrame>
       )
     case 'locked':

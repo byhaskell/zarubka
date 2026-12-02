@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, powerMonitor } from 'electron'
 import { join } from 'path'
+import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
 import { registerIpc } from './ipc'
 import { Session } from './session'
 
@@ -98,4 +99,11 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('window-all-closed', () => app.quit())
+
+  // the 60 s clipboard timer dies with the app, so clear the key on the way out
+  app.on('will-quit', (event) => {
+    if (!hasCopiedRecoveryKey()) return
+    event.preventDefault()
+    clearCopiedRecoveryKey().finally(() => app.quit())
+  })
 }

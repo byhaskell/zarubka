@@ -1,4 +1,10 @@
-import { type Extension, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state'
+import {
+  type Extension,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type Text
+} from '@codemirror/state'
 import {
   Decoration,
   type DecorationSet,
@@ -9,7 +15,7 @@ import {
   ViewPlugin,
   type ViewUpdate
 } from '@codemirror/view'
-import { lineTags, TAG_RE, tagBlocks, taskState, toggleTask } from '../../../shared/tags'
+import { lineTags, TAG_RE, taskState, toggleTask } from '../../../shared/tags'
 import type { TagStyle } from '../../../shared/types'
 
 type Options = {
@@ -24,26 +30,20 @@ export const refreshStyles = StateEffect.define<null>()
 /** Briefly highlight a 0-based line. */
 export const flashLine = StateEffect.define<number | null>()
 
-const lineInfo = StateField.define<Map<number, LineInfo>>({
-  create: (state) => computeInfo(state.doc.toString()),
-  update: (value, tr) => (tr.docChanged ? computeInfo(tr.state.doc.toString()) : value)
-})
-
-function computeInfo(content: string): Map<number, LineInfo> {
-  const info = new Map<number, LineInfo>()
-  const get = (n: number): LineInfo => {
-    if (!info.has(n)) info.set(n, { task: null, tag: null, blockTag: null })
-    return info.get(n)!
+// computed per visible line on demand: scanning the whole document on every keystroke lags on big notes
+function lineInfoAt(doc: Text, n: number): LineInfo {
+  const text = doc.line(n).text
+  const tag = lineTags(text)[0] ?? null
+  let blockTag: string | null = null
+  if (!tag) {
+    for (let i = n - 1; i >= 1; i--) {
+      const above = doc.line(i).text
+      if (above.trim() === '') break
+      blockTag = lineTags(above)[0] ?? null
+      if (blockTag) break
+    }
   }
-  content.split('\n').forEach((line, i) => {
-    const task = taskState(line)
-    const tag = lineTags(line)[0] ?? null
-    if (task || tag) Object.assign(get(i + 1), { task, tag })
-  })
-  for (const b of tagBlocks(content))
-    for (let n = b.startLine + 2; n <= b.endLine + 1; n++)
-      if (!get(n).blockTag) get(n).blockTag = b.tag
-  return info
+  return { task: taskState(text), tag, blockTag }
 }
 
 const colorOf = (styles: TagStyle[], tag: string): string =>
@@ -77,9 +77,7 @@ function notchGutter(opts: Options): Extension {
     class: 'zr-gutter',
     renderEmptyElements: true,
     lineMarker(view, block) {
-      const n = view.state.doc.lineAt(block.from).number
-      const info = view.state.field(lineInfo).get(n)
-      if (!info) return null
+      const info = lineInfoAt(view.state.doc, view.state.doc.lineAt(block.from).number)
       const styles = opts.styles()
       if (info.task) return new NotchMarker(info.task, info.task === 'open' ? '☐' : '☑', '')
       if (info.tag) {
@@ -186,5 +184,5 @@ const theme = EditorView.theme({
 })
 
 export function zarubkaExtensions(opts: Options): Extension[] {
-  return [lineInfo, notchGutter(opts), tagChips(opts), doneTasks, flashed, theme]
+  return [notchGutter(opts), tagChips(opts), doneTasks, flashed, theme]
 }

@@ -31,6 +31,18 @@ export function tagBlocks(content: string): TagBlock[] {
   return blocks
 }
 
+// projects are immutable snapshots: only an edited project gets a new object and is re-parsed
+const blocksCache = new WeakMap<Project, TagBlock[]>()
+
+export function tagBlocksOf(project: Project): TagBlock[] {
+  let blocks = blocksCache.get(project)
+  if (!blocks) {
+    blocks = tagBlocks(project.content)
+    blocksCache.set(project, blocks)
+  }
+  return blocks
+}
+
 function ref(project: Project, line: number, text: string): LineRef {
   return { projectId: project.id, projectName: project.name, line, text }
 }
@@ -39,7 +51,7 @@ export function findTagBlocks(projects: Project[], tag: string): LineRef[] {
   const wanted = tag.toLowerCase()
   return projects.flatMap((project) => {
     const lines = project.content.split('\n')
-    return tagBlocks(project.content)
+    return tagBlocksOf(project)
       .filter((b) => b.tag === wanted)
       .map((b) => ({
         ...ref(project, b.startLine, lines[b.startLine]),
@@ -73,7 +85,7 @@ export function tagCounts(
 ): { tag: string; count: number }[] {
   const counts = new Map<string, number>(styles.map((s) => [s.name.toLowerCase(), 0]))
   for (const project of projects)
-    for (const b of tagBlocks(project.content)) counts.set(b.tag, (counts.get(b.tag) ?? 0) + 1)
+    for (const b of tagBlocksOf(project)) counts.set(b.tag, (counts.get(b.tag) ?? 0) + 1)
   return [...counts].map(([tag, count]) => ({ tag, count }))
 }
 

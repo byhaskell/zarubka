@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { VaultData } from '../../../shared/types'
+import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 
 type Props = {
@@ -16,21 +17,32 @@ export function Unlock({ biometric, autoPrompt, onUnlocked, onForgot }: Props): 
   const [wrong, setWrong] = useState(false)
   const [stale, setStale] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const prompted = useRef(false)
 
   const submit = async (): Promise<void> => {
     setBusy(true)
-    const data = await window.zarubka.unlockWithPassword(password)
-    setBusy(false)
-    if (!data) return setWrong(true)
-    if (stale && confirm(`Увімкнути ${biometric} знову?`)) await window.zarubka.setBiometric(true)
-    onUnlocked(data)
+    setError('')
+    try {
+      const data = await window.zarubka.unlockWithPassword(password)
+      if (!data) return setWrong(true)
+      if (stale && confirm(`Увімкнути ${biometric} знову?`)) await window.zarubka.setBiometric(true)
+      onUnlocked(data)
+    } catch (err) {
+      setError(failure(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const tryBiometric = async (): Promise<void> => {
-    const result = await window.zarubka.unlockWithBiometric()
-    if (result === 'stale') setStale(true)
-    else if (result !== 'cancelled') onUnlocked(result)
+    try {
+      const result = await window.zarubka.unlockWithBiometric()
+      if (result === 'stale') setStale(true)
+      else if (result !== 'cancelled') onUnlocked(result)
+    } catch (err) {
+      setError(failure(err))
+    }
   }
 
   useEffect(() => {
@@ -59,6 +71,7 @@ export function Unlock({ biometric, autoPrompt, onUnlocked, onForgot }: Props): 
           }}
         />
         {wrong && <p className="error">Невірний пароль</p>}
+        {error && <p className="error">{error}</p>}
         {stale && (
           <p className="error">
             {biometric} більше не відкриває сховище. Увійдіть паролем, і його можна буде увімкнути

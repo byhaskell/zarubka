@@ -2,18 +2,27 @@ import { type BrowserWindow, clipboard, dialog, shell } from 'electron'
 import { readFile, writeFile } from 'fs/promises'
 import { basename } from 'path'
 import type { ProjectText } from '../shared/types'
-import { textFileToProject } from './textImport'
+import { decodeText, textFileToProject } from './textImport'
 import { createExportContainer, dekFromPassword, readData } from './vault/container'
 import { readContainer, writeContainer } from './vault/file'
 
 const CLIPBOARD_CLEAR_MS = 60_000
 
+let copiedKey: string | null = null
+
 export async function copyRecoveryKey(key: string): Promise<void> {
   await clipboard.writeText(key)
-  setTimeout(async () => {
-    if ((await clipboard.readText()) === key) clipboard.clear()
-  }, CLIPBOARD_CLEAR_MS)
+  copiedKey = key
+  setTimeout(clearCopiedRecoveryKey, CLIPBOARD_CLEAR_MS)
 }
+
+/** Clears the clipboard only if it still holds the recovery key we put there. */
+export async function clearCopiedRecoveryKey(): Promise<void> {
+  if (copiedKey && (await clipboard.readText()) === copiedKey) clipboard.clear()
+  copiedKey = null
+}
+
+export const hasCopiedRecoveryKey = (): boolean => copiedKey !== null
 
 export async function saveRecoveryKeyFile(win: BrowserWindow, key: string): Promise<void> {
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
@@ -41,7 +50,7 @@ export async function importTextFiles(
   })
   if (canceled) return { projects: [], count: 0 }
   const projects = await Promise.all(
-    filePaths.map(async (p) => textFileToProject(basename(p), await readFile(p, 'utf8')))
+    filePaths.map(async (p) => textFileToProject(basename(p), decodeText(await readFile(p))))
   )
   importedTextFiles = filePaths
   return { projects, count: filePaths.length }

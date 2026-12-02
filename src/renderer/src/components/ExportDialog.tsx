@@ -3,6 +3,7 @@ import { stripTagBlocks, tagCounts } from '../../../shared/tags'
 import type { Project, VaultData } from '../../../shared/types'
 import { NewPassword } from '../screens/NewPassword'
 import { tagStyle } from '../view'
+import { failure } from '../failure'
 import { Modal } from './Modal'
 
 type Props = {
@@ -19,6 +20,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   const [excluded, setExcluded] = useState<string[]>(DEFAULT_EXCLUDED)
   const [password, setPassword] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const projectTags = project
     ? tagCounts([project], data.tags).filter((t) => t.count > 0 || t.tag === 'доступи')
@@ -26,6 +28,17 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
 
   const run = async (): Promise<void> => {
     setBusy(true)
+    setError('')
+    try {
+      if (await save()) onClose()
+    } catch (err) {
+      setError(failure(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const save = async (): Promise<boolean> => {
     let done: boolean
     if (!project) {
       const date = new Date().toISOString().slice(0, 10)
@@ -42,8 +55,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
               password!
             )
     }
-    setBusy(false)
-    if (done) onClose()
+    return done
   }
 
   const needsPassword = format === 'zrbx'
@@ -87,6 +99,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
         </p>
       )}
       {needsPassword && <NewPassword label="Пароль для файлу" onChange={setPassword} />}
+      {error && <p className="error">{error}</p>}
       <div className="row end">
         <button onClick={onClose}>Скасувати</button>
         <button className="primary" disabled={busy || (needsPassword && !password)} onClick={run}>

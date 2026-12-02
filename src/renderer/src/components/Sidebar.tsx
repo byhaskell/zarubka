@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
 import type { VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
@@ -17,6 +17,10 @@ type Props = {
 export function Sidebar(props: Props): React.JSX.Element {
   const { data, view, onView } = props
   const [query, setQuery] = useState('')
+  // counting scans every project; let typing win and recount when the editor is idle
+  const projects = useDeferredValue(data.projects)
+  const openTasks = useMemo(() => openTaskCount(projects), [projects])
+  const counts = useMemo(() => tagCounts(projects, data.tags), [projects, data.tags])
   const [renaming, setRenaming] = useState<string | null>(null)
   const isActive = (match: Partial<View> & { kind: View['kind'] }): boolean =>
     Object.entries(match).every(([k, v]) => (view as Record<string, unknown>)[k] === v)
@@ -92,10 +96,10 @@ export function Sidebar(props: Props): React.JSX.Element {
         <li className={view.kind === 'tasks' ? 'active' : ''}>
           <button className="side-item" onClick={() => onView({ kind: 'tasks', done: false })}>
             <span className="tag-icon">☐</span>Задачі
-            <span className="count">{openTaskCount(data.projects)}</span>
+            <span className="count">{openTasks}</span>
           </button>
         </li>
-        {tagCounts(data.projects, data.tags).map(({ tag, count }) => {
+        {counts.map(({ tag, count }) => {
           const style = tagStyle(data.tags, tag)
           return (
             <li key={tag} className={isActive({ kind: 'tag', tag }) ? 'active' : ''}>

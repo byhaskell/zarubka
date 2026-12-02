@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
 import type { LineRef, Project, VaultData } from '../../shared/types'
 import { Editor } from './components/Editor'
@@ -27,6 +27,11 @@ function nextProjectName(projects: Project[]): string {
 export function Workspace({ data, update, flush, saveError, onLock }: Props): React.JSX.Element {
   const [view, setView] = useState<View>(() =>
     data.projects[0] ? { kind: 'project', id: data.projects[0].id } : { kind: 'tasks', done: false }
+  )
+  const deferredProjects = useDeferredValue(data.projects)
+  const tagNames = useMemo(
+    () => tagCounts(deferredProjects, data.tags).map((t) => t.tag),
+    [deferredProjects, data.tags]
   )
   const [dialog, setDialog] = useState<
     { kind: 'import' } | { kind: 'export'; projectId?: string } | null
@@ -106,7 +111,7 @@ export function Workspace({ data, update, flush, saveError, onLock }: Props): Re
               line={view.kind === 'project' ? view.line : undefined}
               nonce={view.kind === 'project' ? view.nonce : undefined}
               styles={data.tags}
-              tags={tagCounts(data.projects, data.tags).map((t) => t.tag)}
+              tags={tagNames}
               onChange={(content) => setProject(project.id, () => ({ content }))}
             />
           </section>
@@ -160,7 +165,7 @@ export function Workspace({ data, update, flush, saveError, onLock }: Props): Re
         )}
       </div>
       {dialog?.kind === 'import' && (
-        <ImportDialog update={update} onClose={() => setDialog(null)} />
+        <ImportDialog update={update} flush={flush} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'export' && (
         <ExportDialog

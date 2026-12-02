@@ -13,7 +13,8 @@ import {
   addTaskMarker,
   toggleTagOnLine,
   stripTagBlocks,
-  uniqueName
+  uniqueName,
+  tagBlocksOf
 } from '../../src/shared/tags'
 
 const p = (content: string, name = 'P'): Project => ({
@@ -136,4 +137,12 @@ test('stripTagBlocks removes a block tagged after punctuation', () => {
 
 test('toggleTagOnLine removes a tag that follows punctuation', () => {
   expect(toggleTagOnLine('pass (#доступи)', 'доступи')).toBe('pass ()')
+})
+
+test('tagBlocksOf caches per project object', () => {
+  const a = p('x #ідея')
+  expect(tagBlocksOf(a)).toBe(tagBlocksOf(a))
+  expect(tagBlocksOf({ ...a, content: 'y #доступи' })).toEqual([
+    { tag: 'доступи', startLine: 0, endLine: 0 }
+  ])
 })

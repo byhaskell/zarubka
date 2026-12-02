@@ -8,11 +8,21 @@ files:
   - package.json
 asar: true
 npmRebuild: false
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
+  resetAdHocDarwinSignature: true
 mac:
   target:
     - target: dmg
       arch: [arm64, x64]
   category: public.app-category.productivity
+  # ad-hoc by default; CI overrides it with the self-signed certificate when one is configured
+  identity: '-'
+  entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   notarize: false
 dmg:
