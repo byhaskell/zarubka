@@ -4,6 +4,7 @@
   "description": "Зашифровані нотатки по проєктах з тегами біля рядків",
   "main": "./out/main/index.js",
   "author": "byhaskell",
+  "license": "MIT",
   "homepage": "https://github.com/byhaskell/zarubka",
   "scripts": {
     "format": "biome format --write",

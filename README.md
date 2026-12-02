@@ -14,6 +14,7 @@
   <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=e0a043" alt="Зірки на GitHub" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/release.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/release.yml/badge.svg" alt="Release" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/security.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&color=2f6f5e" alt="Ліцензія MIT" /></a>
 </p>
 
 <p align="center">
@@ -185,3 +186,7 @@ gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka
 ## Розробка
 
 Запуск з коду, тести, збірка інсталяторів і випуск версій описані в [docs/build.md](docs/build.md).
+
+## Ліцензія
+
+[MIT](LICENSE)
