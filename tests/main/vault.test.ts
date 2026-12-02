@@ -1,0 +1,68 @@
+import { mkdtempSync, readdirSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { beforeAll, expect, test } from 'vitest'
+import {
+  type Container,
+  createContainer,
+  createExportContainer,
+  dekFromPassword,
+  dekFromRecovery,
+  readData,
+  withData,
+  withNewRecovery,
+  withPassword
+} from '../../src/main/vault/container'
+import { readContainer, writeContainer } from '../../src/main/vault/file'
+
+let c: Container
+let dek: Buffer
+let recoveryKey: string
+
+beforeAll(async () => {
+  ;({ container: c, dek, recoveryKey } = await createContainer('pass1234', { a: 1 }))
+})
+
+test('open by password, wrong password → null', async () => {
+  expect(readData(c, (await dekFromPassword(c, 'pass1234'))!)).toEqual({ a: 1 })
+  expect(await dekFromPassword(c, 'wrong')).toBeNull()
+})
+
+test('recovery key: format, tolerant parsing', () => {
+  expect(recoveryKey).toMatch(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/)
+  const messy = recoveryKey.toLowerCase().replace(/-/g, ' ')
+  expect(dekFromRecovery(c, messy)!.equals(dek)).toBe(true)
+  expect(dekFromRecovery(c, 'AAAA-BBBB')).toBeNull()
+})
+
+test('withPassword: new works, old fails, data unchanged', async () => {
+  const c2 = await withPassword(c, dek, 'newpass99')
+  expect(await dekFromPassword(c2, 'pass1234')).toBeNull()
+  expect(readData(c2, (await dekFromPassword(c2, 'newpass99'))!)).toEqual({ a: 1 })
+})
+
+test('withNewRecovery invalidates old key', () => {
+  const { container: c2, recoveryKey: k2 } = withNewRecovery(c, dek)
+  expect(dekFromRecovery(c2, recoveryKey)).toBeNull()
+  expect(dekFromRecovery(c2, k2)!.equals(dek)).toBe(true)
+})
+
+test('withData uses fresh IV', () => {
+  expect(withData(c, dek, { a: 1 }).data.iv).not.toBe(withData(c, dek, { a: 1 }).data.iv)
+})
+
+test('export container has no recovery', async () => {
+  const e = await createExportContainer('x12345678', { projects: [] })
+  expect(e.keyByRecovery).toBeUndefined()
+  expect(readData(e, (await dekFromPassword(e, 'x12345678'))!)).toEqual({ projects: [] })
+})
+
+test('file: missing → null, roundtrip, corrupt → throws, no tmp left', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  expect(await readContainer(join(dir, 'none.zrb'))).toBeNull()
+  await writeContainer(join(dir, 'v.zrb'), c)
+  expect(await readContainer(join(dir, 'v.zrb'))).toEqual(c)
+  expect(readdirSync(dir)).toEqual(['v.zrb'])
+  writeFileSync(join(dir, 'bad.zrb'), '{oops')
+  await expect(readContainer(join(dir, 'bad.zrb'))).rejects.toThrow()
+})
