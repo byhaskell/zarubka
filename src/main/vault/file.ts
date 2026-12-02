@@ -4,8 +4,13 @@ import { basename, dirname, join } from 'node:path'
 import type { Container } from './container'
 import { type Sealed, validKdfParams } from './crypto'
 
+const IV_BYTES = 12
+const TAG_BYTES = 16
+const base64Bytes = (v: unknown): number =>
+  typeof v === 'string' ? Buffer.from(v, 'base64').length : -1
+
 const isSealed = (s: Sealed | undefined): boolean =>
-  typeof s?.iv === 'string' && typeof s.ct === 'string' && typeof s.tag === 'string'
+  base64Bytes(s?.iv) === IV_BYTES && typeof s?.ct === 'string' && base64Bytes(s.tag) === TAG_BYTES
 
 export async function readContainer(
   path: string,

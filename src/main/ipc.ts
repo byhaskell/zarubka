@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { app, type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from 'electron'
 import type { AppStatus, ProjectText, VaultData } from '../shared/types'
 import {
@@ -33,10 +35,13 @@ const strings =
   (args: Args): boolean =>
     args.length === count && args.every(isString)
 
+// the page index.ts loads; compared as a path so URL encoding differences don't matter
+const RENDERER_INDEX = join(__dirname, '../renderer/index.html')
+
 function isAppUrl(url: string): boolean {
   const devUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
   if (devUrl) return URL.canParse(url) && new URL(url).origin === new URL(devUrl).origin
-  return url.startsWith('file://')
+  return url.startsWith('file://') && fileURLToPath(url) === RENDERER_INDEX
 }
 
 export function registerIpc(

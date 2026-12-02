@@ -108,3 +108,16 @@ test('removeStaleTemps deletes only crash leftovers of that file', async () => {
   await removeStaleTemps(join(dir, 'v.zrb'))
   expect(readdirSync(dir).sort()).toEqual(['other.zrb.0123456789ab.tmp', 'v.zrb', 'v.zrb.tmp'])
 })
+
+test('file: rejects sealed fields with a wrong IV or tag length', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  const short = (b64: string): string =>
+    Buffer.from(b64, 'base64').subarray(0, 8).toString('base64')
+  for (const data of [
+    { ...c.data, iv: short(c.data.iv) },
+    { ...c.data, tag: short(c.data.tag) }
+  ]) {
+    writeFileSync(join(dir, 's.zrb'), JSON.stringify({ ...c, data }))
+    await expect(readContainer(join(dir, 's.zrb'))).rejects.toThrow('Unsupported vault format')
+  }
+})
