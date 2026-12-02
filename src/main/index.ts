@@ -1,4 +1,4 @@
-import { app, BrowserWindow, powerMonitor } from 'electron'
+import { app, BrowserWindow, Menu, powerMonitor } from 'electron'
 import { join } from 'path'
 import { registerIpc } from './ipc'
 import { Session } from './session'
@@ -35,7 +35,8 @@ function createWindow(): void {
     event.preventDefault()
     quitting = true
     requestLock()
-    setTimeout(() => {
+    setTimeout(async () => {
+      await session.settle()
       session.lock()
       app.quit()
     }, 3000)
@@ -68,6 +69,15 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
+    // the default menu has Reload, which drops unsaved text and desyncs the lock screen from main
+    if (app.isPackaged)
+      Menu.setApplicationMenu(
+        Menu.buildFromTemplate([
+          ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+          { role: 'editMenu' },
+          { role: 'windowMenu' }
+        ])
+      )
     const vaultPath = join(app.getPath('userData'), 'vault.zrb')
     session = new Session(vaultPath)
     registerIpc(

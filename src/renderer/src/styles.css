@@ -620,3 +620,10 @@ legend {
   padding: 2px;
   background: var(--surface);
 }
+
+.save-error {
+  background: color-mix(in srgb, var(--danger) 15%, var(--bg));
+  border-bottom: 1px solid var(--danger);
+  color: var(--text);
+  padding: 10px 24px;
+}

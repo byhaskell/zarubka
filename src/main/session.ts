@@ -4,6 +4,7 @@ import {
   createContainer,
   dekFromPassword,
   dekFromRecovery,
+  passwordPart,
   readData,
   withData,
   withNewRecovery,
@@ -67,7 +68,15 @@ export class Session {
 
   async changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
     if (!(await dekFromPassword(this.unlocked(), oldPassword))) return false
-    await this.persist(await withPassword(this.unlocked(), this.dek(), newPassword))
+    // copy: lock() zeroes the live key while scrypt runs
+    const dek = Buffer.from(this.dek())
+    try {
+      const part = await passwordPart(dek, newPassword)
+      // merge into the container as it is now, saves may have landed meanwhile
+      await this.persist({ ...this.unlocked(), ...part })
+    } finally {
+      dek.fill(0)
+    }
     return true
   }
 
@@ -81,6 +90,11 @@ export class Session {
   dek(): Buffer {
     if (!this.key) throw new Error('Vault is locked')
     return this.key
+  }
+
+  /** Resolves once every write queued so far has finished. */
+  async settle(): Promise<void> {
+    await this.writes.catch(() => {})
   }
 
   isUnlocked(): boolean {

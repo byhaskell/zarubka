@@ -21,7 +21,7 @@ export type Container = {
 
 const encodeData = (data: unknown): Buffer => Buffer.from(JSON.stringify(data), 'utf8')
 
-async function passwordPart(
+export async function passwordPart(
   dek: Buffer,
   password: string
 ): Promise<Pick<Container, 'kdf' | 'keyByPassword'>> {

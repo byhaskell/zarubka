@@ -44,18 +44,23 @@ function App(): React.JSX.Element {
       })
   }, [])
 
-  const { flush } = useAutosave(data)
+  const { flush, error: saveError, clearError } = useAutosave(data)
 
   const lockNow = useCallback(async () => {
-    await flush()
+    try {
+      await flush()
+    } catch {
+      // the failure is already on screen; an unlocked app left unattended is worse
+    }
     await window.zarubka.lock()
     const next = await window.zarubka.status()
     setData(null)
+    clearError()
     setRecoveryKey('')
     setAutoPrompt(false)
     setStatus(next)
     setPhase('locked')
-  }, [flush])
+  }, [flush, clearError])
 
   const lockRef = useRef(lockNow)
   useEffect(() => {
@@ -162,6 +167,7 @@ function App(): React.JSX.Element {
           data={data!}
           update={(fn) => setData((d) => (d ? fn(d) : d))}
           flush={flush}
+          saveError={saveError}
           onLock={lockNow}
         />
       )

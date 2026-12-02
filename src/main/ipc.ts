@@ -56,7 +56,8 @@ export function registerIpc(
   handle('setBiometric', (enabled: boolean) =>
     enabled ? enableBiometric(session.dek()) : disableBiometric()
   )
-  handle('lock', () => {
+  handle('lock', async () => {
+    await session.settle()
     session.lock()
     onLocked()
   })

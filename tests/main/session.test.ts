@@ -1,8 +1,9 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { Session } from '../../src/main/session'
+import { newKdfParams, passwordKey } from '../../src/main/vault/crypto'
 import type { Project } from '../../src/shared/types'
 
 let path: string
@@ -97,4 +98,49 @@ test('isUnlocked reflects state synchronously', async () => {
   expect(s.isUnlocked()).toBe(true)
   s.lock()
   expect(s.isUnlocked()).toBe(false)
+})
+
+// changePassword runs two scrypts (verify old, wrap new); hit the window of the second one
+let oneScrypt = 0
+beforeAll(async () => {
+  const t0 = Date.now()
+  await passwordKey('probe', newKdfParams())
+  oneScrypt = Date.now() - t0
+})
+const insideSecondScrypt = (): Promise<void> =>
+  new Promise((r) => setTimeout(r, oneScrypt * 1.5))
+
+test('lock during changePassword never leaves an unopenable vault', async () => {
+  const s = new Session(path)
+  await s.setup('pass1234')
+  const change = s.changePassword('pass1234', 'newpass99').catch(() => false)
+  await insideSecondScrypt()
+  s.lock()
+  await change
+  const fresh = new Session(path)
+  const data =
+    (await fresh.unlockWithPassword('pass1234')) ?? (await fresh.unlockWithPassword('newpass99'))
+  expect(data).not.toBeNull()
+})
+
+test('save during changePassword is not rolled back', async () => {
+  const s = new Session(path)
+  const { data } = await s.setup('pass1234')
+  const change = s.changePassword('pass1234', 'newpass99')
+  await insideSecondScrypt()
+  await s.save({ ...data, projects: [proj('fresh')] })
+  expect(await change).toBe(true)
+  s.lock()
+  const reopened = await new Session(path).unlockWithPassword('newpass99')
+  expect(reopened!.projects.map((p) => p.name)).toEqual(['fresh'])
+})
+
+test('settle waits for an in-flight write', async () => {
+  const s = new Session(path)
+  const { data } = await s.setup('pass1234')
+  void s.save({ ...data, projects: [proj('last')] })
+  await s.settle()
+  s.lock()
+  const reopened = await new Session(path).unlockWithPassword('pass1234')
+  expect(reopened!.projects.map((p) => p.name)).toEqual(['last'])
 })

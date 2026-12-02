@@ -118,3 +118,22 @@ test('uniqueName', () => {
   expect(uniqueName('A', ['A'])).toBe('A (імпорт)')
   expect(uniqueName('A', ['A', 'A (імпорт)'])).toBe('A (імпорт 2)')
 })
+
+test('lineTags: tag right after punctuation counts', () => {
+  expect(lineTags('pass (#доступи)')).toEqual(['доступи'])
+  expect(lineTags('**#ідея** тут')).toEqual(['ідея'])
+  expect(lineTags('пароль:#доступи')).toEqual(['доступи'])
+})
+
+test('lineTags: still not tags inside urls and words', () => {
+  for (const s of ['https://x.io/#anchor', 'https://x.io/a?b=1#frag', 'foo-#bar', 'a_#b'])
+    expect(lineTags(s)).toEqual([])
+})
+
+test('stripTagBlocks removes a block tagged after punctuation', () => {
+  expect(stripTagBlocks('a\n\nprod (#доступи)\npass 1\n\nb', ['доступи'])).toBe('a\n\n\nb')
+})
+
+test('toggleTagOnLine removes a tag that follows punctuation', () => {
+  expect(toggleTagOnLine('pass (#доступи)', 'доступи')).toBe('pass ()')
+})

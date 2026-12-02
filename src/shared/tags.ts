@@ -1,6 +1,8 @@
 import type { LineRef, Project, TagBlock, TagStyle } from './types'
 
-export const TAG_RE = /(?<=^|\s)#(\p{L}[\p{L}\p{N}_-]*)/gu
+// '#' preceded by a letter, digit, '/', '&' etc. is a url anchor, entity or word, not a tag
+const NOT_BEFORE_TAG = '(?<![\\p{L}\\p{N}_&/#-])'
+export const TAG_RE = new RegExp(`${NOT_BEFORE_TAG}#(\\p{L}[\\p{L}\\p{N}_-]*)`, 'gu')
 const TASK_RE = /^\s*(?:[-*]\s+)?\[( |x|X)\]\s/
 
 const isBlank = (line: string): boolean => line.trim() === ''
@@ -92,13 +94,14 @@ export function addTaskMarker(line: string): string {
 }
 
 export function toggleTagOnLine(line: string, tag: string): string {
-  const token = new RegExp(`(^|\\s)#${tag}(?![\\p{L}\\p{N}_-])`, 'iu').exec(line)
+  const token = new RegExp(`(\\s?)${NOT_BEFORE_TAG}#${tag}(?![\\p{L}\\p{N}_-])`, 'iu').exec(line)
   if (!token) {
     const text = line.trimEnd()
     return text ? `${text} #${tag}` : `#${tag}`
   }
   const after = line.slice(token.index + token[0].length)
-  return token[1] ? line.slice(0, token.index) + after : after.replace(/^\s/, '')
+  if (token.index === 0 && !token[1]) return after.replace(/^\s/, '')
+  return line.slice(0, token.index) + after
 }
 
 export function stripTagBlocks(content: string, tags: string[]): string {

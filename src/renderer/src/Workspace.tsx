@@ -13,6 +13,7 @@ type Props = {
   data: VaultData
   update: (fn: (data: VaultData) => VaultData) => void
   flush: () => Promise<void>
+  saveError: string | null
   onLock: () => void
 }
 
@@ -23,7 +24,7 @@ function nextProjectName(projects: Project[]): string {
   return name
 }
 
-export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Element {
+export function Workspace({ data, update, flush, saveError, onLock }: Props): React.JSX.Element {
   const [view, setView] = useState<View>(() =>
     data.projects[0] ? { kind: 'project', id: data.projects[0].id } : { kind: 'tasks', done: false }
   )
@@ -32,7 +33,7 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
   >(null)
 
   const show = (next: View): void => {
-    flush()
+    flush().catch(() => {})
     setView(next)
   }
 
@@ -85,6 +86,12 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
         onLock={onLock}
       />
       <div className="pane">
+        {saveError && (
+          <div className="save-error" role="alert">
+            Не вдалося зберегти зміни: {saveError}. Текст лишається у вікні, програма повторить
+            спробу при наступній зміні. Не закривайте програму, поки це повідомлення не зникне.
+          </div>
+        )}
         {view.kind === 'project' && project && (
           <section className="project">
             <header className="pane-header">
