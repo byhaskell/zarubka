@@ -8,7 +8,12 @@ import {
   searchProjects,
   tagBlocks,
   tagCounts,
-  taskState
+  taskState,
+  toggleTask,
+  addTaskMarker,
+  toggleTagOnLine,
+  stripTagBlocks,
+  uniqueName
 } from '../../src/shared/tags'
 
 const p = (content: string, name = 'P'): Project => ({
@@ -80,3 +85,31 @@ test('tagCounts includes styled tags with 0 and counts blocks', () => {
 })
 
 test('openTaskCount', () => expect(openTaskCount([p('- [ ] a\n- [x] b'), p('[ ] c')])).toBe(2))
+
+test('toggleTask', () => {
+  expect(toggleTask('  - [ ] a')).toBe('  - [x] a')
+  expect(toggleTask('[X] a')).toBe('[ ] a')
+  expect(toggleTask('просто')).toBe('просто')
+})
+
+test('addTaskMarker keeps indent', () => {
+  expect(addTaskMarker('  купити')).toBe('  - [ ] купити')
+  expect(addTaskMarker('- [x] є')).toBe('- [x] є')
+})
+
+test('toggleTagOnLine', () => {
+  expect(toggleTagOnLine('host 1  ', 'доступи')).toBe('host 1 #доступи')
+  expect(toggleTagOnLine('host #Доступи 1', 'доступи')).toBe('host 1')
+})
+
+test('stripTagBlocks removes whole block incl. tasks inside, keeps the rest', () => {
+  const c = 'нотатка\n\nstaging #доступи\n- [ ] змінити пароль\npass: 1\n\nкінець'
+  expect(stripTagBlocks(c, ['доступи'])).toBe('нотатка\n\n\nкінець')
+  expect(stripTagBlocks(c, [])).toBe(c)
+})
+
+test('uniqueName', () => {
+  expect(uniqueName('A', ['B'])).toBe('A')
+  expect(uniqueName('A', ['A'])).toBe('A (імпорт)')
+  expect(uniqueName('A', ['A', 'A (імпорт)'])).toBe('A (імпорт 2)')
+})

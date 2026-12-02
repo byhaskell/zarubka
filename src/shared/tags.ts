@@ -73,3 +73,41 @@ export function tagCounts(projects: Project[], styles: TagStyle[]): { tag: strin
 export function openTaskCount(projects: Project[]): number {
   return findTasks(projects, false).length
 }
+
+export function toggleTask(line: string): string {
+  const state = taskState(line)
+  if (!state) return line
+  return line.replace(/\[( |x|X)\]/, state === 'open' ? '[x]' : '[ ]')
+}
+
+export function addTaskMarker(line: string): string {
+  if (taskState(line)) return line
+  const indent = /^\s*/.exec(line)![0]
+  return `${indent}- [ ] ${line.slice(indent.length)}`
+}
+
+export function toggleTagOnLine(line: string, tag: string): string {
+  const token = new RegExp(`(^|\\s)#${tag}(?![\\p{L}\\p{N}_-])`, 'iu').exec(line)
+  if (!token) return `${line.trimEnd()} #${tag}`
+  const after = line.slice(token.index + token[0].length)
+  return token[1] ? line.slice(0, token.index) + after : after.replace(/^\s/, '')
+}
+
+export function stripTagBlocks(content: string, tags: string[]): string {
+  const wanted = new Set(tags.map((t) => t.toLowerCase()))
+  const removed = new Set<number>()
+  for (const b of tagBlocks(content))
+    if (wanted.has(b.tag)) for (let i = b.startLine; i <= b.endLine; i++) removed.add(i)
+  return content
+    .split('\n')
+    .filter((_, i) => !removed.has(i))
+    .join('\n')
+}
+
+export function uniqueName(name: string, existing: string[]): string {
+  const taken = new Set(existing)
+  if (!taken.has(name)) return name
+  let candidate = `${name} (імпорт)`
+  for (let n = 2; taken.has(candidate); n++) candidate = `${name} (імпорт ${n})`
+  return candidate
+}
