@@ -1,5 +1,10 @@
-import { type BrowserWindow, clipboard, dialog } from 'electron'
-import { writeFile } from 'fs/promises'
+import { type BrowserWindow, clipboard, dialog, shell } from 'electron'
+import { readFile, writeFile } from 'fs/promises'
+import { basename } from 'path'
+import type { ProjectText } from '../shared/types'
+import { textFileToProject } from './textImport'
+import { createExportContainer, dekFromPassword, readData } from './vault/container'
+import { readContainer, writeContainer } from './vault/file'
 
 const CLIPBOARD_CLEAR_MS = 60_000
 
@@ -17,4 +22,82 @@ export async function saveRecoveryKeyFile(win: BrowserWindow, key: string): Prom
   })
   if (canceled || !filePath) return
   await writeFile(filePath, `Zarubka: ключ відновлення\n\n${key}\n`, { mode: 0o600 })
+}
+
+// paths come only from dialogs shown by main, never from the renderer
+let importedTextFiles: string[] = []
+let pickedEncryptedFile: string | null = null
+
+const safeFileName = (name: string): string =>
+  name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'zarubka'
+
+export async function importTextFiles(
+  win: BrowserWindow
+): Promise<{ projects: ProjectText[]; count: number }> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Імпорт нотаток',
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Текстові нотатки', extensions: ['md', 'txt', 'markdown'] }]
+  })
+  if (canceled) return { projects: [], count: 0 }
+  const projects = await Promise.all(
+    filePaths.map(async (p) => textFileToProject(basename(p), await readFile(p, 'utf8')))
+  )
+  importedTextFiles = filePaths
+  return { projects, count: filePaths.length }
+}
+
+export async function trashImportedFiles(): Promise<void> {
+  for (const path of importedTextFiles) await shell.trashItem(path)
+  importedTextFiles = []
+}
+
+export async function pickEncryptedFile(win: BrowserWindow): Promise<string | null> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Імпорт зашифрованого файлу',
+    properties: ['openFile'],
+    filters: [{ name: 'Zarubka', extensions: ['zrbx'] }]
+  })
+  pickedEncryptedFile = canceled ? null : filePaths[0]
+  return pickedEncryptedFile && basename(pickedEncryptedFile)
+}
+
+export async function importEncrypted(password: string): Promise<ProjectText[] | null> {
+  if (!pickedEncryptedFile) return null
+  const container = await readContainer(pickedEncryptedFile)
+  if (!container) return null
+  const dek = await dekFromPassword(container, password)
+  if (!dek) return null
+  const { projects } = readData<{ projects: ProjectText[] }>(container, dek)
+  pickedEncryptedFile = null
+  return projects.map(({ name, content }) => ({ name, content }))
+}
+
+export async function exportMarkdown(
+  win: BrowserWindow,
+  name: string,
+  content: string
+): Promise<boolean> {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Експорт у Markdown',
+    defaultPath: `${safeFileName(name)}.md`
+  })
+  if (canceled || !filePath) return false
+  await writeFile(filePath, content, 'utf8')
+  return true
+}
+
+export async function exportEncrypted(
+  win: BrowserWindow,
+  name: string,
+  projects: ProjectText[],
+  password: string
+): Promise<boolean> {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Експорт у зашифрований файл',
+    defaultPath: `${safeFileName(name)}.zrbx`
+  })
+  if (canceled || !filePath) return false
+  await writeContainer(filePath, await createExportContainer(password, { projects }))
+  return true
 }

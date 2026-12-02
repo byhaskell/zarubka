@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import type { ProjectText, VaultData } from '../../../shared/types'
+import { importTextFilesInto, withImported } from '../importProjects'
+import { Modal } from './Modal'
+
+type Props = {
+  update: (fn: (data: VaultData) => VaultData) => void
+  onClose: () => void
+}
+
+export function ImportDialog({ update, onClose }: Props): React.JSX.Element {
+  const [file, setFile] = useState<string | null>(null)
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const importEncrypted = async (): Promise<void> => {
+    setBusy(true)
+    setError('')
+    let projects: ProjectText[] | null
+    try {
+      projects = await window.zarubka.importEncrypted(password)
+    } catch {
+      setBusy(false)
+      setError('Файл пошкоджено або це не експорт Zarubka')
+      return
+    }
+    setBusy(false)
+    if (!projects) return setError('Невірний пароль')
+    update((d) => withImported(d, projects))
+    onClose()
+  }
+
+  return (
+    <Modal title="Імпорт" onClose={onClose}>
+      {file === null ? (
+        <>
+          <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
+          <div className="row">
+            <button
+              className="primary"
+              onClick={async () => {
+                if (await importTextFilesInto(update)) onClose()
+              }}
+            >
+              Файли md/txt…
+            </button>
+            <button
+              onClick={async () => {
+                const name = await window.zarubka.pickEncryptedFile()
+                if (name) setFile(name)
+              }}
+            >
+              Зашифрований файл (.zrbx)…
+            </button>
+          </div>
+        </>
+      ) : (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            importEncrypted()
+          }}
+        >
+          <p className="hint">{file}</p>
+          <input
+            type="password"
+            placeholder="Пароль цього файлу"
+            autoFocus
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              setError('')
+            }}
+          />
+          {error && <p className="error">{error}</p>}
+          <div className="row end">
+            <button type="button" onClick={onClose}>
+              Скасувати
+            </button>
+            <button className="primary" type="submit" disabled={!password || busy}>
+              {busy ? 'Відкриваю…' : 'Імпортувати'}
+            </button>
+          </div>
+        </form>
+      )}
+      <p className="hint">Проєкти додаються до наявних. Якщо назва вже є, додається «(імпорт)».</p>
+    </Modal>
+  )
+}

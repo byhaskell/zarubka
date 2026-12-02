@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
 import type { LineRef, Project, VaultData } from '../../shared/types'
 import { Editor } from './components/Editor'
+import { ExportDialog } from './components/ExportDialog'
+import { ImportDialog } from './components/ImportDialog'
 import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import type { View } from './view'
@@ -24,6 +26,9 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
   const [view, setView] = useState<View>(() =>
     data.projects[0] ? { kind: 'project', id: data.projects[0].id } : { kind: 'tasks', done: false }
   )
+  const [dialog, setDialog] = useState<
+    { kind: 'import' } | { kind: 'export'; projectId?: string } | null
+  >(null)
 
   const show = (next: View): void => {
     flush()
@@ -75,7 +80,7 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
           update((d) => ({ ...d, projects: d.projects.filter((p) => p.id !== id) }))
           if (view.kind === 'project' && view.id === id) setView({ kind: 'tasks', done: false })
         }}
-        onImport={() => {}}
+        onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
       />
       <div className="pane">
@@ -83,6 +88,9 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
           <section className="project">
             <header className="pane-header">
               <h1>{project.name}</h1>
+              <button onClick={() => setDialog({ kind: 'export', projectId: project.id })}>
+                Експорт…
+              </button>
             </header>
             <Editor
               key={project.id}
@@ -141,6 +149,16 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
         )}
         {view.kind === 'settings' && <section className="results" />}
       </div>
+      {dialog?.kind === 'import' && (
+        <ImportDialog update={update} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'export' && (
+        <ExportDialog
+          data={data}
+          project={data.projects.find((p) => p.id === dialog.projectId)}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   )
 }

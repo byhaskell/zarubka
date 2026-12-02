@@ -48,6 +48,7 @@ button,
 input {
   font: inherit;
   color: inherit;
+  accent-color: var(--accent);
 }
 
 :focus-visible {
@@ -521,4 +522,50 @@ button.icon {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+}
+
+/* dialogs */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, #000 35%, transparent);
+  padding: 24px;
+}
+
+.modal {
+  width: min(480px, 100%);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+legend {
+  font-weight: 600;
+  margin-bottom: 6px;
 }

@@ -63,4 +63,12 @@ export interface ZarubkaApi {
   onLockRequest(cb: () => void): void
   copyRecoveryKey(key: string): Promise<void>
   saveRecoveryKeyFile(key: string): Promise<void>
+  importTextFiles(): Promise<{ projects: ProjectText[]; count: number }>
+  trashImportedFiles(): Promise<void>
+  pickEncryptedFile(): Promise<string | null>
+  importEncrypted(password: string): Promise<ProjectText[] | null>
+  exportMarkdown(name: string, content: string): Promise<boolean>
+  exportEncrypted(name: string, projects: ProjectText[], password: string): Promise<boolean>
 }
+
+export type ProjectText = { name: string; content: string }

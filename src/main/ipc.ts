@@ -1,6 +1,15 @@
 import { type BrowserWindow, ipcMain } from 'electron'
-import type { AppStatus, VaultData } from '../shared/types'
-import { copyRecoveryKey, saveRecoveryKeyFile } from './files'
+import type { AppStatus, ProjectText, VaultData } from '../shared/types'
+import {
+  copyRecoveryKey,
+  exportEncrypted,
+  exportMarkdown,
+  importEncrypted,
+  importTextFiles,
+  pickEncryptedFile,
+  saveRecoveryKeyFile,
+  trashImportedFiles
+} from './files'
 import type { Session } from './session'
 
 export function registerIpc(
@@ -37,4 +46,14 @@ export function registerIpc(
   handle('regenerateRecoveryKey', (password: string) => session.regenerateRecoveryKey(password))
   handle('copyRecoveryKey', (key: string) => copyRecoveryKey(key))
   handle('saveRecoveryKeyFile', (key: string) => saveRecoveryKeyFile(window(), key))
+  handle('importTextFiles', () => importTextFiles(window()))
+  handle('trashImportedFiles', () => trashImportedFiles())
+  handle('pickEncryptedFile', () => pickEncryptedFile(window()))
+  handle('importEncrypted', (password: string) => importEncrypted(password))
+  handle('exportMarkdown', (name: string, content: string) =>
+    exportMarkdown(window(), name, content)
+  )
+  handle('exportEncrypted', (name: string, projects: ProjectText[], password: string) =>
+    exportEncrypted(window(), name, projects, password)
+  )
 }

@@ -17,6 +17,12 @@ const api: ZarubkaApi = {
   regenerateRecoveryKey: invoke('regenerateRecoveryKey'),
   copyRecoveryKey: invoke('copyRecoveryKey'),
   saveRecoveryKeyFile: invoke('saveRecoveryKeyFile'),
+  importTextFiles: invoke('importTextFiles'),
+  trashImportedFiles: invoke('trashImportedFiles'),
+  pickEncryptedFile: invoke('pickEncryptedFile'),
+  importEncrypted: invoke('importEncrypted'),
+  exportMarkdown: invoke('exportMarkdown'),
+  exportEncrypted: invoke('exportEncrypted'),
   onLockRequest: (cb) => {
     ipcRenderer.on('zarubka:lock-request', () => cb())
   }

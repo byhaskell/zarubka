@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultData } from '../../shared/types'
+import { importTextFilesInto } from './importProjects'
 import { AuthFrame } from './screens/AuthFrame'
 import { Recover } from './screens/Recover'
 import { RecoveryKey } from './screens/RecoveryKey'
@@ -9,13 +10,15 @@ import { useAutosave } from './useAutosave'
 import { useIdleLock } from './useIdleLock'
 import { Workspace } from './Workspace'
 
-type Phase = 'loading' | 'error' | 'setup' | 'showRecovery' | 'locked' | 'recover' | 'unlocked'
+type Phase =
+  'loading' | 'error' | 'setup' | 'showRecovery' | 'welcome' | 'locked' | 'recover' | 'unlocked'
 
 function App(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState('')
   const [data, setData] = useState<VaultData | null>(null)
   const [recoveryKey, setRecoveryKey] = useState('')
+  const [afterKey, setAfterKey] = useState<'welcome' | 'unlocked'>('unlocked')
 
   useEffect(() => {
     window.zarubka
@@ -45,7 +48,8 @@ function App(): React.JSX.Element {
 
   useIdleLock(data ? data.settings.autoLockMinutes : null, lockNow)
 
-  const showKey = (d: VaultData, key: string): void => {
+  const showKey = (d: VaultData, key: string, next: 'welcome' | 'unlocked'): void => {
+    setAfterKey(next)
     setData(d)
     setRecoveryKey(key)
     setPhase('showRecovery')
@@ -63,16 +67,35 @@ function App(): React.JSX.Element {
         </AuthFrame>
       )
     case 'setup':
-      return <Setup onDone={showKey} />
+      return <Setup onDone={(d, key) => showKey(d, key, 'welcome')} />
     case 'showRecovery':
       return (
         <RecoveryKey
           recoveryKey={recoveryKey}
           onContinue={() => {
             setRecoveryKey('')
-            setPhase('unlocked')
+            setPhase(afterKey)
           }}
         />
+      )
+    case 'welcome':
+      return (
+        <AuthFrame>
+          <h2>Перенести наявні нотатки?</h2>
+          <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
+          <div className="row end">
+            <button onClick={() => setPhase('unlocked')}>Пропустити</button>
+            <button
+              className="primary"
+              onClick={async () => {
+                if (await importTextFilesInto((fn) => setData((d) => (d ? fn(d) : d))))
+                  setPhase('unlocked')
+              }}
+            >
+              Вибрати файли…
+            </button>
+          </div>
+        </AuthFrame>
       )
     case 'locked':
       return (
@@ -85,7 +108,12 @@ function App(): React.JSX.Element {
         />
       )
     case 'recover':
-      return <Recover onRecovered={showKey} onBack={() => setPhase('locked')} />
+      return (
+        <Recover
+          onRecovered={(d, key) => showKey(d, key, 'unlocked')}
+          onBack={() => setPhase('locked')}
+        />
+      )
     case 'unlocked':
       return (
         <Workspace

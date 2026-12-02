@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { stripTagBlocks, tagCounts } from '../../../shared/tags'
+import type { Project, VaultData } from '../../../shared/types'
+import { NewPassword } from '../screens/NewPassword'
+import { tagStyle } from '../view'
+import { Modal } from './Modal'
+
+type Props = {
+  data: VaultData
+  /** Omitted: backup of all projects. */
+  project?: Project
+  onClose: () => void
+}
+
+const DEFAULT_EXCLUDED = ['доступи']
+
+export function ExportDialog({ data, project, onClose }: Props): React.JSX.Element {
+  const [format, setFormat] = useState<'md' | 'zrbx'>(project ? 'md' : 'zrbx')
+  const [excluded, setExcluded] = useState<string[]>(DEFAULT_EXCLUDED)
+  const [password, setPassword] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const projectTags = project
+    ? tagCounts([project], data.tags).filter((t) => t.count > 0 || t.tag === 'доступи')
+    : []
+
+  const run = async (): Promise<void> => {
+    setBusy(true)
+    let done: boolean
+    if (!project) {
+      const date = new Date().toISOString().slice(0, 10)
+      const all = data.projects.map(({ name, content }) => ({ name, content }))
+      done = await window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, password!)
+    } else {
+      const content = stripTagBlocks(project.content, excluded)
+      done =
+        format === 'md'
+          ? await window.zarubka.exportMarkdown(project.name, content)
+          : await window.zarubka.exportEncrypted(
+              project.name,
+              [{ name: project.name, content }],
+              password!
+            )
+    }
+    setBusy(false)
+    if (done) onClose()
+  }
+
+  const needsPassword = format === 'zrbx'
+
+  return (
+    <Modal title={project ? `Експорт «${project.name}»` : 'Бекап усіх проєктів'} onClose={onClose}>
+      {project ? (
+        <>
+          <fieldset className="stack">
+            <legend>Формат</legend>
+            <label className="check">
+              <input type="radio" checked={format === 'md'} onChange={() => setFormat('md')} />
+              Markdown (.md): відкривається будь-де, без захисту
+            </label>
+            <label className="check">
+              <input type="radio" checked={format === 'zrbx'} onChange={() => setFormat('zrbx')} />
+              Зашифрований файл (.zrbx): відкривається лише в Zarubka з паролем
+            </label>
+          </fieldset>
+          <fieldset className="stack">
+            <legend>Не включати блоки з тегами</legend>
+            {projectTags.map(({ tag }) => (
+              <label key={tag} className="check">
+                <input
+                  type="checkbox"
+                  checked={excluded.includes(tag)}
+                  onChange={(e) =>
+                    setExcluded((x) =>
+                      e.target.checked ? [...x, tag] : x.filter((t) => t !== tag)
+                    )
+                  }
+                />
+                {tagStyle(data.tags, tag).icon} {tag}
+              </label>
+            ))}
+          </fieldset>
+        </>
+      ) : (
+        <p className="hint">
+          Зашифрований файл з усіма проєктами без винятків. Відкривається в Zarubka через «Імпорт».
+        </p>
+      )}
+      {needsPassword && <NewPassword label="Пароль для файлу" onChange={setPassword} />}
+      <div className="row end">
+        <button onClick={onClose}>Скасувати</button>
+        <button className="primary" disabled={busy || (needsPassword && !password)} onClick={run}>
+          {busy ? 'Зберігаю…' : 'Зберегти файл…'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
