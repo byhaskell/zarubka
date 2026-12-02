@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, powerMonitor } from 'electron'
+import { chmodSync } from 'node:fs'
 import { join } from 'node:path'
 import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
 import { showTrayProjects } from './tray'
@@ -8,6 +9,7 @@ import { Session } from './session'
 import type { LockReason } from '../shared/types'
 import { createTray } from './tray'
 import { initGlobalShortcut } from './shortcut'
+import { createLockRequester } from './autoLock'
 
 let mainWindow: BrowserWindow | null = null
 let session: Session
@@ -58,20 +60,24 @@ function requestLock(reason: LockReason = 'user'): void {
   if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request', reason)
 }
 
-// backstop for the renderer's idle timer: a hung or hijacked renderer must not keep the key alive
 const IDLE_CHECK_MS = 60_000
 const FORCE_LOCK_AFTER_MS = 15_000
 
-function lockIfSystemIdle(): void {
-  if (!session.isUnlocked() || autoLockMinutes === null) return
-  if (powerMonitor.getSystemIdleTime() < autoLockMinutes * 60) return
-  requestLock('user')
-  setTimeout(() => {
-    if (!session.isUnlocked()) return
+const lockSoon = createLockRequester({
+  isUnlocked: () => session.isUnlocked(),
+  askRenderer: requestLock,
+  forceLock: () => {
     session.lock()
     showTrayProjects(null)
     clearCopiedRecoveryKey()
-  }, FORCE_LOCK_AFTER_MS)
+  },
+  graceMs: FORCE_LOCK_AFTER_MS
+})
+
+// backstop for the renderer's own idle timer, which a hung renderer never fires
+function lockIfSystemIdle(): void {
+  if (autoLockMinutes === null) return
+  if (powerMonitor.getSystemIdleTime() >= autoLockMinutes * 60) lockSoon('user')
 }
 
 function showWindow(): BrowserWindow {
@@ -125,9 +131,12 @@ if (!app.requestSingleInstanceLock()) {
           { role: 'windowMenu' }
         ])
       )
-    const vaultPath = join(app.getPath('userData'), 'vault.zrb')
-    // best effort: the leftovers are encrypted, failing to delete them must not block start-up
-    removeStaleTemps(vaultPath).catch(() => {})
+    const dataDir = app.getPath('userData')
+    // holds the vault and the Touch ID key: no other user needs to even list it
+    if (process.platform !== 'win32') chmodSync(dataDir, 0o700)
+    const vaultPath = join(dataDir, 'vault.zrb')
+    // the leftovers are encrypted, so failing to delete them must not block start-up
+    removeStaleTemps(vaultPath).catch((err) => console.error('Stale temp cleanup failed:', err))
     session = new Session(vaultPath)
     registerIpc(
       session,
@@ -139,8 +148,8 @@ if (!app.requestSingleInstanceLock()) {
       (data) => (autoLockMinutes = data.settings.autoLockMinutes)
     )
     setInterval(lockIfSystemIdle, IDLE_CHECK_MS)
-    powerMonitor.on('lock-screen', () => requestLock('system'))
-    powerMonitor.on('suspend', () => requestLock('system'))
+    powerMonitor.on('lock-screen', () => lockSoon('system'))
+    powerMonitor.on('suspend', () => lockSoon('system'))
     // Touch ID can only be asked once the Mac itself is unlocked again
     const systemUnlocked = (): void => mainWindow?.webContents.send('zarubka:system-unlocked')
     powerMonitor.on('unlock-screen', systemUnlocked)
@@ -152,7 +161,7 @@ if (!app.requestSingleInstanceLock()) {
       openProject: (id) => {
         showWindow().webContents.send('zarubka:open-project', id)
       },
-      lock: () => requestLock('user'),
+      lock: () => lockSoon('user'),
       quit: () => app.quit()
     })
     app.on('activate', showWindow)

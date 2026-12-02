@@ -26,8 +26,13 @@ export async function backupIfDue(
   // copy under a temp name first: a half-written file must never look like today's backup
   // random name + EXCL: never write through a symlink planted in a shared backup folder
   const tmp = `${target}.${randomBytes(6).toString('hex')}.tmp`
-  await copyFile(vaultPath, tmp, constants.COPYFILE_EXCL)
-  await rename(tmp, target)
+  try {
+    await copyFile(vaultPath, tmp, constants.COPYFILE_EXCL)
+    await rename(tmp, target)
+  } catch (err) {
+    await rm(tmp, { force: true })
+    throw err
+  }
   const all = [...existing, name].sort()
   for (const old of all.slice(0, Math.max(0, all.length - KEEP))) await rm(join(dir, old))
   return target

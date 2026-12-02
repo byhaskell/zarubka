@@ -1,14 +1,24 @@
 import { type BrowserWindow, clipboard, dialog, shell } from 'electron'
-import { readFile, writeFile } from 'node:fs/promises'
+import { chmod, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { ProjectText } from '../shared/types'
 import { decodeText, textFileToProject } from './textImport'
+import { isExportData } from './validate'
 import { createExportContainer, dekFromPassword, readData } from './vault/container'
 import { readContainer, writeContainer } from './vault/file'
 
 const CLIPBOARD_CLEAR_MS = 60_000
 // an export of every project is a few MB; anything far bigger is not ours and only eats memory
 const MAX_IMPORT_BYTES = 64 * 1024 * 1024
+const MAX_TEXT_FILES = 500
+const MAX_TEXT_FILE_BYTES = 16 * 1024 * 1024
+const MB = 1024 * 1024
+
+/** Writes a file only the user can read; chmod too, since `mode` is ignored for an existing file. */
+export async function writePrivateFile(path: string, data: string | Buffer): Promise<void> {
+  await writeFile(path, data, { mode: 0o600 })
+  await chmod(path, 0o600)
+}
 
 let copiedKey: string | null = null
 let clearTimer: NodeJS.Timeout | undefined
@@ -21,11 +31,18 @@ export async function copyRecoveryKey(key: string): Promise<void> {
   clearTimer = setTimeout(clearCopiedRecoveryKey, CLIPBOARD_CLEAR_MS)
 }
 
-/** Clears the clipboard only if it still holds the recovery key we put there. */
+/** Clears the clipboard only if it still holds the secret we put there. */
 export async function clearCopiedRecoveryKey(): Promise<void> {
   clearTimeout(clearTimer)
-  if (copiedKey && (await clipboard.readText()) === copiedKey) clipboard.clear()
-  copiedKey = null
+  if (!copiedKey) return
+  try {
+    if ((await clipboard.readText()) === copiedKey) clipboard.clear()
+  } catch {
+    // cannot tell whose text it is: losing the user's clipboard beats leaving the secret there
+    clipboard.clear()
+  } finally {
+    copiedKey = null
+  }
 }
 
 export const hasCopiedRecoveryKey = (): boolean => copiedKey !== null
@@ -36,7 +53,7 @@ export async function saveRecoveryKeyFile(win: BrowserWindow, key: string): Prom
     defaultPath: 'zarubka-recovery-key.txt'
   })
   if (canceled || !filePath) return
-  await writeFile(filePath, `Zarubka: ключ відновлення\n\n${key}\n`, { mode: 0o600 })
+  await writePrivateFile(filePath, `Zarubka: ключ відновлення\n\n${key}\n`)
 }
 
 // paths come only from dialogs shown by main, never from the renderer
@@ -55,9 +72,17 @@ export async function importTextFiles(
     filters: [{ name: 'Текстові нотатки', extensions: ['md', 'txt', 'markdown'] }]
   })
   if (canceled) return { projects: [], count: 0 }
-  const projects = await Promise.all(
-    filePaths.map(async (p) => textFileToProject(basename(p), decodeText(await readFile(p))))
-  )
+  if (filePaths.length > MAX_TEXT_FILES)
+    throw new Error(`За раз можна імпортувати до ${MAX_TEXT_FILES} файлів`)
+  // check every size before reading anything, then read one file at a time
+  const sizes = await Promise.all(filePaths.map(async (p) => (await stat(p)).size))
+  const tooBig = filePaths.find((_, i) => sizes[i] > MAX_TEXT_FILE_BYTES)
+  if (tooBig) throw new Error(`${basename(tooBig)}: файл більший за ${MAX_TEXT_FILE_BYTES / MB} МБ`)
+  if (sizes.reduce((a, b) => a + b, 0) > MAX_IMPORT_BYTES)
+    throw new Error(`Разом файли більші за ${MAX_IMPORT_BYTES / MB} МБ`)
+  const projects: ProjectText[] = []
+  for (const p of filePaths)
+    projects.push(textFileToProject(basename(p), decodeText(await readFile(p))))
   importedTextFiles = filePaths
   return { projects, count: filePaths.length }
 }
@@ -77,15 +102,26 @@ export async function pickEncryptedFile(win: BrowserWindow): Promise<string | nu
   return pickedEncryptedFile && basename(pickedEncryptedFile)
 }
 
+/** null = wrong password; the picked file stays for another try, any other failure forgets it. */
 export async function importEncrypted(password: string): Promise<ProjectText[] | null> {
   if (!pickedEncryptedFile) return null
-  const container = await readContainer(pickedEncryptedFile, MAX_IMPORT_BYTES)
-  if (!container) return null
-  const dek = await dekFromPassword(container, password)
-  if (!dek) return null
-  const { projects } = readData<{ projects: ProjectText[] }>(container, dek)
-  pickedEncryptedFile = null
-  return projects.map(({ id, parentId, name, content }) => ({ id, parentId, name, content }))
+  const path = pickedEncryptedFile
+  let dek: Buffer | null = null
+  try {
+    const container = await readContainer(path, MAX_IMPORT_BYTES)
+    if (!container) throw new Error(`File not found: ${path}`)
+    dek = await dekFromPassword(container, password)
+    if (!dek) return null
+    const data = readData(container, dek)
+    if (!isExportData(data)) throw new Error('Not a Zarubka export')
+    pickedEncryptedFile = null
+    return data.projects.map(({ id, parentId, name, content }) => ({ id, parentId, name, content }))
+  } catch (err) {
+    pickedEncryptedFile = null
+    throw err
+  } finally {
+    dek?.fill(0)
+  }
 }
 
 export async function exportMarkdown(
@@ -98,7 +134,7 @@ export async function exportMarkdown(
     defaultPath: `${safeFileName(name)}.md`
   })
   if (canceled || !filePath) return false
-  await writeFile(filePath, content, 'utf8')
+  await writePrivateFile(filePath, content)
   return true
 }
 

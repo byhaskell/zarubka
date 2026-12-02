@@ -36,6 +36,7 @@ function App(): React.JSX.Element | null {
   const [lockedBySystem, setLockedBySystem] = useState(false)
   const [systemUnlocks, setSystemUnlocks] = useState(0)
   const [biometricError, setBiometricError] = useState('')
+  const [importError, setImportError] = useState('')
 
   useEffect(() => {
     window.zarubka
@@ -169,13 +170,19 @@ function App(): React.JSX.Element | null {
                   type="button"
                   className="primary"
                   onClick={async () => {
-                    const count = await importTextFilesInto(update)
-                    if (count > 0) setImported(count)
+                    setImportError('')
+                    try {
+                      const count = await importTextFilesInto(update)
+                      if (count > 0) setImported(count)
+                    } catch (err) {
+                      setImportError(failure(err))
+                    }
                   }}
                 >
                   Вибрати файли…
                 </button>
               </div>
+              {importError && <p className="error">{importError}</p>}
             </>
           )}
         </AuthFrame>

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import {
+  KEY_BYTES,
   type KdfParams,
   type Sealed,
   newKdfParams,
@@ -8,7 +9,8 @@ import {
   parseRecoveryKey,
   passwordKey,
   recoveryWrapKey,
-  seal
+  seal,
+  sealedParts
 } from './crypto'
 
 export type Container = {
@@ -21,24 +23,48 @@ export type Container = {
 
 const encodeData = (data: unknown): Buffer => Buffer.from(JSON.stringify(data), 'utf8')
 
+function sealWith(key: Buffer, plaintext: Buffer): Sealed {
+  try {
+    return seal(key, plaintext)
+  } finally {
+    key.fill(0)
+  }
+}
+
+/** Opens a wrapped key; null means the key is wrong (GCM authentication failed). */
+function unwrapWith(key: Buffer, sealed: Sealed): Buffer | null {
+  try {
+    if (!sealedParts(sealed)) throw new Error('Malformed sealed box')
+    try {
+      return open(key, sealed)
+    } catch {
+      return null
+    }
+  } finally {
+    key.fill(0)
+  }
+}
+
 export async function passwordPart(
   dek: Buffer,
   password: string
 ): Promise<Pick<Container, 'kdf' | 'keyByPassword'>> {
   const kdf = newKdfParams()
-  return { kdf, keyByPassword: seal(await passwordKey(password, kdf), dek) }
+  return { kdf, keyByPassword: sealWith(await passwordKey(password, kdf), dek) }
 }
 
 function recoveryPart(dek: Buffer): { keyByRecovery: Sealed; recoveryKey: string } {
   const { bytes, text } = newRecoveryKey()
-  return { keyByRecovery: seal(recoveryWrapKey(bytes), dek), recoveryKey: text }
+  const keyByRecovery = sealWith(recoveryWrapKey(bytes), dek)
+  bytes.fill(0)
+  return { keyByRecovery, recoveryKey: text }
 }
 
 export async function createContainer(
   password: string,
   data: unknown
 ): Promise<{ container: Container; dek: Buffer; recoveryKey: string }> {
-  const dek = randomBytes(32)
+  const dek = randomBytes(KEY_BYTES)
   const { keyByRecovery, recoveryKey } = recoveryPart(dek)
   const container: Container = {
     version: 1,
@@ -50,30 +76,42 @@ export async function createContainer(
 }
 
 export async function createExportContainer(password: string, data: unknown): Promise<Container> {
-  const dek = randomBytes(32)
-  return { version: 1, ...(await passwordPart(dek, password)), data: seal(dek, encodeData(data)) }
+  const dek = randomBytes(KEY_BYTES)
+  try {
+    return { version: 1, ...(await passwordPart(dek, password)), data: seal(dek, encodeData(data)) }
+  } finally {
+    dek.fill(0)
+  }
 }
 
 export async function dekFromPassword(c: Container, password: string): Promise<Buffer | null> {
-  try {
-    return open(await passwordKey(password, c.kdf), c.keyByPassword)
-  } catch {
-    return null
-  }
+  return unwrapWith(await passwordKey(password, c.kdf), c.keyByPassword)
 }
 
 export function dekFromRecovery(c: Container, recoveryKey: string): Buffer | null {
   const bytes = parseRecoveryKey(recoveryKey)
   if (!bytes || !c.keyByRecovery) return null
-  try {
-    return open(recoveryWrapKey(bytes), c.keyByRecovery)
-  } catch {
-    return null
-  }
+  const wrapKey = recoveryWrapKey(bytes)
+  bytes.fill(0)
+  return unwrapWith(wrapKey, c.keyByRecovery)
 }
 
-export function readData<T>(c: Container, dek: Buffer): T {
-  return JSON.parse(open(dek, c.data).toString('utf8')) as T
+/** True if `dek` is the key of this container's data (GCM authentication passes). */
+export function dataOpensWith(c: Container, dek: Buffer): boolean {
+  // unwrapWith wipes the key it gets, so hand it a copy
+  const plaintext = unwrapWith(Buffer.from(dek), c.data)
+  plaintext?.fill(0)
+  return plaintext !== null
+}
+
+/** Decrypted, parsed, still unvalidated data: callers check its shape before use. */
+export function readData(c: Container, dek: Buffer): unknown {
+  const plaintext = open(dek, c.data)
+  try {
+    return JSON.parse(plaintext.toString('utf8'))
+  } finally {
+    plaintext.fill(0)
+  }
 }
 
 export function withData(c: Container, dek: Buffer, data: unknown): Container {

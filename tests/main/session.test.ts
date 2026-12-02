@@ -11,8 +11,8 @@ const proj = (name: string): Project => ({
   id: name,
   name,
   content: '',
-  createdAt: '',
-  updatedAt: ''
+  createdAt: '2026-12-02T00:00:00.000Z',
+  updatedAt: '2026-12-02T00:00:00.000Z'
 })
 
 beforeEach(() => {

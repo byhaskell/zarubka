@@ -1,9 +1,11 @@
 import { app, systemPreferences } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { release } from 'node:os'
 import { join } from 'node:path'
+import { writePrivateFile } from './files'
+import { KEY_BYTES } from './vault/crypto'
 
 const keyPath = (): string => join(app.getPath('userData'), 'biometric.key')
 
@@ -13,16 +15,48 @@ const helperPath = (): string =>
     : join(app.getAppPath(), 'native', 'build', 'zarubka-touchid')
 
 const HELPER_CANCELLED = 3
+// open waits for the user at the Touch ID prompt, seal does not
+const OPEN_TIMEOUT_MS = 120_000
+const SEAL_TIMEOUT_MS = 30_000
+// the helper prints a ~300-byte JSON blob or the 32-byte key; anything more is not our helper
+const MAX_HELPER_OUTPUT = 64 * 1024
 // the helper is built for macOS 13+ (Darwin 22)
 const MIN_DARWIN = 22
 
-function runHelper(args: string[], input: Buffer): Promise<{ code: number | null; out: Buffer }> {
+/** Runs a helper without a shell; kills it on timeout or when it prints more than allowed. */
+export function runHelper(
+  command: string,
+  args: string[],
+  input: Buffer,
+  limits: { timeoutMs: number; maxOutput: number }
+): Promise<{ code: number | null; out: Buffer }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(helperPath(), args)
-    const out: Buffer[] = []
-    child.stdout.on('data', (chunk: Buffer) => out.push(chunk))
-    child.on('error', reject)
-    child.on('close', (code) => resolve({ code, out: Buffer.concat(out) }))
+    const child = spawn(command, args)
+    const chunks: Buffer[] = []
+    let size = 0
+    const fail = (err: Error): void => {
+      child.kill('SIGKILL')
+      for (const c of chunks) c.fill(0)
+      reject(err)
+    }
+    const timer = setTimeout(() => fail(new Error('Touch ID helper timed out')), limits.timeoutMs)
+    child.stdout.on('data', (chunk: Buffer) => {
+      size += chunk.length
+      chunks.push(chunk)
+      if (size > limits.maxOutput) fail(new Error('Touch ID helper printed too much'))
+    })
+    child.on('error', (err) => {
+      clearTimeout(timer)
+      reject(err)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      const out = Buffer.concat(chunks)
+      for (const c of chunks) c.fill(0)
+      resolve({ code, out })
+    })
+    // a helper that exits before reading stdin must not crash main with EPIPE
+    child.stdin.on('error', () => {})
     child.stdin.end(input)
   })
 }
@@ -40,9 +74,12 @@ export function biometricEnabled(): boolean {
 }
 
 export async function enableBiometric(dek: Buffer): Promise<void> {
-  const { code, out } = await runHelper(['seal'], dek)
+  const { code, out } = await runHelper(helperPath(), ['seal'], dek, {
+    timeoutMs: SEAL_TIMEOUT_MS,
+    maxOutput: MAX_HELPER_OUTPUT
+  })
   if (code !== 0) throw new Error('Touch ID: ключ у Secure Enclave не створився')
-  await writeFile(keyPath(), out, { mode: 0o600 })
+  await writePrivateFile(keyPath(), out)
 }
 
 export async function disableBiometric(): Promise<void> {
@@ -50,8 +87,14 @@ export async function disableBiometric(): Promise<void> {
 }
 
 export async function unlockDek(): Promise<Buffer | 'cancelled' | 'stale'> {
-  const { code, out } = await runHelper(['open', 'відкрити нотатки'], await readFile(keyPath()))
-  if (code === 0) return out
+  const { code, out } = await runHelper(
+    helperPath(),
+    ['open', 'відкрити нотатки'],
+    await readFile(keyPath()),
+    { timeoutMs: OPEN_TIMEOUT_MS, maxOutput: MAX_HELPER_OUTPUT }
+  )
+  if (code === 0 && out.length === KEY_BYTES) return out
+  out.fill(0)
   if (code === HELPER_CANCELLED) return 'cancelled'
   // fingerprints changed or the key is from the old safeStorage format: re-enable after password login
   await disableBiometric()

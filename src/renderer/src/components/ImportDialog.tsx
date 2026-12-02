@@ -5,6 +5,7 @@ import { importTextFilesInto } from '../importProjects'
 import { Modal } from './Modal'
 import { TrashOriginals } from './TrashOriginals'
 import { focusOnMount } from '../focusOnMount'
+import { failure } from '../failure'
 
 type Props = {
   update: (fn: (data: VaultData) => VaultData) => void
@@ -48,7 +49,12 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
               type="button"
               className="primary"
               onClick={async () => {
-                setImported(await importTextFilesInto(update))
+                setError('')
+                try {
+                  setImported(await importTextFilesInto(update))
+                } catch (err) {
+                  setError(failure(err))
+                }
               }}
             >
               Файли md/txt…
@@ -63,6 +69,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
               Зашифрований файл (.zrbx)…
             </button>
           </div>
+          {error && <p className="error">{error}</p>}
         </>
       ) : (
         <form

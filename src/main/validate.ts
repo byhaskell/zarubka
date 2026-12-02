@@ -3,8 +3,21 @@ import type { Project, ProjectText, TagStyle, TrashEntry, VaultData } from '../s
 
 type Obj = Record<string, unknown>
 
+// IPC and import limits: far above real use, low enough to keep a forged message from eating memory
+export const MAX_PASSWORD_CHARS = 4096
+export const MAX_RECOVERY_KEY_CHARS = 256
+export const MAX_NAME_CHARS = 1000
+export const MAX_SECRET_CHARS = 64 * 1024
+export const MAX_CONTENT_CHARS = 64 * 1024 * 1024
+export const MAX_IMPORT_PROJECTS = 10_000
+export const MAX_IMPORT_PROJECT_CHARS = 16 * 1024 * 1024
+
 export const isString = (v: unknown): v is string => typeof v === 'string'
 export const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
+export const isStringUpTo =
+  (max: number) =>
+  (v: unknown): v is string =>
+    isString(v) && v.length <= max
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const optional = (v: unknown, check: (v: unknown) => boolean): boolean =>
   v === undefined || check(v)
@@ -13,20 +26,26 @@ const arrayOf = <T>(v: unknown, check: (item: unknown) => item is T): v is T[] =
 
 export const isAbsolutePath = (v: unknown): v is string => isString(v) && isAbsolute(v)
 
+// the exact shape Date.prototype.toISOString produces, which is the only way the app writes dates
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+const isIsoDate = (v: unknown): boolean =>
+  isString(v) && ISO_DATE.test(v) && !Number.isNaN(Date.parse(v))
+
 function isProject(v: unknown): v is Project {
   return (
     isObject(v) &&
     isString(v.id) &&
+    v.id !== '' &&
     isString(v.name) &&
     isString(v.content) &&
-    isString(v.createdAt) &&
-    isString(v.updatedAt) &&
+    isIsoDate(v.createdAt) &&
+    isIsoDate(v.updatedAt) &&
     optional(v.parentId, isString)
   )
 }
 
 const isTrashEntry = (v: unknown): v is TrashEntry =>
-  isObject(v) && isProject(v.project) && isString(v.deletedAt)
+  isObject(v) && isProject(v.project) && isIsoDate(v.deletedAt)
 
 const isTagStyle = (v: unknown): v is TagStyle =>
   isObject(v) && isString(v.name) && isString(v.icon) && isString(v.color)
@@ -34,24 +53,47 @@ const isTagStyle = (v: unknown): v is TagStyle =>
 const isAutoLockMinutes = (v: unknown): boolean =>
   Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 240
 
+const uniqueIds = (projects: Project[]): boolean =>
+  new Set(projects.map((p) => p.id)).size === projects.length
+
+/**
+ * One level of nesting: a parent that exists must be top-level itself. A parentId pointing at a
+ * missing project is allowed, the app shows such an orphan as top-level (orderedProjects).
+ */
+function validNesting(projects: Project[]): boolean {
+  const byId = new Map(projects.map((p) => [p.id, p]))
+  return projects.every((p) => {
+    const parent = p.parentId === undefined ? undefined : byId.get(p.parentId)
+    return !parent || parent.parentId === undefined || !byId.has(parent.parentId)
+  })
+}
+
 export function isVaultData(v: unknown): v is VaultData {
   if (!isObject(v) || !isObject(v.settings)) return false
   const s = v.settings
-  return (
-    arrayOf(v.projects, isProject) &&
-    optional(v.trash, (t) => arrayOf(t, isTrashEntry)) &&
-    arrayOf(v.tags, isTagStyle) &&
-    isAutoLockMinutes(s.autoLockMinutes) &&
-    optional(s.markdownHighlight, isBoolean) &&
-    optional(s.backupDir, isAbsolutePath)
+  if (
+    !arrayOf(v.projects, isProject) ||
+    !optional(v.trash, (t) => arrayOf(t, isTrashEntry)) ||
+    !arrayOf(v.tags, isTagStyle) ||
+    !isAutoLockMinutes(s.autoLockMinutes) ||
+    !optional(s.markdownHighlight, isBoolean) ||
+    !optional(s.backupDir, isAbsolutePath)
   )
+    return false
+  const trashed = ((v.trash as TrashEntry[] | undefined) ?? []).map((t) => t.project)
+  return uniqueIds([...v.projects, ...trashed]) && validNesting(v.projects)
 }
 
 const isProjectText = (v: unknown): v is ProjectText =>
   isObject(v) &&
-  isString(v.name) &&
-  isString(v.content) &&
-  optional(v.id, isString) &&
-  optional(v.parentId, isString)
+  isStringUpTo(MAX_NAME_CHARS)(v.name) &&
+  isStringUpTo(MAX_IMPORT_PROJECT_CHARS)(v.content) &&
+  optional(v.id, isStringUpTo(MAX_NAME_CHARS)) &&
+  optional(v.parentId, isStringUpTo(MAX_NAME_CHARS))
 
-export const isProjectTexts = (v: unknown): v is ProjectText[] => arrayOf(v, isProjectText)
+export const isProjectTexts = (v: unknown): v is ProjectText[] =>
+  Array.isArray(v) && v.length <= MAX_IMPORT_PROJECTS && arrayOf(v, isProjectText)
+
+/** What an encrypted export (.zrbx) decrypts to. */
+export const isExportData = (v: unknown): v is { projects: ProjectText[] } =>
+  isObject(v) && isProjectTexts(v.projects)

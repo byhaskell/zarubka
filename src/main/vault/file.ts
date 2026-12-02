@@ -1,20 +1,38 @@
 import { randomBytes } from 'node:crypto'
-import { open, readdir, readFile, rename, stat, unlink } from 'node:fs/promises'
+import { open, readdir, readFile, rename, rm, stat, unlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Container } from './container'
-import { type Sealed, validKdfParams } from './crypto'
+import { KEY_BYTES, type Sealed, sealedParts, validKdfParams } from './crypto'
 
-const IV_BYTES = 12
-const TAG_BYTES = 16
-const base64Bytes = (v: unknown): number =>
-  typeof v === 'string' ? Buffer.from(v, 'base64').length : -1
+// half of V8's ~512 MB string limit: a bigger container could not be stringified or parsed at all
+export const MAX_VAULT_BYTES = 256 * 1024 * 1024
+const SEALED_KEYS = ['ct', 'iv', 'tag'].join()
 
 const isSealed = (s: Sealed | undefined): boolean =>
-  base64Bytes(s?.iv) === IV_BYTES && typeof s?.ct === 'string' && base64Bytes(s.tag) === TAG_BYTES
+  typeof s === 'object' &&
+  s !== null &&
+  Object.keys(s).sort().join() === SEALED_KEYS &&
+  sealedParts(s) !== null
+
+const isWrappedKey = (s: Sealed | undefined): boolean =>
+  isSealed(s) && sealedParts(s as Sealed)?.ct.length === KEY_BYTES
+
+export function isContainer(c: unknown): c is Container {
+  const v = c as Container
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    v.version === 1 &&
+    validKdfParams(v.kdf) &&
+    isWrappedKey(v.keyByPassword) &&
+    (v.keyByRecovery === undefined || isWrappedKey(v.keyByRecovery)) &&
+    isSealed(v.data)
+  )
+}
 
 export async function readContainer(
   path: string,
-  maxBytes = Number.POSITIVE_INFINITY
+  maxBytes = MAX_VAULT_BYTES
 ): Promise<Container | null> {
   let raw: string
   try {
@@ -24,16 +42,14 @@ export async function readContainer(
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
     throw err
   }
-  const c = JSON.parse(raw) as Container
-  if (
-    c?.version !== 1 ||
-    !validKdfParams(c.kdf) ||
-    !isSealed(c.keyByPassword) ||
-    !isSealed(c.data) ||
-    (c.keyByRecovery !== undefined && !isSealed(c.keyByRecovery))
-  )
-    throw new Error(`Unsupported vault format: ${path}`)
-  return c
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch (err) {
+    throw new Error(`Corrupted vault file: ${path}`, { cause: err })
+  }
+  if (!isContainer(parsed)) throw new Error(`Unsupported vault format: ${path}`)
+  return parsed
 }
 
 const tempName = (path: string): string => `${path}.${randomBytes(6).toString('hex')}.tmp`
@@ -48,19 +64,22 @@ export async function removeStaleTemps(path: string): Promise<void> {
 }
 
 export async function writeContainer(path: string, c: Container): Promise<void> {
+  const json = JSON.stringify(c)
+  // refuse now rather than write a vault that readContainer would never open again
+  if (Buffer.byteLength(json) > MAX_VAULT_BYTES) throw new Error('Vault is too large to save')
   const tmp = tempName(path)
-  // 'wx' fails on an existing path, so a planted symlink is never followed
-  const handle = await open(tmp, 'wx', 0o600)
   try {
-    await handle.writeFile(JSON.stringify(c), 'utf8')
-    await handle.sync()
-  } finally {
-    await handle.close()
-  }
-  try {
+    // 'wx' fails on an existing path, so a planted symlink is never followed
+    const handle = await open(tmp, 'wx', 0o600)
+    try {
+      await handle.writeFile(json, 'utf8')
+      await handle.sync()
+    } finally {
+      await handle.close()
+    }
     await rename(tmp, path)
   } catch (err) {
-    await unlink(tmp).catch(() => {})
+    await rm(tmp, { force: true })
     throw err
   }
   await syncDir(dirname(path))

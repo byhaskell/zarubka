@@ -25,15 +25,29 @@ import type { Session } from './session'
 import { showTrayProjects } from './tray'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
-import { isAbsolutePath, isBoolean, isProjectTexts, isString, isVaultData } from './validate'
+import {
+  isAbsolutePath,
+  isBoolean,
+  isProjectTexts,
+  isStringUpTo,
+  isVaultData,
+  MAX_CONTENT_CHARS,
+  MAX_NAME_CHARS,
+  MAX_PASSWORD_CHARS,
+  MAX_RECOVERY_KEY_CHARS,
+  MAX_SECRET_CHARS
+} from './validate'
 
 type Args = unknown[]
 
 const none = (args: Args): boolean => args.length === 0
+/** Exactly one string per limit, each no longer than its limit. */
 const strings =
-  (count: number) =>
+  (...limits: number[]) =>
   (args: Args): boolean =>
-    args.length === count && args.every(isString)
+    args.length === limits.length && limits.every((max, i) => isStringUpTo(max)(args[i]))
+const PW = MAX_PASSWORD_CHARS
+const RK = MAX_RECOVERY_KEY_CHARS
 
 // the page index.ts loads; compared as a path so URL encoding differences don't matter
 const RENDERER_INDEX = join(__dirname, '../renderer/index.html')
@@ -102,15 +116,15 @@ export function registerIpc(
     return data
   }
 
-  handle('setup', strings(1), async (password: string) => {
+  handle('setup', strings(PW), async (password: string) => {
     const result = await session.setup(password)
     onUnlocked(result.data)
     return result
   })
-  handle('unlockWithPassword', strings(1), async (password: string) =>
+  handle('unlockWithPassword', strings(PW), async (password: string) =>
     onUnlocked(await session.unlockWithPassword(password))
   )
-  handle('recover', strings(2), async (key: string, password: string) => {
+  handle('recover', strings(RK, PW), async (key: string, password: string) => {
     const result = await session.recover(key, password)
     if (result) onUnlocked(result.data)
     return result
@@ -143,14 +157,14 @@ export function registerIpc(
     await clearCopiedRecoveryKey()
     onLocked()
   })
-  handle('changePassword', strings(2), (oldPw: string, newPw: string) =>
+  handle('changePassword', strings(PW, PW), (oldPw: string, newPw: string) =>
     session.changePassword(oldPw, newPw)
   )
-  handle('regenerateRecoveryKey', strings(1), (password: string) =>
+  handle('regenerateRecoveryKey', strings(PW), (password: string) =>
     session.regenerateRecoveryKey(password)
   )
-  handle('copyRecoveryKey', strings(1), (key: string) => copyRecoveryKey(key))
-  handle('copySecret', strings(1), (value: string) => copyRecoveryKey(value))
+  handle('copyRecoveryKey', strings(RK), (key: string) => copyRecoveryKey(key))
+  handle('copySecret', strings(MAX_SECRET_CHARS), (value: string) => copyRecoveryKey(value))
   handle('pickBackupDir', none, async () => {
     const dir = await pickBackupDir(window())
     if (dir) backupDirs.add(dir)
@@ -171,18 +185,20 @@ export function registerIpc(
     ([enabled]) => isBoolean(enabled),
     (enabled: boolean) => setGlobalShortcutEnabled(enabled)
   )
-  handle('saveRecoveryKeyFile', strings(1), (key: string) => saveRecoveryKeyFile(window(), key))
+  handle('saveRecoveryKeyFile', strings(RK), (key: string) => saveRecoveryKeyFile(window(), key))
   handle('importTextFiles', none, () => importTextFiles(window()))
   handle('trashImportedFiles', none, () => trashImportedFiles())
   handle('pickEncryptedFile', none, () => pickEncryptedFile(window()))
-  handle('importEncrypted', strings(1), (password: string) => importEncrypted(password))
-  handle('exportMarkdown', strings(2), (name: string, content: string) =>
-    exportMarkdown(window(), name, content)
+  handle('importEncrypted', strings(PW), (password: string) => importEncrypted(password))
+  handle(
+    'exportMarkdown',
+    strings(MAX_NAME_CHARS, MAX_CONTENT_CHARS),
+    (name: string, content: string) => exportMarkdown(window(), name, content)
   )
   handle(
     'exportEncrypted',
     ([name, projects, password]) =>
-      isString(name) && isProjectTexts(projects) && isString(password),
+      isStringUpTo(MAX_NAME_CHARS)(name) && isProjectTexts(projects) && isStringUpTo(PW)(password),
     (name: string, projects: ProjectText[], password: string) =>
       exportEncrypted(window(), name, projects, password)
   )

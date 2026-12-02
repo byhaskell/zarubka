@@ -2,6 +2,7 @@ import { emptyVaultData, type VaultData, type VaultStatus } from '../shared/type
 import {
   type Container,
   createContainer,
+  dataOpensWith,
   dekFromPassword,
   dekFromRecovery,
   passwordPart,
@@ -11,8 +12,21 @@ import {
   withPassword
 } from './vault/container'
 import { readContainer, writeContainer } from './vault/file'
+import { isVaultData } from './validate'
 
 export type { VaultStatus }
+
+/** Decrypts and validates; on any failure the key is wiped so it never becomes the session key. */
+function checkedData(c: Container, dek: Buffer): VaultData {
+  try {
+    const data = readData(c, dek)
+    if (!isVaultData(data)) throw new Error('Vault data is damaged or has an unknown format')
+    return data
+  } catch (err) {
+    dek.fill(0)
+    throw err
+  }
+}
 
 export class Session {
   private container: Container | null = null
@@ -43,11 +57,11 @@ export class Session {
 
   async unlockWithDek(dek: Buffer): Promise<VaultData | null> {
     const c = await this.existing()
-    try {
-      return this.open(c, dek)
-    } catch {
+    if (!dataOpensWith(c, dek)) {
+      dek.fill(0)
       return null
     }
+    return this.open(c, dek)
   }
 
   async recover(
@@ -57,6 +71,8 @@ export class Session {
     const c = await this.existing()
     const dek = dekFromRecovery(c, recoveryKey)
     if (!dek) return null
+    // check the data before the password changes: a vault we cannot open must stay as it was
+    checkedData(c, dek)
     const rotated = withNewRecovery(await withPassword(c, dek, newPassword), dek)
     await this.persist(rotated.container)
     return { data: this.open(rotated.container, dek), recoveryKey: rotated.recoveryKey }
@@ -114,7 +130,7 @@ export class Session {
   }
 
   private open(c: Container, dek: Buffer): VaultData {
-    const data = readData<VaultData>(c, dek)
+    const data = checkedData(c, dek)
     this.container = c
     this.key = dek
     return data
