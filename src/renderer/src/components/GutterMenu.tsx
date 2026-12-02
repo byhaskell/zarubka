@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { TagStyle } from '../../../shared/types'
 import { tagStyle } from '../view'
+import { focusOnMount } from '../focusOnMount'
 
 const TAG_NAME = /^\p{L}[\p{L}\p{N}_-]*$/u
 
@@ -24,16 +25,16 @@ export function GutterMenu(props: Props): React.JSX.Element {
     const outside = (e: MouseEvent): void => {
       if (!ref.current?.contains(e.target as Node)) onClose()
     }
-    const escape = (e: KeyboardEvent): void => {
+    const onEscapeKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
     }
     // the mousedown that opened the menu is still bubbling; listen from the next event on
     const timer = window.setTimeout(() => document.addEventListener('mousedown', outside))
-    document.addEventListener('keydown', escape)
+    document.addEventListener('keydown', onEscapeKey)
     return () => {
       window.clearTimeout(timer)
       document.removeEventListener('mousedown', outside)
-      document.removeEventListener('keydown', escape)
+      document.removeEventListener('keydown', onEscapeKey)
     }
   }, [onClose])
 
@@ -46,7 +47,7 @@ export function GutterMenu(props: Props): React.JSX.Element {
       role="menu"
       style={{ left: props.x, top: Math.min(props.y, window.innerHeight - 320) }}
     >
-      <button role="menuitem" onClick={props.onTask}>
+      <button type="button" role="menuitem" onClick={props.onTask}>
         <span className="tag-icon">☐</span>Задача
       </button>
       {props.tags.map((tag) => {
@@ -54,6 +55,7 @@ export function GutterMenu(props: Props): React.JSX.Element {
         const on = props.lineTags.includes(tag)
         return (
           <button
+            type="button"
             key={tag}
             role="menuitemcheckbox"
             aria-checked={on}
@@ -69,7 +71,7 @@ export function GutterMenu(props: Props): React.JSX.Element {
         )
       })}
       {newTag === null ? (
-        <button role="menuitem" onClick={() => setNewTag('')}>
+        <button type="button" role="menuitem" onClick={() => setNewTag('')}>
           <span className="tag-icon">+</span>Новий тег…
         </button>
       ) : (
@@ -81,7 +83,7 @@ export function GutterMenu(props: Props): React.JSX.Element {
         >
           <input
             type="text"
-            autoFocus
+            ref={focusOnMount}
             placeholder="назва тегу"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}

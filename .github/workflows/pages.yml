@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**']
+    paths: ["site/**"]
   workflow_dispatch:
 
 permissions:

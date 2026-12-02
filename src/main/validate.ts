@@ -1,4 +1,4 @@
-import { isAbsolute } from 'path'
+import { isAbsolute } from 'node:path'
 import type { Project, ProjectText, TagStyle, TrashEntry, VaultData } from '../shared/types'
 
 type Obj = Record<string, unknown>

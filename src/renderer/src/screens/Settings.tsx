@@ -26,11 +26,12 @@ function ChangePassword(): React.JSX.Element {
       className="stack"
       onSubmit={async (e) => {
         e.preventDefault()
+        if (!next) return
         setBusy(true)
         setResult(null)
         setError('')
         try {
-          const ok = await window.zarubka.changePassword(current, next!)
+          const ok = await window.zarubka.changePassword(current, next)
           setResult(ok ? 'ok' : 'wrong')
           if (ok) {
             setCurrent('')
@@ -74,8 +75,12 @@ function NewRecoveryKey(): React.JSX.Element {
       <div className="stack">
         <div className="recovery-key">{key}</div>
         <div className="row">
-          <button onClick={() => window.zarubka.saveRecoveryKeyFile(key)}>Зберегти у файл…</button>
-          <button onClick={() => window.zarubka.copyRecoveryKey(key)}>Скопіювати</button>
+          <button type="button" onClick={() => window.zarubka.saveRecoveryKeyFile(key)}>
+            Зберегти у файл…
+          </button>
+          <button type="button" onClick={() => window.zarubka.copyRecoveryKey(key)}>
+            Скопіювати
+          </button>
         </div>
         <p className="error">Старий ключ більше не діє. Збережіть цей.</p>
       </div>
@@ -255,6 +260,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
           {data.settings.backupDir && <BackupStatus status={backup} />}
           <div className="row">
             <button
+              type="button"
               onClick={async () => {
                 const backupDir = await window.zarubka.pickBackupDir()
                 if (!backupDir) return
@@ -266,6 +272,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
             </button>
             {data.settings.backupDir && (
               <button
+                type="button"
                 className="link"
                 onClick={() =>
                   update((d) => ({ ...d, settings: { ...d.settings, backupDir: undefined } }))
@@ -331,7 +338,9 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
             Зашифрований файл з усіма проєктами. Зберігайте його поза цим диском.
           </p>
           <div className="row">
-            <button onClick={onBackup}>Бекап усіх проєктів…</button>
+            <button type="button" onClick={onBackup}>
+              Бекап усіх проєктів…
+            </button>
           </div>
         </section>
       </div>

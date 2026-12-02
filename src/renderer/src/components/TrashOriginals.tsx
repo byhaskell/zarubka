@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { focusOnMount } from '../focusOnMount'
 
 type Props = {
   count: number
@@ -17,6 +18,7 @@ export function TrashOriginals({ count, flush, onDone }: Props): React.JSX.Eleme
       {error && <p className="error">{error}</p>}
       <div className="row end">
         <button
+          type="button"
           onClick={async () => {
             try {
               await flush()
@@ -29,7 +31,7 @@ export function TrashOriginals({ count, flush, onDone }: Props): React.JSX.Eleme
         >
           Перемістити в кошик
         </button>
-        <button className="primary" autoFocus onClick={onDone}>
+        <button type="button" className="primary" ref={focusOnMount} onClick={onDone}>
           Залишити файли
         </button>
       </div>

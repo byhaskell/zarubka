@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { passwordProblem } from './password'
+import { focusOnMount } from '../focusOnMount'
 
 export function NewPassword({
   label,
@@ -23,7 +24,7 @@ export function NewPassword({
       <input
         type="password"
         placeholder={label}
-        autoFocus
+        ref={focusOnMount}
         value={password}
         onChange={(e) => update(e.target.value, repeat)}
       />

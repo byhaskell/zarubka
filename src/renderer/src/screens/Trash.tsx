@@ -34,8 +34,11 @@ export function Trash({ trash, onRestore, onDeleteForever }: Props): React.JSX.E
                     після видалення.
                   </span>
                 </div>
-                <button onClick={() => onRestore(project.id)}>Відновити</button>
+                <button type="button" onClick={() => onRestore(project.id)}>
+                  Відновити
+                </button>
                 <button
+                  type="button"
                   className="link"
                   onClick={() => {
                     if (confirm(`Видалити «${project.name}» назавжди? Відновити вже не вийде.`))

@@ -1,7 +1,7 @@
-import { randomBytes } from 'crypto'
-import { constants } from 'fs'
-import { copyFile, readdir, rename, rm, stat } from 'fs/promises'
-import { join } from 'path'
+import { randomBytes } from 'node:crypto'
+import { constants } from 'node:fs'
+import { copyFile, readdir, rename, rm, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 
 const KEEP = 14
 const NAME = /^zarubka-backup-\d{4}-\d{2}-\d{2}\.zrb$/

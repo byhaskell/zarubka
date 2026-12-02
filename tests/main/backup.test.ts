@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { backupIfDue, backupStatus, queueBackup } from '../../src/main/backup'
 
@@ -16,9 +16,9 @@ beforeEach(() => {
 })
 
 test('one copy per day, copied byte for byte', async () => {
-  const first = await backupIfDue(vault, dir, day(2))
-  expect(first).toBe(join(dir, 'zarubka-backup-2026-12-02.zrb'))
-  expect(readFileSync(first!, 'utf8')).toBe('encrypted')
+  const first = join(dir, 'zarubka-backup-2026-12-02.zrb')
+  expect(await backupIfDue(vault, dir, day(2))).toBe(first)
+  expect(readFileSync(first, 'utf8')).toBe('encrypted')
   expect(await backupIfDue(vault, dir, day(2))).toBeNull()
   expect(await backupIfDue(vault, dir, day(3))).toBe(join(dir, 'zarubka-backup-2026-12-03.zrb'))
 })

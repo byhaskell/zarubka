@@ -26,7 +26,7 @@ type Options = {
 type LineInfo = { task: 'open' | 'done' | null; tag: string | null; blockTag: string | null }
 
 /** Dispatch to redraw tag colors and icons after styles change. */
-export const refreshStyles = StateEffect.define<null>()
+export const refreshStyles = StateEffect.define<TagStyle[]>()
 /** Briefly highlight a 0-based line. */
 export const flashLine = StateEffect.define<number | null>()
 
@@ -145,7 +145,7 @@ const doneTasks = ViewPlugin.fromClass(
     build(view: EditorView): DecorationSet {
       const builder = new RangeSetBuilder<Decoration>()
       for (const { from, to } of view.visibleRanges) {
-        for (let pos = from; pos <= to;) {
+        for (let pos = from; pos <= to; ) {
           const line = view.state.doc.lineAt(pos)
           if (taskState(line.text) === 'done') builder.add(line.from, line.from, doneLine)
           pos = line.to + 1

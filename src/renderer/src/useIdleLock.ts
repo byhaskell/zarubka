@@ -15,10 +15,10 @@ export function useIdleLock(minutes: number | null, onIdle: () => void): void {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => onIdleRef.current(), minutes * 60_000)
     }
-    ACTIVITY.forEach((e) => window.addEventListener(e, reset, { passive: true }))
+    for (const e of ACTIVITY) window.addEventListener(e, reset, { passive: true })
     return () => {
       window.clearTimeout(timer)
-      ACTIVITY.forEach((e) => window.removeEventListener(e, reset))
+      for (const e of ACTIVITY) window.removeEventListener(e, reset)
     }
   }, [minutes])
 }

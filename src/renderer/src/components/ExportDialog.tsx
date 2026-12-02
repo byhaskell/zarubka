@@ -39,7 +39,9 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   }
 
   const save = async (): Promise<boolean> => {
-    let done: boolean
+    if (project && format === 'md')
+      return window.zarubka.exportMarkdown(project.name, bundleMarkdown(bundle, excluded))
+    if (!password) return false
     if (!project) {
       const date = new Date().toISOString().slice(0, 10)
       const all = data.projects.map(({ id, parentId, name, content }) => ({
@@ -48,23 +50,18 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
         name,
         content
       }))
-      done = await window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, password!)
-    } else {
-      done =
-        format === 'md'
-          ? await window.zarubka.exportMarkdown(project.name, bundleMarkdown(bundle, excluded))
-          : await window.zarubka.exportEncrypted(
-              project.name,
-              bundle.map(({ id, parentId, name, content }) => ({
-                id,
-                parentId,
-                name,
-                content: stripTagBlocks(content, excluded)
-              })),
-              password!
-            )
+      return window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, password)
     }
-    return done
+    return window.zarubka.exportEncrypted(
+      project.name,
+      bundle.map(({ id, parentId, name, content }) => ({
+        id,
+        parentId,
+        name,
+        content: stripTagBlocks(content, excluded)
+      })),
+      password
+    )
   }
 
   const needsPassword = format === 'zrbx'
@@ -110,8 +107,15 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
       {needsPassword && <NewPassword label="Пароль для файлу" onChange={setPassword} />}
       {error && <p className="error">{error}</p>}
       <div className="row end">
-        <button onClick={onClose}>Скасувати</button>
-        <button className="primary" disabled={busy || (needsPassword && !password)} onClick={run}>
+        <button type="button" onClick={onClose}>
+          Скасувати
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || (needsPassword && !password)}
+          onClick={run}
+        >
           {busy ? 'Зберігаю…' : 'Зберегти файл…'}
         </button>
       </div>

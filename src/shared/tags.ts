@@ -102,7 +102,7 @@ export function toggleTask(line: string): string {
 
 export function addTaskMarker(line: string): string {
   if (taskState(line)) return line
-  const indent = /^\s*/.exec(line)![0]
+  const indent = line.slice(0, line.length - line.trimStart().length)
   return `${indent}- [ ] ${line.slice(indent.length)}`
 }
 

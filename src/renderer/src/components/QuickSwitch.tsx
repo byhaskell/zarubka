@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { orderedProjects, projectLabel } from '../../../shared/projects'
 import type { Project } from '../../../shared/types'
 import { Modal } from './Modal'
+import { focusOnMount } from '../focusOnMount'
 
 type Props = {
   projects: Project[]
@@ -22,7 +23,7 @@ export function QuickSwitch({ projects, onOpen, onClose }: Props): React.JSX.Ele
     <Modal title="Перейти до проєкту" onClose={onClose}>
       <input
         type="search"
-        autoFocus
+        ref={focusOnMount}
         placeholder="Назва проєкту"
         value={query}
         onChange={(e) => {
@@ -36,11 +37,13 @@ export function QuickSwitch({ projects, onOpen, onClose }: Props): React.JSX.Ele
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') e.preventDefault()
         }}
       />
-      <ul className="switch-list" role="listbox">
+      <ul className="switch-list">
         {items.map((item, i) => (
-          <li key={item.id} role="option" aria-selected={i === current}>
+          <li key={item.id}>
             <button
+              type="button"
               className={i === current ? 'active' : ''}
+              aria-current={i === current}
               ref={(el) => {
                 if (i === current) el?.scrollIntoView({ block: 'nearest' })
               }}

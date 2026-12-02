@@ -5,6 +5,7 @@ import type { VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
 import { ProjectMenu } from './ProjectMenu'
+import { focusOnMount } from '../focusOnMount'
 
 type Props = {
   data: VaultData
@@ -55,7 +56,12 @@ export function Sidebar(props: Props): React.JSX.Element {
 
       <div className="side-heading">
         <h2>Проєкти</h2>
-        <button className="icon" title="Новий проєкт" onClick={() => setRenaming(props.onCreate())}>
+        <button
+          type="button"
+          className="icon"
+          title="Новий проєкт"
+          onClick={() => setRenaming(props.onCreate())}
+        >
           +
         </button>
       </div>
@@ -67,7 +73,7 @@ export function Sidebar(props: Props): React.JSX.Element {
               <li key={p.id} className={isChild ? 'child' : ''}>
                 <input
                   type="text"
-                  autoFocus
+                  ref={focusOnMount}
                   aria-label="Назва проєкту"
                   defaultValue={p.name}
                   onFocus={(e) => e.target.select()}
@@ -90,6 +96,7 @@ export function Sidebar(props: Props): React.JSX.Element {
                 .trim()}
             >
               <button
+                type="button"
                 className="side-item"
                 onClick={() => onView({ kind: 'project', id: p.id })}
                 onDoubleClick={() => setRenaming(p.id)}
@@ -98,6 +105,7 @@ export function Sidebar(props: Props): React.JSX.Element {
                 {p.name}
               </button>
               <button
+                type="button"
                 className="icon more"
                 title="Дії з проєктом"
                 aria-label={`Дії з проєктом ${p.name}`}
@@ -112,7 +120,11 @@ export function Sidebar(props: Props): React.JSX.Element {
       {trashCount > 0 && (
         <ul className="side-list">
           <li className={view.kind === 'trash' ? 'active' : ''}>
-            <button className="side-item muted" onClick={() => onView({ kind: 'trash' })}>
+            <button
+              type="button"
+              className="side-item muted"
+              onClick={() => onView({ kind: 'trash' })}
+            >
               Кошик
               <span className="count">{trashCount}</span>
             </button>
@@ -164,7 +176,11 @@ export function Sidebar(props: Props): React.JSX.Element {
       </div>
       <ul className="side-list">
         <li className={view.kind === 'tasks' ? 'active' : ''}>
-          <button className="side-item" onClick={() => onView({ kind: 'tasks', done: false })}>
+          <button
+            type="button"
+            className="side-item"
+            onClick={() => onView({ kind: 'tasks', done: false })}
+          >
             <span className="tag-icon">☐</span>Задачі
             <span className="count">{openTasks}</span>
           </button>
@@ -173,7 +189,11 @@ export function Sidebar(props: Props): React.JSX.Element {
           const style = tagStyle(data.tags, tag)
           return (
             <li key={tag} className={isActive({ kind: 'tag', tag }) ? 'active' : ''}>
-              <button className="side-item" onClick={() => onView({ kind: 'tag', tag })}>
+              <button
+                type="button"
+                className="side-item"
+                onClick={() => onView({ kind: 'tag', tag })}
+              >
                 <span className="tag-icon" style={{ color: style.color || undefined }}>
                   {style.icon}
                 </span>
@@ -186,10 +206,17 @@ export function Sidebar(props: Props): React.JSX.Element {
       </ul>
 
       <div className="side-footer">
-        <button className="tool" title="Імпорт" aria-label="Імпорт" onClick={props.onImport}>
+        <button
+          type="button"
+          className="tool"
+          title="Імпорт"
+          aria-label="Імпорт"
+          onClick={props.onImport}
+        >
           <ImportIcon />
         </button>
         <button
+          type="button"
           className={`tool ${view.kind === 'settings' ? 'active' : ''}`}
           title="Налаштування"
           aria-label="Налаштування"
@@ -198,6 +225,7 @@ export function Sidebar(props: Props): React.JSX.Element {
           <SettingsIcon />
         </button>
         <button
+          type="button"
           className="tool"
           title="Заблокувати"
           aria-label="Заблокувати"

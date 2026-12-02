@@ -147,7 +147,10 @@ export function Workspace({
               <span className={`save-status ${saveStatus}`} aria-live="polite">
                 {saveStatus === 'saved' ? 'Збережено' : 'Чернетка'}
               </span>
-              <button onClick={() => setDialog({ kind: 'export', projectId: project.id })}>
+              <button
+                type="button"
+                onClick={() => setDialog({ kind: 'export', projectId: project.id })}
+              >
                 Експорт…
               </button>
             </header>
@@ -177,12 +180,14 @@ export function Workspace({
           >
             <div className="segmented">
               <button
+                type="button"
                 className={view.done ? '' : 'active'}
                 onClick={() => setView({ kind: 'tasks', done: false })}
               >
                 Невиконані
               </button>
               <button
+                type="button"
                 className={view.done ? 'active' : ''}
                 onClick={() => setView({ kind: 'tasks', done: true })}
               >

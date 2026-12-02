@@ -1,9 +1,9 @@
 import { app, systemPreferences } from 'electron'
-import { spawn } from 'child_process'
-import { existsSync } from 'fs'
-import { readFile, rm, writeFile } from 'fs/promises'
-import { release } from 'os'
-import { join } from 'path'
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { readFile, rm, writeFile } from 'node:fs/promises'
+import { release } from 'node:os'
+import { join } from 'node:path'
 
 const keyPath = (): string => join(app.getPath('userData'), 'biometric.key')
 

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, Menu, powerMonitor } from 'electron'
-import { join } from 'path'
+import { join } from 'node:path'
 import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
 import { showTrayProjects } from './tray'
 import { registerIpc } from './ipc'
@@ -13,7 +13,7 @@ let session: Session
 let quitting = false
 let autoLockMinutes: number | null = null
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 750,
@@ -43,12 +43,15 @@ function createWindow(): void {
     if (!quitting) mainWindow?.hide()
   })
 
-  if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
+    mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return mainWindow
 }
+
+const appWindow = (): BrowserWindow => mainWindow ?? createWindow()
 
 function requestLock(reason: LockReason = 'user'): void {
   if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request', reason)
@@ -70,11 +73,12 @@ function lockIfSystemIdle(): void {
   }, FORCE_LOCK_AFTER_MS)
 }
 
-function showWindow(): void {
-  if (!mainWindow) createWindow()
-  if (mainWindow!.isMinimized()) mainWindow!.restore()
-  mainWindow!.show()
-  mainWindow!.focus()
+function showWindow(): BrowserWindow {
+  const win = appWindow()
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  return win
 }
 
 // two processes writing one vault.zrb would corrupt it
@@ -125,7 +129,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc(
       session,
       vaultPath,
-      () => mainWindow!,
+      appWindow,
       () => {
         if (quitting) app.quit()
       },
@@ -143,8 +147,7 @@ if (!app.requestSingleInstanceLock()) {
     createTray({
       show: showWindow,
       openProject: (id) => {
-        showWindow()
-        mainWindow!.webContents.send('zarubka:open-project', id)
+        showWindow().webContents.send('zarubka:open-project', id)
       },
       lock: () => requestLock('user'),
       quit: () => app.quit()

@@ -34,7 +34,7 @@ const strings =
     args.length === count && args.every(isString)
 
 function isAppUrl(url: string): boolean {
-  const devUrl = !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
+  const devUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
   if (devUrl) return URL.canParse(url) && new URL(url).origin === new URL(devUrl).origin
   return url.startsWith('file://')
 }

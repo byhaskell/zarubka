@@ -4,6 +4,7 @@ import { withImported } from '../../../shared/projects'
 import { importTextFilesInto } from '../importProjects'
 import { Modal } from './Modal'
 import { TrashOriginals } from './TrashOriginals'
+import { focusOnMount } from '../focusOnMount'
 
 type Props = {
   update: (fn: (data: VaultData) => VaultData) => void
@@ -44,6 +45,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
           <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
           <div className="row">
             <button
+              type="button"
               className="primary"
               onClick={async () => {
                 setImported(await importTextFilesInto(update))
@@ -52,6 +54,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
               Файли md/txt…
             </button>
             <button
+              type="button"
               onClick={async () => {
                 const name = await window.zarubka.pickEncryptedFile()
                 if (name) setFile(name)
@@ -73,7 +76,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
           <input
             type="password"
             placeholder="Пароль цього файлу"
-            autoFocus
+            ref={focusOnMount}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)

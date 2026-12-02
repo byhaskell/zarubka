@@ -52,8 +52,10 @@ export function Editor(props: Props): React.JSX.Element {
   })
 
   useEffect(() => {
+    const parent = host.current
+    if (!parent) return
     const v = new EditorView({
-      parent: host.current!,
+      parent,
       doc: latest.current.content,
       extensions: [
         minimalSetup,
@@ -79,24 +81,26 @@ export function Editor(props: Props): React.JSX.Element {
   }, [markdownCompartment])
 
   useEffect(() => {
-    const v = view.current!
-    if (v.state.doc.toString() !== props.content)
+    const v = view.current
+    if (v && v.state.doc.toString() !== props.content)
       v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: props.content } })
   }, [props.content])
 
   useEffect(() => {
-    view.current!.dispatch({
+    view.current?.dispatch({
       effects: markdownCompartment.reconfigure(props.markdown ? markdown() : [])
     })
   }, [props.markdown, markdownCompartment])
 
   useEffect(() => {
-    view.current!.dispatch({ effects: refreshStyles.of(null) })
+    view.current?.dispatch({ effects: refreshStyles.of(props.styles) })
   }, [props.styles])
 
   useEffect(() => {
-    const v = view.current!
-    if (props.line === undefined || props.line >= v.state.doc.lines) return
+    const v = view.current
+    // nonce marks a jump request, so asking for the same line again still jumps
+    if (!v || props.nonce === undefined || props.line === undefined) return
+    if (props.line >= v.state.doc.lines) return
     const line = v.state.doc.line(props.line + 1)
     v.dispatch({
       selection: { anchor: line.from },
@@ -108,7 +112,8 @@ export function Editor(props: Props): React.JSX.Element {
   }, [props.line, props.nonce])
 
   const editLine = (index: number, fn: (text: string) => string): void => {
-    const v = view.current!
+    const v = view.current
+    if (!v) return
     const line = v.state.doc.line(index + 1)
     v.dispatch({ changes: { from: line.from, to: line.to, insert: fn(line.text) } })
     setMenu(null)

@@ -25,7 +25,7 @@ type Phase =
   | 'recover'
   | 'unlocked'
 
-function App(): React.JSX.Element {
+function App(): React.JSX.Element | null {
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState('')
   const [recoveryKey, setRecoveryKey] = useState('')
@@ -126,14 +126,17 @@ function App(): React.JSX.Element {
     case 'offerBiometric':
       return (
         <AuthFrame>
-          <h2>Входити через {biometricLabel(status!)}?</h2>
+          <h2>Входити через {status && biometricLabel(status)}?</h2>
           <p className="hint">
             Пароль лишається запасним способом. Вимкнути можна будь-коли в налаштуваннях.
           </p>
           {biometricError && <p className="error">{biometricError}</p>}
           <div className="row end">
-            <button onClick={() => setPhase('welcome')}>Ні, лише пароль</button>
+            <button type="button" onClick={() => setPhase('welcome')}>
+              Ні, лише пароль
+            </button>
             <button
+              type="button"
               className="primary"
               onClick={async () => {
                 try {
@@ -159,8 +162,11 @@ function App(): React.JSX.Element {
               <h2>Перенести наявні нотатки?</h2>
               <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
               <div className="row end">
-                <button onClick={() => setPhase('unlocked')}>Пропустити</button>
+                <button type="button" onClick={() => setPhase('unlocked')}>
+                  Пропустити
+                </button>
                 <button
+                  type="button"
                   className="primary"
                   onClick={async () => {
                     const count = await importTextFilesInto(update)
@@ -199,15 +205,17 @@ function App(): React.JSX.Element {
       )
     case 'unlocked':
       return (
-        <Workspace
-          data={data!}
-          update={update}
-          flush={flush}
-          saveError={saveError}
-          saveStatus={saveStatus}
-          openRequest={openRequest}
-          onLock={() => lockNow()}
-        />
+        data && (
+          <Workspace
+            data={data}
+            update={update}
+            flush={flush}
+            saveError={saveError}
+            saveStatus={saveStatus}
+            openRequest={openRequest}
+            onLock={() => lockNow()}
+          />
+        )
       )
   }
 }

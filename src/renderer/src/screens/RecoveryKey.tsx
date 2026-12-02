@@ -20,10 +20,11 @@ export function RecoveryKey({
       </p>
       <div className="recovery-key">{recoveryKey}</div>
       <div className="row">
-        <button onClick={() => window.zarubka.saveRecoveryKeyFile(recoveryKey)}>
+        <button type="button" onClick={() => window.zarubka.saveRecoveryKeyFile(recoveryKey)}>
           Зберегти у файл…
         </button>
         <button
+          type="button"
           onClick={async () => {
             await window.zarubka.copyRecoveryKey(recoveryKey)
             setCopied(true)
@@ -39,7 +40,7 @@ export function RecoveryKey({
         зберіг ключ
       </label>
       <div className="row end">
-        <button className="primary" disabled={!saved} onClick={onContinue}>
+        <button type="button" className="primary" disabled={!saved} onClick={onContinue}>
           Далі
         </button>
       </div>

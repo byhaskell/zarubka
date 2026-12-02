@@ -1,6 +1,6 @@
-import { randomBytes } from 'crypto'
-import { open, readFile, rename, unlink } from 'fs/promises'
-import { dirname } from 'path'
+import { randomBytes } from 'node:crypto'
+import { open, readFile, rename, unlink } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import type { Container } from './container'
 import { type Sealed, validKdfParams } from './crypto'
 

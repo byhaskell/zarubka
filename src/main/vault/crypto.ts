@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, scrypt } from 'crypto'
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, scrypt } from 'node:crypto'
 
 export type Sealed = { iv: string; ct: string; tag: string }
 export type KdfParams = { alg: 'scrypt'; salt: string; N: number; r: number; p: number }
@@ -97,7 +97,7 @@ function fromBase32(text: string): Buffer {
 
 export function newRecoveryKey(): { bytes: Buffer; text: string } {
   const bytes = randomBytes(RECOVERY_BYTES)
-  const text = toBase32(bytes).match(/.{4}/g)!.join('-')
+  const text = toBase32(bytes).replace(/(.{4})(?=.)/g, '$1-')
   return { bytes, text }
 }
 

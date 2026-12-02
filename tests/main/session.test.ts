@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { Session } from '../../src/main/session'
 import { newKdfParams, passwordKey } from '../../src/main/vault/crypto'
@@ -28,7 +28,7 @@ test('setup → locked → unlock → save persists', async () => {
   await s.save({ ...data, projects: [proj('A')] })
   s.lock()
   expect(await s.status()).toBe('locked')
-  expect((await new Session(path).unlockWithPassword('pass1234'))!.projects[0].name).toBe('A')
+  expect((await new Session(path).unlockWithPassword('pass1234'))?.projects[0].name).toBe('A')
 })
 
 test('wrong password → null, stays locked', async () => {
@@ -57,7 +57,8 @@ test('recover sets new password and rotates recovery key', async () => {
   const { recoveryKey } = await s.setup('pass1234')
   s.lock()
   const r = await s.recover(recoveryKey, 'newpass99')
-  expect(r!.recoveryKey).not.toBe(recoveryKey)
+  expect(r?.recoveryKey).toMatch(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/)
+  expect(r?.recoveryKey).not.toBe(recoveryKey)
   s.lock()
   expect(await s.recover(recoveryKey, 'x1234567')).toBeNull()
   expect(await s.unlockWithPassword('newpass99')).not.toBeNull()
@@ -131,7 +132,7 @@ test('save during changePassword is not rolled back', async () => {
   expect(await change).toBe(true)
   s.lock()
   const reopened = await new Session(path).unlockWithPassword('newpass99')
-  expect(reopened!.projects.map((p) => p.name)).toEqual(['fresh'])
+  expect(reopened?.projects.map((p) => p.name)).toEqual(['fresh'])
 })
 
 test('settle waits for an in-flight write', async () => {
@@ -141,5 +142,5 @@ test('settle waits for an in-flight write', async () => {
   await s.settle()
   s.lock()
   const reopened = await new Session(path).unlockWithPassword('pass1234')
-  expect(reopened!.projects.map((p) => p.name)).toEqual(['last'])
+  expect(reopened?.projects.map((p) => p.name)).toEqual(['last'])
 })

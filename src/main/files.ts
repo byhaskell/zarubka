@@ -1,6 +1,6 @@
 import { type BrowserWindow, clipboard, dialog, shell } from 'electron'
-import { readFile, writeFile } from 'fs/promises'
-import { basename } from 'path'
+import { readFile, writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 import type { ProjectText } from '../shared/types'
 import { decodeText, textFileToProject } from './textImport'
 import { createExportContainer, dekFromPassword, readData } from './vault/container'

@@ -8,9 +8,9 @@
   --accent: #2f6f5e;
   --accent-text: #ffffff;
   --danger: #a8332b;
-  --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, 'Noto Sans', sans-serif;
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
   --note-font:
-    ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+    ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "DejaVu Sans Mono", monospace;
   font-family: var(--ui-font);
   font-size: 14px;
   line-height: 1.45;
@@ -85,10 +85,10 @@ button.link {
   text-underline-offset: 3px;
 }
 
-input[type='text'],
-input[type='password'],
-input[type='number'],
-input[type='search'] {
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"] {
   width: 100%;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -274,8 +274,8 @@ button.icon {
   visibility: hidden;
 }
 
-.side-list li:hover .more,
-.side-list .more:focus-visible {
+.side-list .more:focus-visible,
+.side-list li:hover .more {
   visibility: visible;
 }
 
@@ -381,7 +381,7 @@ button.icon {
 }
 
 .zr-gutter .cm-gutterElement:empty:hover::after {
-  content: '+';
+  content: "+";
   color: var(--muted);
 }
 
@@ -398,7 +398,7 @@ button.icon {
 }
 
 .zr-mark-tag::before {
-  content: '';
+  content: "";
   position: absolute;
   right: 0;
   top: 0;
@@ -461,8 +461,7 @@ button.icon {
   padding: 6px 8px;
 }
 
-.gutter-menu button:hover,
-.gutter-menu button:focus-visible {
+.gutter-menu button:where(:hover, :focus-visible) {
   background: var(--panel);
 }
 
@@ -490,11 +489,11 @@ button.icon {
   border-radius: 6px;
 }
 
-.results li:hover {
+.results li:where(:hover) {
   background: var(--panel);
 }
 
-.results li input[type='checkbox'] {
+.results li input[type="checkbox"] {
   margin-top: 12px;
 }
 
@@ -535,16 +534,16 @@ button.icon {
   font-size: 13px;
 }
 
-.segmented button:first-child {
+.segmented button:where(:first-child) {
   border-radius: 6px 0 0 6px;
 }
 
-.segmented button:last-child {
+.segmented button:where(:last-child) {
   border-radius: 0 6px 6px 0;
   border-left: none;
 }
 
-.segmented button.active {
+.segmented button:where(.active) {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
@@ -562,7 +561,18 @@ button.icon {
   padding: 24px;
 }
 
+button.modal-dismiss {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  cursor: default;
+}
+
 .modal {
+  position: relative;
   width: min(480px, 100%);
   background: var(--bg);
   border: 1px solid var(--border);
@@ -639,7 +649,7 @@ legend {
   text-align: center;
 }
 
-.tag-styles input[type='color'] {
+.tag-styles input[type="color"] {
   width: 36px;
   height: 30px;
   border: 1px solid var(--border);
@@ -685,12 +695,6 @@ legend {
 .zr-copy:hover {
   color: var(--accent);
   border-color: var(--accent);
-}
-
-.cm-panel.cm-search input,
-.cm-panel.cm-search button {
-  font: inherit;
-  font-size: 13px;
 }
 
 .cm-searchMatch {
@@ -748,4 +752,10 @@ legend {
   font-size: 12px;
   color: var(--muted);
   word-break: break-all;
+}
+
+.cm-panel.cm-search input,
+.cm-panel.cm-search button {
+  font: inherit;
+  font-size: 13px;
 }

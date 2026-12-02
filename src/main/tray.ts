@@ -1,5 +1,5 @@
 import { app, Menu, type MenuItemConstructorOptions, nativeImage, Tray } from 'electron'
-import { join } from 'path'
+import { join } from 'node:path'
 import { isSubproject, orderedProjects } from '../shared/projects'
 import type { Project } from '../shared/types'
 

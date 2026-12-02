@@ -28,10 +28,10 @@ export function ResultsList(props: Props): React.JSX.Element {
                   type="checkbox"
                   aria-label="Виконано"
                   checked={taskState(ref.text) === 'done'}
-                  onChange={() => props.onToggleTask!(ref)}
+                  onChange={() => props.onToggleTask?.(ref)}
                 />
               )}
-              <button className="result" onClick={() => props.onOpen(ref)}>
+              <button type="button" className="result" onClick={() => props.onOpen(ref)}>
                 <span className="result-where">
                   {ref.projectName}, рядок {ref.line + 1}
                   {ref.blockLines && ref.blockLines > 1 ? `, ще ${ref.blockLines - 1} нижче` : ''}

@@ -37,9 +37,12 @@ export const MASK = '••••••••'
 export function maskRefs(refs: LineRef[], projects: Project[]): LineRef[] {
   const cache = new Map<string, SecretRange[]>()
   const rangesOf = (id: string): SecretRange[] => {
-    if (!cache.has(id))
-      cache.set(id, secretRanges(projects.find((p) => p.id === id)?.content ?? ''))
-    return cache.get(id)!
+    let ranges = cache.get(id)
+    if (!ranges) {
+      ranges = secretRanges(projects.find((p) => p.id === id)?.content ?? '')
+      cache.set(id, ranges)
+    }
+    return ranges
   }
   return refs.map((ref) => {
     const range = rangesOf(ref.projectId).find((r) => r.line === ref.line)

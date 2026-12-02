@@ -10,7 +10,7 @@ asar: true
 extraResources:
   - from: resources
     to: tray
-    filter: ['tray*.png']
+    filter: ["tray*.png"]
 npmRebuild: false
 electronFuses:
   runAsNode: false
@@ -27,7 +27,7 @@ mac:
       arch: [arm64, x64]
   category: public.app-category.productivity
   # ad-hoc by default; CI overrides it with the self-signed certificate when one is configured
-  identity: '-'
+  identity: "-"
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   notarize: false

@@ -3,6 +3,7 @@ import type { VaultData } from '../../../shared/types'
 import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 import { NewPassword } from './NewPassword'
+import { focusOnMount } from '../focusOnMount'
 
 export function Recover({
   onRecovered,
@@ -45,7 +46,7 @@ export function Recover({
         <input
           type="text"
           placeholder="Ключ відновлення"
-          autoFocus
+          ref={focusOnMount}
           spellCheck={false}
           value={key}
           onChange={(e) => {

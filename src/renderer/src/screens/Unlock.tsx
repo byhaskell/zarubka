@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { VaultData } from '../../../shared/types'
 import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
+import { focusOnMount } from '../focusOnMount'
 
 type Props = {
   /** Locked by a screen lock or sleep: Touch ID waits until the Mac is unlocked. */
@@ -80,7 +81,7 @@ export function Unlock({
         <input
           type="password"
           placeholder="Майстер-пароль"
-          autoFocus
+          ref={focusOnMount}
           value={password}
           onChange={(e) => {
             setPassword(e.target.value)

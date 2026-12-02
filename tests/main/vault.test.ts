@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { beforeAll, expect, test } from 'vitest'
 import {
   type Container,
@@ -19,32 +19,38 @@ let c: Container
 let dek: Buffer
 let recoveryKey: string
 
+async function dekOf(container: Container, password: string): Promise<Buffer> {
+  const key = await dekFromPassword(container, password)
+  if (!key) throw new Error('wrong password')
+  return key
+}
+
 beforeAll(async () => {
   ;({ container: c, dek, recoveryKey } = await createContainer('pass1234', { a: 1 }))
 })
 
 test('open by password, wrong password → null', async () => {
-  expect(readData(c, (await dekFromPassword(c, 'pass1234'))!)).toEqual({ a: 1 })
+  expect(readData(c, await dekOf(c, 'pass1234'))).toEqual({ a: 1 })
   expect(await dekFromPassword(c, 'wrong')).toBeNull()
 })
 
 test('recovery key: format, tolerant parsing', () => {
   expect(recoveryKey).toMatch(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/)
   const messy = recoveryKey.toLowerCase().replace(/-/g, ' ')
-  expect(dekFromRecovery(c, messy)!.equals(dek)).toBe(true)
+  expect(dekFromRecovery(c, messy)?.equals(dek)).toBe(true)
   expect(dekFromRecovery(c, 'AAAA-BBBB')).toBeNull()
 })
 
 test('withPassword: new works, old fails, data unchanged', async () => {
   const c2 = await withPassword(c, dek, 'newpass99')
   expect(await dekFromPassword(c2, 'pass1234')).toBeNull()
-  expect(readData(c2, (await dekFromPassword(c2, 'newpass99'))!)).toEqual({ a: 1 })
+  expect(readData(c2, await dekOf(c2, 'newpass99'))).toEqual({ a: 1 })
 })
 
 test('withNewRecovery invalidates old key', () => {
   const { container: c2, recoveryKey: k2 } = withNewRecovery(c, dek)
   expect(dekFromRecovery(c2, recoveryKey)).toBeNull()
-  expect(dekFromRecovery(c2, k2)!.equals(dek)).toBe(true)
+  expect(dekFromRecovery(c2, k2)?.equals(dek)).toBe(true)
 })
 
 test('withData uses fresh IV', () => {
@@ -54,7 +60,7 @@ test('withData uses fresh IV', () => {
 test('export container has no recovery', async () => {
   const e = await createExportContainer('x12345678', { projects: [] })
   expect(e.keyByRecovery).toBeUndefined()
-  expect(readData(e, (await dekFromPassword(e, 'x12345678'))!)).toEqual({ projects: [] })
+  expect(readData(e, await dekOf(e, 'x12345678'))).toEqual({ projects: [] })
 })
 
 test('file: missing → null, roundtrip, corrupt → throws, no tmp left', async () => {

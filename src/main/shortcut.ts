@@ -1,7 +1,7 @@
 import { app, globalShortcut } from 'electron'
-import { readFileSync } from 'fs'
-import { writeFile } from 'fs/promises'
-import { join } from 'path'
+import { readFileSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 export const SHORTCUT = 'CommandOrControl+Shift+Space'
 

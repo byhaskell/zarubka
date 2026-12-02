@@ -30,16 +30,16 @@ export function ProjectMenu(props: Props): React.JSX.Element {
     const outside = (e: MouseEvent): void => {
       if (!ref.current?.contains(e.target as Node)) onClose()
     }
-    const escape = (e: KeyboardEvent): void => {
+    const onEscapeKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
     }
     // the click that opened the menu is still bubbling; listen from the next event on
     const timer = window.setTimeout(() => document.addEventListener('mousedown', outside))
-    document.addEventListener('keydown', escape)
+    document.addEventListener('keydown', onEscapeKey)
     return () => {
       window.clearTimeout(timer)
       document.removeEventListener('mousedown', outside)
-      document.removeEventListener('keydown', escape)
+      document.removeEventListener('keydown', onEscapeKey)
     }
   }, [onClose])
 
@@ -54,12 +54,12 @@ export function ProjectMenu(props: Props): React.JSX.Element {
         <>
           <p className="hint menu-title">Перемістити «{project.name}» в…</p>
           {sub && (
-            <button role="menuitem" onClick={() => props.onMove(null)}>
+            <button type="button" role="menuitem" onClick={() => props.onMove(null)}>
               На верхній рівень
             </button>
           )}
           {targets.map((t) => (
-            <button key={t.id} role="menuitem" onClick={() => props.onMove(t.id)}>
+            <button type="button" key={t.id} role="menuitem" onClick={() => props.onMove(t.id)}>
               {t.name}
             </button>
           ))}
@@ -70,14 +70,15 @@ export function ProjectMenu(props: Props): React.JSX.Element {
       ) : (
         <>
           {!sub && (
-            <button role="menuitem" onClick={props.onNewSubproject}>
+            <button type="button" role="menuitem" onClick={props.onNewSubproject}>
               Новий субпроєкт
             </button>
           )}
-          <button role="menuitem" onClick={props.onRename}>
+          <button type="button" role="menuitem" onClick={props.onRename}>
             Перейменувати
           </button>
           <button
+            type="button"
             role="menuitem"
             disabled={hasChildren}
             title={hasChildren ? 'Проєкт із субпроєктами не можна вкласти в інший' : undefined}
@@ -85,10 +86,10 @@ export function ProjectMenu(props: Props): React.JSX.Element {
           >
             Перемістити в…
           </button>
-          <button role="menuitem" onClick={props.onExport}>
+          <button type="button" role="menuitem" onClick={props.onExport}>
             Експорт…
           </button>
-          <button role="menuitem" className="danger" onClick={props.onDelete}>
+          <button type="button" role="menuitem" className="danger" onClick={props.onDelete}>
             Видалити
           </button>
         </>
