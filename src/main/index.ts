@@ -1,7 +1,11 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, powerMonitor } from 'electron'
 import { join } from 'path'
+import { registerIpc } from './ipc'
+import { Session } from './session'
 
 let mainWindow: BrowserWindow | null = null
+let session: Session
+let quitting = false
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -25,11 +29,27 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => (mainWindow = null))
 
+  // let the renderer flush unsaved text before the key is wiped
+  mainWindow.on('close', (event) => {
+    if (quitting || !session.isUnlocked()) return
+    event.preventDefault()
+    quitting = true
+    requestLock()
+    setTimeout(() => {
+      session.lock()
+      app.quit()
+    }, 3000)
+  })
+
   if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+function requestLock(): void {
+  if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request')
 }
 
 // two processes writing one vault.zrb would corrupt it
@@ -48,6 +68,13 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
+    session = new Session(join(app.getPath('userData'), 'vault.zrb'))
+    registerIpc(session, () => {
+      if (quitting) app.quit()
+    })
+    powerMonitor.on('lock-screen', requestLock)
+    powerMonitor.on('suspend', requestLock)
+
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

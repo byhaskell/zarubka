@@ -89,3 +89,12 @@ test('changePassword / regenerateRecoveryKey reject wrong password', async () =>
   s.lock()
   expect(await s.unlockWithPassword('x1234567')).not.toBeNull()
 })
+
+test('isUnlocked reflects state synchronously', async () => {
+  const s = new Session(path)
+  expect(s.isUnlocked()).toBe(false)
+  await s.setup('pass1234')
+  expect(s.isUnlocked()).toBe(true)
+  s.lock()
+  expect(s.isUnlocked()).toBe(false)
+})

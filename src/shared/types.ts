@@ -38,3 +38,27 @@ export function emptyVaultData(): VaultData {
     settings: { autoLockMinutes: 10 }
   }
 }
+
+export type VaultStatus = 'new' | 'locked' | 'unlocked'
+
+export type AppStatus = {
+  vault: VaultStatus
+  platform: string
+  biometricSupported: boolean
+  biometricEnabled: boolean
+}
+
+export interface ZarubkaApi {
+  status(): Promise<AppStatus>
+  setup(password: string): Promise<{ data: VaultData; recoveryKey: string }>
+  unlockWithPassword(password: string): Promise<VaultData | null>
+  recover(
+    recoveryKey: string,
+    newPassword: string
+  ): Promise<{ data: VaultData; recoveryKey: string } | null>
+  save(data: VaultData): Promise<void>
+  lock(): Promise<void>
+  changePassword(oldPassword: string, newPassword: string): Promise<boolean>
+  regenerateRecoveryKey(password: string): Promise<string | null>
+  onLockRequest(cb: () => void): void
+}

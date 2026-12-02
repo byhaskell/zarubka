@@ -1,3 +1,23 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ZarubkaApi } from '../shared/types'
 
-contextBridge.exposeInMainWorld('zarubka', {})
+const invoke =
+  (name: string) =>
+  (...args: unknown[]) =>
+    ipcRenderer.invoke(`zarubka:${name}`, ...args)
+
+const api: ZarubkaApi = {
+  status: invoke('status'),
+  setup: invoke('setup'),
+  unlockWithPassword: invoke('unlockWithPassword'),
+  recover: invoke('recover'),
+  save: invoke('save'),
+  lock: invoke('lock'),
+  changePassword: invoke('changePassword'),
+  regenerateRecoveryKey: invoke('regenerateRecoveryKey'),
+  onLockRequest: (cb) => {
+    ipcRenderer.on('zarubka:lock-request', () => cb())
+  }
+}
+
+contextBridge.exposeInMainWorld('zarubka', api)

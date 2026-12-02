@@ -1,4 +1,4 @@
-import { emptyVaultData, type VaultData } from '../shared/types'
+import { emptyVaultData, type VaultData, type VaultStatus } from '../shared/types'
 import {
   type Container,
   createContainer,
@@ -11,7 +11,7 @@ import {
 } from './vault/container'
 import { readContainer, writeContainer } from './vault/file'
 
-export type VaultStatus = 'new' | 'locked' | 'unlocked'
+export type { VaultStatus }
 
 export class Session {
   private container: Container | null = null
@@ -81,6 +81,10 @@ export class Session {
   dek(): Buffer {
     if (!this.key) throw new Error('Vault is locked')
     return this.key
+  }
+
+  isUnlocked(): boolean {
+    return this.key !== null
   }
 
   lock(): void {
