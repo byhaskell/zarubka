@@ -68,12 +68,16 @@ describe('clipboard', () => {
   })
 })
 
-test('private files end up 0600 even when they already existed with wider rights', async () => {
-  const path = join(dir(), 'notes.md')
-  writeFileSync(path, 'old', { mode: 0o644 })
-  await files.writePrivateFile(path, 'new')
-  expect(statSync(path).mode & 0o777).toBe(0o600)
-})
+// Windows has no POSIX permission bits to check
+test.skipIf(process.platform === 'win32')(
+  'private files end up 0600 even when they already existed with wider rights',
+  async () => {
+    const path = join(dir(), 'notes.md')
+    writeFileSync(path, 'old', { mode: 0o644 })
+    await files.writePrivateFile(path, 'new')
+    expect(statSync(path).mode & 0o777).toBe(0o600)
+  }
+)
 
 test('text import: too many files, a too big file or too much in total is refused', async () => {
   const d = dir()

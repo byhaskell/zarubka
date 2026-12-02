@@ -55,7 +55,13 @@ const RENDERER_INDEX = join(__dirname, '../renderer/index.html')
 function isAppUrl(url: string): boolean {
   const devUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
   if (devUrl) return URL.canParse(url) && new URL(url).origin === new URL(devUrl).origin
-  return url.startsWith('file://') && fileURLToPath(url) === RENDERER_INDEX
+  if (!url.startsWith('file://')) return false
+  try {
+    return fileURLToPath(url) === RENDERER_INDEX
+  } catch {
+    // on Windows a file URL without a drive letter (file:///etc/x) throws
+    return false
+  }
 }
 
 export function registerIpc(
