@@ -102,6 +102,11 @@ test('toggleTagOnLine', () => {
   expect(toggleTagOnLine('host #Доступи 1', 'доступи')).toBe('host 1')
 })
 
+test('toggleTagOnLine on an empty line adds no leading space', () => {
+  expect(toggleTagOnLine('', 'ідея')).toBe('#ідея')
+  expect(toggleTagOnLine('  ', 'ідея')).toBe('#ідея')
+})
+
 test('stripTagBlocks removes whole block incl. tasks inside, keeps the rest', () => {
   const c = 'нотатка\n\nstaging #доступи\n- [ ] змінити пароль\npass: 1\n\nкінець'
   expect(stripTagBlocks(c, ['доступи'])).toBe('нотатка\n\n\nкінець')

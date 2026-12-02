@@ -93,7 +93,10 @@ export function addTaskMarker(line: string): string {
 
 export function toggleTagOnLine(line: string, tag: string): string {
   const token = new RegExp(`(^|\\s)#${tag}(?![\\p{L}\\p{N}_-])`, 'iu').exec(line)
-  if (!token) return `${line.trimEnd()} #${tag}`
+  if (!token) {
+    const text = line.trimEnd()
+    return text ? `${text} #${tag}` : `#${tag}`
+  }
   const after = line.slice(token.index + token[0].length)
   return token[1] ? line.slice(0, token.index) + after : after.replace(/^\s/, '')
 }

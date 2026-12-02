@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { findTagBlocks, findTasks, searchProjects, toggleTask } from '../../shared/tags'
+import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
 import type { LineRef, Project, VaultData } from '../../shared/types'
+import { Editor } from './components/Editor'
 import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import type { View } from './view'
@@ -83,11 +84,14 @@ export function Workspace({ data, update, flush, onLock }: Props): React.JSX.Ele
             <header className="pane-header">
               <h1>{project.name}</h1>
             </header>
-            <textarea
-              className="editor-fallback"
-              value={project.content}
-              spellCheck={false}
-              onChange={(e) => setProject(project.id, () => ({ content: e.target.value }))}
+            <Editor
+              key={project.id}
+              content={project.content}
+              line={view.kind === 'project' ? view.line : undefined}
+              nonce={view.kind === 'project' ? view.nonce : undefined}
+              styles={data.tags}
+              tags={tagCounts(data.projects, data.tags).map((t) => t.tag)}
+              onChange={(content) => setProject(project.id, () => ({ content }))}
             />
           </section>
         )}

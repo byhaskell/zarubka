@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from 'react'
+import type { TagStyle } from '../../../shared/types'
+import { tagStyle } from '../view'
+
+const TAG_NAME = /^\p{L}[\p{L}\p{N}_-]*$/u
+
+type Props = {
+  x: number
+  y: number
+  tags: string[]
+  lineTags: string[]
+  styles: TagStyle[]
+  onTask: () => void
+  onTag: (tag: string) => void
+  onClose: () => void
+}
+
+export function GutterMenu(props: Props): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  const [newTag, setNewTag] = useState<string | null>(null)
+  const { onClose } = props
+
+  useEffect(() => {
+    const outside = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) onClose()
+    }
+    const escape = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose()
+    }
+    // the mousedown that opened the menu is still bubbling; listen from the next event on
+    const timer = window.setTimeout(() => document.addEventListener('mousedown', outside))
+    document.addEventListener('keydown', escape)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('mousedown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [onClose])
+
+  const valid = newTag !== null && TAG_NAME.test(newTag.trim())
+
+  return (
+    <div
+      ref={ref}
+      className="gutter-menu"
+      role="menu"
+      style={{ left: props.x, top: Math.min(props.y, window.innerHeight - 320) }}
+    >
+      <button role="menuitem" onClick={props.onTask}>
+        <span className="tag-icon">☐</span>Задача
+      </button>
+      {props.tags.map((tag) => {
+        const style = tagStyle(props.styles, tag)
+        const on = props.lineTags.includes(tag)
+        return (
+          <button
+            key={tag}
+            role="menuitemcheckbox"
+            aria-checked={on}
+            className={on ? 'on' : ''}
+            onClick={() => props.onTag(tag)}
+          >
+            <span className="tag-icon" style={{ color: style.color || undefined }}>
+              {style.icon}
+            </span>
+            {tag}
+            {on && <span className="count">прибрати</span>}
+          </button>
+        )
+      })}
+      {newTag === null ? (
+        <button role="menuitem" onClick={() => setNewTag('')}>
+          <span className="tag-icon">+</span>Новий тег…
+        </button>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (valid) props.onTag(newTag.trim().toLowerCase())
+          }}
+        >
+          <input
+            type="text"
+            autoFocus
+            placeholder="назва тегу"
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value)}
+          />
+          {newTag && !valid && (
+            <p className="hint">Літери, цифри, «_» або «-», починається з літери</p>
+          )}
+        </form>
+      )}
+    </div>
+  )
+}

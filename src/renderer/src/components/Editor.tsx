@@ -1,0 +1,103 @@
+import { markdown } from '@codemirror/lang-markdown'
+import { EditorView, lineNumbers } from '@codemirror/view'
+import { minimalSetup } from 'codemirror'
+import { useEffect, useRef, useState } from 'react'
+import { addTaskMarker, lineTags, toggleTagOnLine } from '../../../shared/tags'
+import type { TagStyle } from '../../../shared/types'
+import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
+import { GutterMenu } from './GutterMenu'
+
+type Props = {
+  content: string
+  line?: number
+  nonce?: number
+  styles: TagStyle[]
+  tags: string[]
+  onChange: (content: string) => void
+}
+
+const FLASH_MS = 1500
+
+export function Editor(props: Props): React.JSX.Element {
+  const host = useRef<HTMLDivElement>(null)
+  const view = useRef<EditorView | null>(null)
+  const latest = useRef(props)
+  const [menu, setMenu] = useState<{ line: number; x: number; y: number } | null>(null)
+
+  useEffect(() => {
+    latest.current = props
+  })
+
+  useEffect(() => {
+    const v = new EditorView({
+      parent: host.current!,
+      doc: latest.current.content,
+      extensions: [
+        minimalSetup,
+        lineNumbers(),
+        markdown(),
+        EditorView.lineWrapping,
+        zarubkaExtensions({
+          styles: () => latest.current.styles,
+          onGutterMenu: (line, x, y) => setMenu({ line, x, y })
+        }),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) latest.current.onChange(u.state.doc.toString())
+        })
+      ]
+    })
+    view.current = v
+    return () => v.destroy()
+  }, [])
+
+  useEffect(() => {
+    const v = view.current!
+    if (v.state.doc.toString() !== props.content)
+      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: props.content } })
+  }, [props.content])
+
+  useEffect(() => {
+    view.current!.dispatch({ effects: refreshStyles.of(null) })
+  }, [props.styles])
+
+  useEffect(() => {
+    const v = view.current!
+    if (props.line === undefined || props.line >= v.state.doc.lines) return
+    const line = v.state.doc.line(props.line + 1)
+    v.dispatch({
+      selection: { anchor: line.from },
+      effects: [EditorView.scrollIntoView(line.from, { y: 'center' }), flashLine.of(props.line)]
+    })
+    v.focus()
+    const timer = window.setTimeout(() => v.dispatch({ effects: flashLine.of(null) }), FLASH_MS)
+    return () => window.clearTimeout(timer)
+  }, [props.line, props.nonce])
+
+  const editLine = (index: number, fn: (text: string) => string): void => {
+    const v = view.current!
+    const line = v.state.doc.line(index + 1)
+    v.dispatch({ changes: { from: line.from, to: line.to, insert: fn(line.text) } })
+    setMenu(null)
+    v.focus()
+  }
+
+  const menuLine = menu ? (props.content.split('\n')[menu.line] ?? '') : ''
+
+  return (
+    <div className="editor">
+      <div className="editor-host" ref={host} />
+      {menu && (
+        <GutterMenu
+          x={menu.x}
+          y={menu.y}
+          tags={props.tags}
+          lineTags={lineTags(menuLine)}
+          styles={props.styles}
+          onTask={() => editLine(menu.line, addTaskMarker)}
+          onTag={(tag) => editLine(menu.line, (text) => toggleTagOnLine(text, tag))}
+          onClose={() => setMenu(null)}
+        />
+      )}
+    </div>
+  )
+}

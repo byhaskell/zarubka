@@ -333,16 +333,119 @@ button.icon {
   white-space: nowrap;
 }
 
-.editor-fallback {
+.editor {
   flex: 1;
-  border: none;
-  resize: none;
-  padding: 16px 24px;
+  min-height: 0;
+  position: relative;
+}
+
+.editor-host {
+  height: 100%;
+}
+
+/* the gutter of notches: tags and blocks are cut into the margin like a tally stick */
+
+.zr-gutter .cm-gutterElement {
+  width: 26px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.zr-gutter .cm-gutterElement:empty:hover::after {
+  content: '+';
+  color: var(--muted);
+}
+
+.zr-mark {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+.zr-mark-tag {
+  font-size: 13px;
+  background: linear-gradient(var(--tag-color), var(--tag-color)) right / 3px 100% no-repeat;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.zr-mark-tag::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  border-style: solid;
+  border-width: 0 6px 6px 0;
+  border-color: transparent var(--tag-color) transparent transparent;
+}
+
+.zr-mark-bar {
+  height: 100%;
+  background: linear-gradient(var(--tag-color), var(--tag-color)) right / 3px 100% no-repeat;
+}
+
+.zr-mark-open,
+.zr-mark-done {
+  color: var(--accent);
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.zr-chip {
+  color: var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 14%, transparent);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.cm-line.zr-done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.cm-line.zr-flash {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  transition: background 0.3s;
+}
+
+.gutter-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 200px;
+  max-height: 320px;
+  overflow-y: auto;
   background: var(--surface);
-  font-family: var(--note-font);
-  font-size: 14px;
-  line-height: 1.6;
-  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px color-mix(in srgb, #000 20%, transparent);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.gutter-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 6px 8px;
+}
+
+.gutter-menu button:hover,
+.gutter-menu button:focus-visible {
+  background: var(--panel);
+}
+
+.gutter-menu form {
+  padding: 4px;
+}
+
+.gutter-menu .hint {
+  font-size: 12px;
+  padding: 4px 2px 0;
 }
 
 .results ul {
