@@ -1,13 +1,16 @@
 import { useDeferredValue, useMemo, useState } from 'react'
+import { childrenOf, isSubproject, orderedProjects } from '../../../shared/projects'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
 import type { VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
+import { ImportIcon, LockIcon, SettingsIcon } from './icons'
 
 type Props = {
   data: VaultData
   view: View
   onView: (view: View) => void
-  onCreate: () => void
+  /** Creates a project (a subproject when `parentId` is given) and returns its id. */
+  onCreate: (parentId?: string) => string
   onRename: (id: string, name: string) => void
   onDelete: (id: string) => void
   onImport: () => void
@@ -22,6 +25,10 @@ export function Sidebar(props: Props): React.JSX.Element {
   const openTasks = useMemo(() => openTaskCount(projects), [projects])
   const counts = useMemo(() => tagCounts(projects, data.tags), [projects, data.tags])
   const [renaming, setRenaming] = useState<string | null>(null)
+  const commitName = (id: string, value: string): void => {
+    if (value.trim()) props.onRename(id, value.trim())
+    setRenaming(null)
+  }
   const isActive = (match: Partial<View> & { kind: View['kind'] }): boolean =>
     Object.entries(match).every(([k, v]) => (view as Record<string, unknown>)[k] === v)
 
@@ -39,30 +46,41 @@ export function Sidebar(props: Props): React.JSX.Element {
 
       <div className="side-heading">
         <h2>Проєкти</h2>
-        <button className="icon" title="Новий проєкт" onClick={props.onCreate}>
+        <button className="icon" title="Новий проєкт" onClick={() => setRenaming(props.onCreate())}>
           +
         </button>
       </div>
       <ul className="side-list">
-        {data.projects.map((p) =>
-          renaming === p.id ? (
-            <li key={p.id}>
-              <input
-                type="text"
-                autoFocus
-                defaultValue={p.name}
-                onBlur={(e) => {
-                  if (e.target.value.trim()) props.onRename(p.id, e.target.value.trim())
-                  setRenaming(null)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur()
-                  if (e.key === 'Escape') setRenaming(null)
-                }}
-              />
-            </li>
-          ) : (
-            <li key={p.id} className={isActive({ kind: 'project', id: p.id }) ? 'active' : ''}>
+        {orderedProjects(data.projects).map((p) => {
+          const isChild = isSubproject(p, data.projects)
+          if (renaming === p.id)
+            return (
+              <li key={p.id} className={isChild ? 'child' : ''}>
+                <input
+                  type="text"
+                  autoFocus
+                  aria-label="Назва проєкту"
+                  defaultValue={p.name}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={(e) => commitName(p.id, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitName(p.id, e.currentTarget.value)
+                    if (e.key === 'Escape') setRenaming(null)
+                  }}
+                />
+              </li>
+            )
+          const children = childrenOf(data.projects, p.id).length
+          return (
+            <li
+              key={p.id}
+              className={[
+                isChild ? 'child' : '',
+                isActive({ kind: 'project', id: p.id }) ? 'active' : ''
+              ]
+                .join(' ')
+                .trim()}
+            >
               <button
                 className="side-item"
                 onClick={() => onView({ kind: 'project', id: p.id })}
@@ -71,11 +89,21 @@ export function Sidebar(props: Props): React.JSX.Element {
               >
                 {p.name}
               </button>
+              {!isChild && (
+                <button
+                  className="icon add-sub"
+                  title="Новий субпроєкт"
+                  onClick={() => setRenaming(props.onCreate(p.id))}
+                >
+                  +
+                </button>
+              )}
               <button
                 className="icon remove"
                 title="Видалити проєкт"
                 onClick={() => {
-                  if (confirm(`Видалити проєкт «${p.name}»? Його текст зникне назавжди.`))
+                  const extra = children ? ` разом із субпроєктами (${children})` : ''
+                  if (confirm(`Видалити «${p.name}»${extra}? Текст зникне назавжди.`))
                     props.onDelete(p.id)
                 }}
               >
@@ -83,7 +111,7 @@ export function Sidebar(props: Props): React.JSX.Element {
               </button>
             </li>
           )
-        )}
+        })}
       </ul>
       {data.projects.length === 0 && (
         <p className="hint side-empty">Створіть перший проєкт або імпортуйте наявні файли.</p>
@@ -116,14 +144,25 @@ export function Sidebar(props: Props): React.JSX.Element {
       </ul>
 
       <div className="side-footer">
-        <button onClick={props.onImport}>Імпорт…</button>
+        <button className="tool" title="Імпорт" aria-label="Імпорт" onClick={props.onImport}>
+          <ImportIcon />
+        </button>
         <button
-          className={view.kind === 'settings' ? 'active' : ''}
+          className={`tool ${view.kind === 'settings' ? 'active' : ''}`}
+          title="Налаштування"
+          aria-label="Налаштування"
           onClick={() => onView({ kind: 'settings' })}
         >
-          Налаштування
+          <SettingsIcon />
         </button>
-        <button onClick={props.onLock}>Заблокувати</button>
+        <button
+          className="tool"
+          title="Заблокувати"
+          aria-label="Заблокувати"
+          onClick={props.onLock}
+        >
+          <LockIcon />
+        </button>
       </div>
     </nav>
   )

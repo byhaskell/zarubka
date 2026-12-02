@@ -4,6 +4,8 @@ export type Project = {
   content: string
   createdAt: string
   updatedAt: string
+  /** Set on subprojects; points at a top-level project. */
+  parentId?: string
 }
 
 export type TagStyle = { name: string; icon: string; color: string }
@@ -11,7 +13,11 @@ export type TagStyle = { name: string; icon: string; color: string }
 export type VaultData = {
   projects: Project[]
   tags: TagStyle[]
-  settings: { autoLockMinutes: number }
+  settings: {
+    autoLockMinutes: number
+    /** Missing in vaults from before 0.2: treat as on. */
+    markdownHighlight?: boolean
+  }
 }
 
 /** `line` is 0-based. */
@@ -35,9 +41,12 @@ export function emptyVaultData(): VaultData {
   return {
     projects: [],
     tags: BUILTIN_TAGS.map((t) => ({ ...t })),
-    settings: { autoLockMinutes: 10 }
+    settings: { autoLockMinutes: 10, markdownHighlight: true }
   }
 }
+
+/** Why main asks to lock: 'system' = screen lock or sleep. */
+export type LockReason = 'user' | 'system' | 'quit'
 
 export type VaultStatus = 'new' | 'locked' | 'unlocked'
 
@@ -62,7 +71,9 @@ export interface ZarubkaApi {
   lock(): Promise<void>
   changePassword(oldPassword: string, newPassword: string): Promise<boolean>
   regenerateRecoveryKey(password: string): Promise<string | null>
-  onLockRequest(cb: () => void): void
+  onLockRequest(cb: (reason: LockReason) => void): void
+  onSystemUnlock(cb: () => void): void
+  onOpenProject(cb: (id: string) => void): void
   copyRecoveryKey(key: string): Promise<void>
   saveRecoveryKeyFile(key: string): Promise<void>
   importTextFiles(): Promise<{ projects: ProjectText[]; count: number }>
@@ -73,4 +84,5 @@ export interface ZarubkaApi {
   exportEncrypted(name: string, projects: ProjectText[], password: string): Promise<boolean>
 }
 
-export type ProjectText = { name: string; content: string }
+/** A project as it travels through import/export; `id`/`parentId` keep subproject structure. */
+export type ProjectText = { name: string; content: string; id?: string; parentId?: string }

@@ -270,13 +270,24 @@ button.icon {
   line-height: 1;
 }
 
-.side-list .remove {
+.side-list .remove,
+.side-list .add-sub {
   visibility: hidden;
 }
 
 .side-list li:hover .remove,
-.side-list .remove:focus-visible {
+.side-list li:hover .add-sub,
+.side-list .remove:focus-visible,
+.side-list .add-sub:focus-visible {
   visibility: visible;
+}
+
+.side-list li.child {
+  margin-left: 18px;
+}
+
+.side-list li.child .side-item {
+  font-size: 13px;
 }
 
 .side-empty {
@@ -286,19 +297,33 @@ button.icon {
 
 .side-footer {
   margin-top: auto;
-  padding-top: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
 }
 
-.side-footer button {
-  font-size: 13px;
-  padding: 5px 10px;
+.side-footer .tool {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  border-radius: 6px;
 }
 
-.side-footer button.active {
-  border-color: var(--accent);
+.side-footer .tool:hover,
+.side-footer .tool:focus-visible {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.side-footer .tool.active {
+  background: var(--surface);
+  color: var(--accent);
 }
 
 .pane {
@@ -626,4 +651,14 @@ legend {
   border-bottom: 1px solid var(--danger);
   color: var(--text);
   padding: 10px 24px;
+}
+
+.save-status {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.save-status.draft {
+  color: var(--accent);
 }

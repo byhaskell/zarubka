@@ -26,7 +26,13 @@ const api: ZarubkaApi = {
   exportMarkdown: invoke('exportMarkdown'),
   exportEncrypted: invoke('exportEncrypted'),
   onLockRequest: (cb) => {
-    ipcRenderer.on('zarubka:lock-request', () => cb())
+    ipcRenderer.on('zarubka:lock-request', (_event, reason) => cb(reason))
+  },
+  onSystemUnlock: (cb) => {
+    ipcRenderer.on('zarubka:system-unlocked', () => cb())
+  },
+  onOpenProject: (cb) => {
+    ipcRenderer.on('zarubka:open-project', (_event, id: string) => cb(id))
   }
 }
 

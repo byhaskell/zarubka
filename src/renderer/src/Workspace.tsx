@@ -8,12 +8,16 @@ import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import { Settings } from './screens/Settings'
 import type { View } from './view'
+import { withoutProject } from '../../shared/projects'
 
 type Props = {
   data: VaultData
   update: (fn: (data: VaultData) => VaultData) => void
   flush: () => Promise<void>
   saveError: string | null
+  saveStatus: 'saved' | 'draft'
+  /** Set when the tray asks to open a project. */
+  openRequest: { id: string } | null
   onLock: () => void
 }
 
@@ -24,10 +28,27 @@ function nextProjectName(projects: Project[]): string {
   return name
 }
 
-export function Workspace({ data, update, flush, saveError, onLock }: Props): React.JSX.Element {
-  const [view, setView] = useState<View>(() =>
-    data.projects[0] ? { kind: 'project', id: data.projects[0].id } : { kind: 'tasks', done: false }
-  )
+export function Workspace({
+  data,
+  update,
+  flush,
+  saveError,
+  saveStatus,
+  openRequest,
+  onLock
+}: Props): React.JSX.Element {
+  const [view, setView] = useState<View>(() => {
+    const first = openRequest?.id ?? data.projects[0]?.id
+    return first && data.projects.some((p) => p.id === first)
+      ? { kind: 'project', id: first }
+      : { kind: 'tasks', done: false }
+  })
+  const [handledRequest, setHandledRequest] = useState(openRequest)
+  if (openRequest !== handledRequest) {
+    setHandledRequest(openRequest)
+    if (openRequest && data.projects.some((p) => p.id === openRequest.id))
+      setView({ kind: 'project', id: openRequest.id })
+  }
   const deferredProjects = useDeferredValue(data.projects)
   const tagNames = useMemo(
     () => tagCounts(deferredProjects, data.tags).map((t) => t.tag),
@@ -57,17 +78,19 @@ export function Workspace({ data, update, flush, saveError, onLock }: Props): Re
       return { content: lines.join('\n') }
     })
 
-  const createProject = (): void => {
+  const createProject = (parentId?: string): string => {
     const now = new Date().toISOString()
     const project: Project = {
       id: crypto.randomUUID(),
       name: nextProjectName(data.projects),
       content: '',
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
+      ...(parentId ? { parentId } : {})
     }
     update((d) => ({ ...d, projects: [...d.projects, project] }))
     show({ kind: 'project', id: project.id })
+    return project.id
   }
 
   const openRef = (ref: LineRef): void =>
@@ -84,8 +107,10 @@ export function Workspace({ data, update, flush, saveError, onLock }: Props): Re
         onCreate={createProject}
         onRename={(id, name) => setProject(id, () => ({ name }))}
         onDelete={(id) => {
-          update((d) => ({ ...d, projects: d.projects.filter((p) => p.id !== id) }))
-          if (view.kind === 'project' && view.id === id) setView({ kind: 'tasks', done: false })
+          const open = view.kind === 'project' && data.projects.find((p) => p.id === view.id)
+          update((d) => ({ ...d, projects: withoutProject(d.projects, id) }))
+          if (open && (open.id === id || open.parentId === id))
+            setView({ kind: 'tasks', done: false })
         }}
         onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
@@ -101,6 +126,9 @@ export function Workspace({ data, update, flush, saveError, onLock }: Props): Re
           <section className="project">
             <header className="pane-header">
               <h1>{project.name}</h1>
+              <span className={`save-status ${saveStatus}`} aria-live="polite">
+                {saveStatus === 'saved' ? 'Збережено' : 'Чернетка'}
+              </span>
               <button onClick={() => setDialog({ kind: 'export', projectId: project.id })}>
                 Експорт…
               </button>
@@ -112,6 +140,7 @@ export function Workspace({ data, update, flush, saveError, onLock }: Props): Re
               nonce={view.kind === 'project' ? view.nonce : undefined}
               styles={data.tags}
               tags={tagNames}
+              markdown={data.settings.markdownHighlight !== false}
               onChange={(content) => setProject(project.id, () => ({ content }))}
             />
           </section>

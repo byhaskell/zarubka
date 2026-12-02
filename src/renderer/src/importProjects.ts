@@ -1,16 +1,5 @@
-import { uniqueName } from '../../shared/tags'
-import type { Project, ProjectText, VaultData } from '../../shared/types'
-
-export function withImported(data: VaultData, imported: ProjectText[]): VaultData {
-  const names = data.projects.map((p) => p.name)
-  const now = new Date().toISOString()
-  const added: Project[] = imported.map(({ name, content }) => {
-    const unique = uniqueName(name, names)
-    names.push(unique)
-    return { id: crypto.randomUUID(), name: unique, content, createdAt: now, updatedAt: now }
-  })
-  return { ...data, projects: [...data.projects, ...added] }
-}
+import { withImported } from '../../shared/projects'
+import type { VaultData } from '../../shared/types'
 
 /** Returns how many files were imported (0 when the dialog was cancelled). */
 export async function importTextFilesInto(

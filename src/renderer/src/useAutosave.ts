@@ -1,17 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { VaultData } from '../../shared/types'
 
 const SAVE_DELAY_MS = 1000
 
-export function useAutosave(data: VaultData | null): {
+/**
+ * Vault data with debounced saving. Edits are queued synchronously in `update`,
+ * so a lock or quit that arrives right after a keystroke still flushes it.
+ */
+export function useAutosave(): {
+  data: VaultData | null
+  /** Replace the snapshot without saving: it came from disk (unlock) or is gone (lock). */
+  load: (data: VaultData | null) => void
+  update: (fn: (data: VaultData) => VaultData) => void
   flush: () => Promise<void>
   error: string | null
   clearError: () => void
+  status: 'saved' | 'draft'
 } {
-  const saved = useRef<VaultData | null>(null)
+  const [data, setData] = useState<VaultData | null>(null)
+  const [savedData, setSavedData] = useState<VaultData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const current = useRef<VaultData | null>(null)
   const pending = useRef<VaultData | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  const [error, setError] = useState<string | null>(null)
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current)
@@ -26,28 +37,40 @@ export function useAutosave(data: VaultData | null): {
       setError((err as Error).message)
       throw err
     }
-    saved.current = next
+    setSavedData(next)
     setError(null)
   }, [])
 
-  useEffect(() => {
-    if (!data) {
-      saved.current = null
-      pending.current = null
-      return
-    }
-    // first snapshot after unlock is already on disk
-    if (saved.current === null) {
-      saved.current = data
-      return
-    }
-    if (data === saved.current) return
-    pending.current = data
+  const load = useCallback((next: VaultData | null) => {
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => flush().catch(() => {}), SAVE_DELAY_MS)
-  }, [data, flush])
+    current.current = next
+    pending.current = null
+    setData(next)
+    setSavedData(next)
+  }, [])
+
+  const update = useCallback(
+    (fn: (data: VaultData) => VaultData) => {
+      if (!current.current) return
+      const next = fn(current.current)
+      current.current = next
+      pending.current = next
+      setData(next)
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => flush().catch(() => {}), SAVE_DELAY_MS)
+    },
+    [flush]
+  )
 
   const clearError = useCallback(() => setError(null), [])
 
-  return { flush, error, clearError }
+  return {
+    data,
+    load,
+    update,
+    flush,
+    error,
+    clearError,
+    status: data === savedData ? 'saved' : 'draft'
+  }
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AppStatus, VaultData } from '../../shared/types'
+import type { AppStatus, LockReason, VaultData } from '../../shared/types'
+import { failure } from './failure'
 import { biometricLabel } from './biometric'
 import { TrashOriginals } from './components/TrashOriginals'
 import { importTextFilesInto } from './importProjects'
@@ -26,12 +27,14 @@ type Phase =
 function App(): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState('')
-  const [data, setData] = useState<VaultData | null>(null)
   const [recoveryKey, setRecoveryKey] = useState('')
   const [afterKey, setAfterKey] = useState<'welcome' | 'unlocked'>('unlocked')
   const [status, setStatus] = useState<AppStatus | null>(null)
-  const [autoPrompt, setAutoPrompt] = useState(true)
   const [imported, setImported] = useState(0)
+  const [openRequest, setOpenRequest] = useState<{ id: string } | null>(null)
+  const [lockedBySystem, setLockedBySystem] = useState(false)
+  const [systemUnlocks, setSystemUnlocks] = useState(0)
+  const [biometricError, setBiometricError] = useState('')
 
   useEffect(() => {
     window.zarubka
@@ -46,35 +49,50 @@ function App(): React.JSX.Element {
       })
   }, [])
 
-  const { flush, error: saveError, clearError } = useAutosave(data)
+  const {
+    data,
+    load,
+    update,
+    flush,
+    error: saveError,
+    clearError,
+    status: saveStatus
+  } = useAutosave()
 
-  const lockNow = useCallback(async () => {
-    try {
-      await flush()
-    } catch {
-      // the failure is already on screen; an unlocked app left unattended is worse
-    }
-    await window.zarubka.lock()
-    const next = await window.zarubka.status()
-    setData(null)
-    clearError()
-    setRecoveryKey('')
-    setAutoPrompt(false)
-    setStatus(next)
-    setPhase('locked')
-  }, [flush, clearError])
+  const lockNow = useCallback(
+    async (reason: LockReason = 'user') => {
+      try {
+        await flush()
+      } catch {
+        // the failure is already on screen; an unlocked app left unattended is worse
+      }
+      await window.zarubka.lock()
+      const next = await window.zarubka.status()
+      load(null)
+      clearError()
+      setRecoveryKey('')
+      setOpenRequest(null)
+      setLockedBySystem(reason === 'system')
+      setStatus(next)
+      setPhase('locked')
+    },
+    [flush, clearError, load]
+  )
 
   const lockRef = useRef(lockNow)
   useEffect(() => {
     lockRef.current = lockNow
   })
-  useEffect(() => window.zarubka.onLockRequest(() => lockRef.current()), [])
+  useEffect(() => window.zarubka.onLockRequest((reason) => lockRef.current(reason)), [])
+  useEffect(() => window.zarubka.onSystemUnlock(() => setSystemUnlocks((n) => n + 1)), [])
+  // a new object each time, so asking for the same project again still opens it
+  useEffect(() => window.zarubka.onOpenProject((id) => setOpenRequest({ id })), [])
 
-  useIdleLock(data ? data.settings.autoLockMinutes : null, lockNow)
+  useIdleLock(data ? data.settings.autoLockMinutes : null, () => lockNow())
 
   const showKey = (d: VaultData, key: string, next: 'welcome' | 'unlocked'): void => {
     setAfterKey(next)
-    setData(d)
+    load(d)
     setRecoveryKey(key)
     setPhase('showRecovery')
   }
@@ -111,13 +129,18 @@ function App(): React.JSX.Element {
           <p className="hint">
             Пароль лишається запасним способом. Вимкнути можна будь-коли в налаштуваннях.
           </p>
+          {biometricError && <p className="error">{biometricError}</p>}
           <div className="row end">
             <button onClick={() => setPhase('welcome')}>Ні, лише пароль</button>
             <button
               className="primary"
               onClick={async () => {
-                await window.zarubka.setBiometric(true)
-                setPhase('welcome')
+                try {
+                  await window.zarubka.setBiometric(true)
+                  setPhase('welcome')
+                } catch (err) {
+                  setBiometricError(failure(err))
+                }
               }}
             >
               Увімкнути
@@ -139,7 +162,7 @@ function App(): React.JSX.Element {
                 <button
                   className="primary"
                   onClick={async () => {
-                    const count = await importTextFilesInto((fn) => setData((d) => (d ? fn(d) : d)))
+                    const count = await importTextFilesInto(update)
                     if (count > 0) setImported(count)
                   }}
                 >
@@ -154,9 +177,10 @@ function App(): React.JSX.Element {
       return (
         <Unlock
           biometric={status?.biometricEnabled ? biometricLabel(status) : null}
-          autoPrompt={autoPrompt}
+          waitForSystemUnlock={lockedBySystem}
+          systemUnlocks={systemUnlocks}
           onUnlocked={(d) => {
-            setData(d)
+            load(d)
             setPhase('unlocked')
           }}
           onForgot={() => setPhase('recover')}
@@ -173,10 +197,12 @@ function App(): React.JSX.Element {
       return (
         <Workspace
           data={data!}
-          update={(fn) => setData((d) => (d ? fn(d) : d))}
+          update={update}
           flush={flush}
           saveError={saveError}
-          onLock={lockNow}
+          saveStatus={saveStatus}
+          openRequest={openRequest}
+          onLock={() => lockNow()}
         />
       )
   }

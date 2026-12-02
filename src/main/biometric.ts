@@ -5,9 +5,9 @@ import { join } from 'path'
 
 const keyPath = (): string => join(app.getPath('userData'), 'biometric.key')
 
+// no safeStorage here: Keychain access after a re-sign prompts and would block every start-up
 export async function biometricSupported(): Promise<boolean> {
-  if (process.platform !== 'darwin') return false
-  return systemPreferences.canPromptTouchID() && (await safeStorage.isAsyncEncryptionAvailable())
+  return process.platform === 'darwin' && systemPreferences.canPromptTouchID()
 }
 
 export function biometricEnabled(): boolean {

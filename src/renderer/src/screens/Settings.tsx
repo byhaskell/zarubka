@@ -123,6 +123,7 @@ function NewRecoveryKey(): React.JSX.Element {
 
 function Biometric(): React.JSX.Element | null {
   const [status, setStatus] = useState<AppStatus | null>(null)
+  const [error, setError] = useState('')
   useEffect(() => {
     window.zarubka.status().then(setStatus)
   }, [])
@@ -136,12 +137,18 @@ function Biometric(): React.JSX.Element | null {
           type="checkbox"
           checked={status.biometricEnabled}
           onChange={async (e) => {
-            await window.zarubka.setBiometric(e.target.checked)
+            setError('')
+            try {
+              await window.zarubka.setBiometric(e.target.checked)
+            } catch (err) {
+              setError(failure(err))
+            }
             setStatus(await window.zarubka.status())
           }}
         />
         Відкривати через {label}
       </label>
+      {error && <p className="error">{error}</p>}
     </section>
   )
 }
@@ -175,6 +182,22 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
         </section>
 
         <Biometric />
+
+        <section>
+          <h2>Редактор</h2>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={data.settings.markdownHighlight !== false}
+              onChange={(e) => {
+                const markdownHighlight = e.target.checked
+                update((d) => ({ ...d, settings: { ...d.settings, markdownHighlight } }))
+              }}
+            />
+            Підсвічувати Markdown: заголовки #, **жирний**, списки
+          </label>
+          <p className="hint">Вимкніть, якщо вставлений текст виглядає як форматований.</p>
+        </section>
 
         <section>
           <h2>Автоблокування</h2>

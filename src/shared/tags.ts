@@ -1,3 +1,4 @@
+import { projectLabel } from './projects'
 import type { LineRef, Project, TagBlock, TagStyle } from './types'
 
 // '#' preceded by a letter, digit, '/', '&' etc. is a url anchor, entity or word, not a tag
@@ -43,8 +44,8 @@ export function tagBlocksOf(project: Project): TagBlock[] {
   return blocks
 }
 
-function ref(project: Project, line: number, text: string): LineRef {
-  return { projectId: project.id, projectName: project.name, line, text }
+function ref(project: Project, projects: Project[], line: number, text: string): LineRef {
+  return { projectId: project.id, projectName: projectLabel(project, projects), line, text }
 }
 
 export function findTagBlocks(projects: Project[], tag: string): LineRef[] {
@@ -54,7 +55,7 @@ export function findTagBlocks(projects: Project[], tag: string): LineRef[] {
     return tagBlocksOf(project)
       .filter((b) => b.tag === wanted)
       .map((b) => ({
-        ...ref(project, b.startLine, lines[b.startLine]),
+        ...ref(project, projects, b.startLine, lines[b.startLine]),
         blockLines: b.endLine - b.startLine + 1
       }))
   })
@@ -64,7 +65,7 @@ function findLines(projects: Project[], match: (line: string) => boolean): LineR
   return projects.flatMap((project) =>
     project.content
       .split('\n')
-      .flatMap((text, line) => (match(text) ? [ref(project, line, text)] : []))
+      .flatMap((text, line) => (match(text) ? [ref(project, projects, line, text)] : []))
   )
 }
 

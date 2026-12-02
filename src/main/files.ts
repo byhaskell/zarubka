@@ -79,7 +79,7 @@ export async function importEncrypted(password: string): Promise<ProjectText[] |
   if (!dek) return null
   const { projects } = readData<{ projects: ProjectText[] }>(container, dek)
   pickedEncryptedFile = null
-  return projects.map(({ name, content }) => ({ name, content }))
+  return projects.map(({ id, parentId, name, content }) => ({ id, parentId, name, content }))
 }
 
 export async function exportMarkdown(

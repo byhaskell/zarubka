@@ -18,6 +18,7 @@ import {
   trashImportedFiles
 } from './files'
 import type { Session } from './session'
+import { showTrayProjects } from './tray'
 
 export function registerIpc(
   session: Session,
@@ -41,15 +42,33 @@ export function registerIpc(
       throw new Error(`${vaultPath}\n${(err as Error).message}`, { cause: err })
     }
   })
-  handle('setup', (password: string) => session.setup(password))
-  handle('unlockWithPassword', (password: string) => session.unlockWithPassword(password))
-  handle('recover', (key: string, password: string) => session.recover(key, password))
-  handle('save', (data: VaultData) => session.save(data))
+  const withTray = <T extends VaultData | null>(data: T): T => {
+    if (data) showTrayProjects(data.projects)
+    return data
+  }
+
+  handle('setup', async (password: string) => {
+    const result = await session.setup(password)
+    withTray(result.data)
+    return result
+  })
+  handle('unlockWithPassword', async (password: string) =>
+    withTray(await session.unlockWithPassword(password))
+  )
+  handle('recover', async (key: string, password: string) => {
+    const result = await session.recover(key, password)
+    if (result) withTray(result.data)
+    return result
+  })
+  handle('save', async (data: VaultData) => {
+    await session.save(data)
+    withTray(data)
+  })
   handle('unlockWithBiometric', async () => {
     const dek = await unlockDek()
     if (!Buffer.isBuffer(dek)) return dek
     const data = await session.unlockWithDek(dek)
-    if (data) return data
+    if (data) return withTray(data)
     await disableBiometric()
     return 'stale'
   })
@@ -59,6 +78,7 @@ export function registerIpc(
   handle('lock', async () => {
     await session.settle()
     session.lock()
+    showTrayProjects(null)
     onLocked()
   })
   handle('changePassword', (oldPw: string, newPw: string) => session.changePassword(oldPw, newPw))

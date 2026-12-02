@@ -146,3 +146,9 @@ test('tagBlocksOf caches per project object', () => {
     { tag: 'доступи', startLine: 0, endLine: 0 }
   ])
 })
+
+test('result labels include the parent project', () => {
+  const parent: Project = { id: 'a', name: 'CRM', content: '', createdAt: '', updatedAt: '' }
+  const child: Project = { ...parent, id: 'a1', name: 'Доступи', parentId: 'a', content: '- [ ] t' }
+  expect(findTasks([parent, child], false)[0].projectName).toBe('CRM › Доступи')
+})

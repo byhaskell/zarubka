@@ -3,6 +3,8 @@ import { join } from 'path'
 import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
 import { registerIpc } from './ipc'
 import { Session } from './session'
+import type { LockReason } from '../shared/types'
+import { createTray } from './tray'
 
 let mainWindow: BrowserWindow | null = null
 let session: Session
@@ -30,17 +32,12 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => (mainWindow = null))
 
-  // let the renderer flush unsaved text before the key is wiped
+  // closing only hides: the app keeps living in the tray until the user quits
   mainWindow.on('close', (event) => {
-    if (quitting || !session.isUnlocked()) return
+    // while quitting, the window may only go once the session is saved and locked
+    if (quitting && !session.isUnlocked()) return
     event.preventDefault()
-    quitting = true
-    requestLock()
-    setTimeout(async () => {
-      await session.settle()
-      session.lock()
-      app.quit()
-    }, 3000)
+    if (!quitting) mainWindow?.hide()
   })
 
   if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
@@ -50,18 +47,39 @@ function createWindow(): void {
   }
 }
 
-function requestLock(): void {
-  if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request')
+function requestLock(reason: LockReason = 'user'): void {
+  if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request', reason)
+}
+
+function showWindow(): void {
+  if (!mainWindow) createWindow()
+  if (mainWindow!.isMinimized()) mainWindow!.restore()
+  mainWindow!.show()
+  mainWindow!.focus()
 }
 
 // two processes writing one vault.zrb would corrupt it
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+  app.on('second-instance', showWindow)
+
+  // let the renderer flush unsaved text before the key is wiped, then quit for real
+  app.on('before-quit', (event) => {
+    if (!session?.isUnlocked() || !mainWindow) {
+      quitting = true
+      return
+    }
+    // a repeated Cmd+Q must not skip the save that the first one started
+    event.preventDefault()
+    if (quitting) return
+    quitting = true
+    requestLock('quit')
+    setTimeout(async () => {
+      await session.settle()
+      session.lock()
+      app.quit()
+    }, 3000)
   })
 
   app.on('web-contents-created', (_, contents) => {
@@ -89,16 +107,25 @@ if (!app.requestSingleInstanceLock()) {
         if (quitting) app.quit()
       }
     )
-    powerMonitor.on('lock-screen', requestLock)
-    powerMonitor.on('suspend', requestLock)
+    powerMonitor.on('lock-screen', () => requestLock('system'))
+    powerMonitor.on('suspend', () => requestLock('system'))
+    // Touch ID can only be asked once the Mac itself is unlocked again
+    const systemUnlocked = (): void => mainWindow?.webContents.send('zarubka:system-unlocked')
+    powerMonitor.on('unlock-screen', systemUnlocked)
+    powerMonitor.on('resume', systemUnlocked)
 
     createWindow()
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    createTray({
+      show: showWindow,
+      openProject: (id) => {
+        showWindow()
+        mainWindow!.webContents.send('zarubka:open-project', id)
+      },
+      lock: () => requestLock('user'),
+      quit: () => app.quit()
     })
+    app.on('activate', showWindow)
   })
-
-  app.on('window-all-closed', () => app.quit())
 
   // the 60 s clipboard timer dies with the app, so clear the key on the way out
   app.on('will-quit', (event) => {

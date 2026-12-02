@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ProjectText, VaultData } from '../../../shared/types'
-import { importTextFilesInto, withImported } from '../importProjects'
+import { withImported } from '../../../shared/projects'
+import { importTextFilesInto } from '../importProjects'
 import { Modal } from './Modal'
 import { TrashOriginals } from './TrashOriginals'
 

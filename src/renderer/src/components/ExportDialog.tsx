@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { bundleMarkdown, projectBundle } from '../../../shared/projects'
 import { stripTagBlocks, tagCounts } from '../../../shared/tags'
 import type { Project, VaultData } from '../../../shared/types'
 import { NewPassword } from '../screens/NewPassword'
@@ -22,9 +23,8 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const projectTags = project
-    ? tagCounts([project], data.tags).filter((t) => t.count > 0 || t.tag === 'доступи')
-    : []
+  const bundle = project ? projectBundle(data.projects, project.id) : []
+  const projectTags = tagCounts(bundle, data.tags).filter((t) => t.count > 0 || t.tag === 'доступи')
 
   const run = async (): Promise<void> => {
     setBusy(true)
@@ -42,16 +42,25 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
     let done: boolean
     if (!project) {
       const date = new Date().toISOString().slice(0, 10)
-      const all = data.projects.map(({ name, content }) => ({ name, content }))
+      const all = data.projects.map(({ id, parentId, name, content }) => ({
+        id,
+        parentId,
+        name,
+        content
+      }))
       done = await window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, password!)
     } else {
-      const content = stripTagBlocks(project.content, excluded)
       done =
         format === 'md'
-          ? await window.zarubka.exportMarkdown(project.name, content)
+          ? await window.zarubka.exportMarkdown(project.name, bundleMarkdown(bundle, excluded))
           : await window.zarubka.exportEncrypted(
               project.name,
-              [{ name: project.name, content }],
+              bundle.map(({ id, parentId, name, content }) => ({
+                id,
+                parentId,
+                name,
+                content: stripTagBlocks(content, excluded)
+              })),
               password!
             )
     }

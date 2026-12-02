@@ -4,15 +4,24 @@ import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 
 type Props = {
+  /** Locked by a screen lock or sleep: Touch ID waits until the Mac is unlocked. */
+  waitForSystemUnlock: boolean
+  /** Bumped by main each time the Mac is unlocked or wakes up. */
+  systemUnlocks: number
   /** Set when biometric unlock is enabled on this machine. */
   biometric: string | null
-  /** Ask for biometrics right away (app start only, not after an auto-lock). */
-  autoPrompt: boolean
   onUnlocked: (data: VaultData) => void
   onForgot: () => void
 }
 
-export function Unlock({ biometric, autoPrompt, onUnlocked, onForgot }: Props): React.JSX.Element {
+export function Unlock({
+  biometric,
+  waitForSystemUnlock,
+  systemUnlocks,
+  onUnlocked,
+  onForgot
+}: Props): React.JSX.Element {
+  const [unlocksAtMount] = useState(systemUnlocks)
   const [password, setPassword] = useState('')
   const [wrong, setWrong] = useState(false)
   const [stale, setStale] = useState(false)
@@ -45,10 +54,18 @@ export function Unlock({ biometric, autoPrompt, onUnlocked, onForgot }: Props): 
     }
   }
 
+  // one automatic prompt per lock screen; a hidden window gets it when the user comes back
   useEffect(() => {
-    if (!biometric || !autoPrompt || prompted.current) return
-    prompted.current = true
-    tryBiometric()
+    if (!biometric || prompted.current) return
+    const prompt = (): void => {
+      if (prompted.current) return
+      prompted.current = true
+      tryBiometric()
+    }
+    const behindSystemLock = waitForSystemUnlock && systemUnlocks === unlocksAtMount
+    if (document.hasFocus() && !behindSystemLock) prompt()
+    else window.addEventListener('focus', prompt, { once: true })
+    return () => window.removeEventListener('focus', prompt)
   })
 
   return (

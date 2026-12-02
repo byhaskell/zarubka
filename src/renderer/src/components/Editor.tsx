@@ -1,4 +1,5 @@
 import { markdown } from '@codemirror/lang-markdown'
+import { Compartment } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
@@ -13,6 +14,7 @@ type Props = {
   nonce?: number
   styles: TagStyle[]
   tags: string[]
+  markdown: boolean
   onChange: (content: string) => void
 }
 
@@ -21,6 +23,7 @@ const FLASH_MS = 1500
 export function Editor(props: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
+  const [markdownCompartment] = useState(() => new Compartment())
   const latest = useRef(props)
   const [menu, setMenu] = useState<{ line: number; x: number; y: number } | null>(null)
 
@@ -35,7 +38,7 @@ export function Editor(props: Props): React.JSX.Element {
       extensions: [
         minimalSetup,
         lineNumbers(),
-        markdown(),
+        markdownCompartment.of(latest.current.markdown ? markdown() : []),
         EditorView.lineWrapping,
         zarubkaExtensions({
           styles: () => latest.current.styles,
@@ -48,13 +51,19 @@ export function Editor(props: Props): React.JSX.Element {
     })
     view.current = v
     return () => v.destroy()
-  }, [])
+  }, [markdownCompartment])
 
   useEffect(() => {
     const v = view.current!
     if (v.state.doc.toString() !== props.content)
       v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: props.content } })
   }, [props.content])
+
+  useEffect(() => {
+    view.current!.dispatch({
+      effects: markdownCompartment.reconfigure(props.markdown ? markdown() : [])
+    })
+  }, [props.markdown, markdownCompartment])
 
   useEffect(() => {
     view.current!.dispatch({ effects: refreshStyles.of(null) })
