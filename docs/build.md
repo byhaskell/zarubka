@@ -22,19 +22,15 @@ npm run lint
 
 Кожну збірку робіть на тій самій ОС (або в GitHub Actions, див. нижче).
 
-## Підпис для macOS і Touch ID
+## Підпис для macOS
 
-За замовчуванням macOS-збірка підписується ad-hoc (`identity: '-'` у [electron-builder.yml](../electron-builder.yml)). Такий підпис цілий, тому macOS дозволяє відкрити програму через «Приватність і безпека», але він змінюється з кожною збіркою.
+За замовчуванням macOS-збірка підписується ad-hoc (`identity: '-'` у [electron-builder.yml](../electron-builder.yml)). Такий підпис цілий, тому macOS дозволяє відкрити програму через «Приватність і безпека».
 
-Touch ID відмикає ключ, який `safeStorage` тримає в Keychain. macOS дає доступ до цього елемента Keychain лише програмі з тим самим підписом, тож після оновлення ad-hoc збірки Touch ID перестане працювати: програма попросить пароль і запропонує ввімкнути Touch ID знову. Дані при цьому не губляться.
-
-Щоб Touch ID переживав оновлення, підписуйте всі версії одним самопідписаним сертифікатом:
+Можна підписувати всі версії одним самопідписаним сертифікатом:
 
 1. Keychain Access → Certificate Assistant → Create a Certificate…
 2. Name: `Zarubka Self-Signed`, Identity Type: Self Signed Root, Certificate Type: Code Signing.
 3. Збирайте з ним: `npm run build:mac -- -c.mac.identity="Zarubka Self-Signed"`.
-
-Не створюйте сертифікат заново між версіями: новий сертифікат — це новий підпис.
 
 Для GitHub Actions експортуйте цей сертифікат з Keychain у `.p12` (з паролем) і додайте секрети репозиторію:
 
@@ -44,6 +40,15 @@ Touch ID відмикає ключ, який `safeStorage` тримає в Keych
 Якщо секрет `CSC_LINK` заданий, CI підписує збірку сертифікатом «Zarubka Self-Signed», інакше — ad-hoc.
 
 Попередження Gatekeeper при першому запуску не прибирає жоден із цих варіантів: для цього потрібен платний Apple Developer ID і нотаризація.
+
+`com.apple.security.cs.disable-library-validation` у [entitlements](../build/entitlements.mac.plist) лишається: у ad-hoc і самопідписаних збірок немає Team ID, і без нього dyld відмовляється завантажувати Electron Framework.
+
+## Touch ID
+
+Touch ID працює через хелпер [native/touchid.swift](../native/touchid.swift): він створює ключ у Secure Enclave з прапором `biometryCurrentSet` і загортає ним ключ сховища. Загорнутий ключ лежить у `biometric.key` у теці даних програми. Розгорнути його можна лише на цьому Mac і лише після відбитка. Keychain тут не використовується, бо Keychain з біометрією потребує provisioning profile від Apple Developer ID.
+
+- Хелпер збирається командою `npm run build:touchid` (потрібні Xcode або Command Line Tools) в універсальний бінарник `native/build/zarubka-touchid` для macOS 13+. `npm run build:mac` і CI роблять це самі; для `npm run dev` і `npm run build:unpack` запустіть її один раз вручну.
+- Ключ не залежить від підпису програми, тож переживає оновлення. Він стає недійсним після зміни набору відбитків у системі.
 
 ## Перший запуск збірки без Developer ID
 

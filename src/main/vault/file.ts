@@ -1,6 +1,11 @@
 import { randomBytes } from 'crypto'
 import { open, readFile, rename, unlink } from 'fs/promises'
+import { dirname } from 'path'
 import type { Container } from './container'
+import { type Sealed, validKdfParams } from './crypto'
+
+const isSealed = (s: Sealed | undefined): boolean =>
+  typeof s?.iv === 'string' && typeof s.ct === 'string' && typeof s.tag === 'string'
 
 export async function readContainer(path: string): Promise<Container | null> {
   let raw: string
@@ -11,14 +16,21 @@ export async function readContainer(path: string): Promise<Container | null> {
     throw err
   }
   const c = JSON.parse(raw) as Container
-  if (c?.version !== 1 || !c.kdf || !c.keyByPassword || !c.data)
+  if (
+    c?.version !== 1 ||
+    !validKdfParams(c.kdf) ||
+    !isSealed(c.keyByPassword) ||
+    !isSealed(c.data) ||
+    (c.keyByRecovery !== undefined && !isSealed(c.keyByRecovery))
+  )
     throw new Error(`Unsupported vault format: ${path}`)
   return c
 }
 
 export async function writeContainer(path: string, c: Container): Promise<void> {
   const tmp = `${path}.${randomBytes(6).toString('hex')}.tmp`
-  const handle = await open(tmp, 'w', 0o600)
+  // 'wx' fails on an existing path, so a planted symlink is never followed
+  const handle = await open(tmp, 'wx', 0o600)
   try {
     await handle.writeFile(JSON.stringify(c), 'utf8')
     await handle.sync()
@@ -30,5 +42,17 @@ export async function writeContainer(path: string, c: Container): Promise<void> 
   } catch (err) {
     await unlink(tmp).catch(() => {})
     throw err
+  }
+  await syncDir(dirname(path))
+}
+
+// makes the rename itself survive a power loss; Windows cannot open a directory for fsync
+async function syncDir(dir: string): Promise<void> {
+  if (process.platform === 'win32') return
+  const handle = await open(dir, 'r')
+  try {
+    await handle.sync()
+  } finally {
+    await handle.close()
   }
 }

@@ -66,3 +66,24 @@ test('file: missing → null, roundtrip, corrupt → throws, no tmp left', async
   writeFileSync(join(dir, 'bad.zrb'), '{oops')
   await expect(readContainer(join(dir, 'bad.zrb'))).rejects.toThrow()
 })
+
+test('file: rejects KDF params outside the allowed range', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  for (const kdf of [
+    { ...c.kdf, p: 64 },
+    { ...c.kdf, N: 2 ** 20 },
+    { ...c.kdf, N: 100000 },
+    { ...c.kdf, salt: 'AAAA' }
+  ]) {
+    writeFileSync(join(dir, 'k.zrb'), JSON.stringify({ ...c, kdf }))
+    await expect(readContainer(join(dir, 'k.zrb'))).rejects.toThrow('Unsupported vault format')
+  }
+})
+
+test('truncated GCM tag is rejected', () => {
+  const short = {
+    ...c.data,
+    tag: Buffer.from(c.data.tag, 'base64').subarray(0, 4).toString('base64')
+  }
+  expect(() => readData({ ...c, data: short }, dek)).toThrow()
+})

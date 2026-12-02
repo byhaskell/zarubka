@@ -9,15 +9,19 @@ import { readContainer, writeContainer } from './vault/file'
 const CLIPBOARD_CLEAR_MS = 60_000
 
 let copiedKey: string | null = null
+let clearTimer: NodeJS.Timeout | undefined
 
 export async function copyRecoveryKey(key: string): Promise<void> {
   await clipboard.writeText(key)
   copiedKey = key
-  setTimeout(clearCopiedRecoveryKey, CLIPBOARD_CLEAR_MS)
+  // restart the countdown, or an older copy's timer would clear this one early
+  clearTimeout(clearTimer)
+  clearTimer = setTimeout(clearCopiedRecoveryKey, CLIPBOARD_CLEAR_MS)
 }
 
 /** Clears the clipboard only if it still holds the recovery key we put there. */
 export async function clearCopiedRecoveryKey(): Promise<void> {
+  clearTimeout(clearTimer)
   if (copiedKey && (await clipboard.readText()) === copiedKey) clipboard.clear()
   copiedKey = null
 }

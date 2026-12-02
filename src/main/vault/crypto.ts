@@ -18,13 +18,33 @@ export function seal(key: Buffer, plaintext: Buffer): Sealed {
 }
 
 export function open(key: Buffer, s: Sealed): Buffer {
-  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(s.iv, 'base64'))
+  // without authTagLength Node accepts tags down to 4 bytes, which weakens forgery protection
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(s.iv, 'base64'), {
+    authTagLength: 16
+  })
   decipher.setAuthTag(Buffer.from(s.tag, 'base64'))
   return Buffer.concat([decipher.update(Buffer.from(s.ct, 'base64')), decipher.final()])
 }
 
 export function newKdfParams(): KdfParams {
-  return { alg: 'scrypt', salt: randomBytes(16).toString('base64'), N: 131072, r: 8, p: 1 }
+  return { alg: 'scrypt', salt: randomBytes(SALT_BYTES).toString('base64'), N: 131072, r: 8, p: 1 }
+}
+
+const SALT_BYTES = 16
+const isPowerOfTwo = (n: number): boolean => Number.isInteger(n) && n > 0 && (n & (n - 1)) === 0
+
+/** Rejects KDF params from a file that would be weak or would stall unlock (CPU/memory DoS). */
+export function validKdfParams(kdf: KdfParams): boolean {
+  return (
+    kdf?.alg === 'scrypt' &&
+    isPowerOfTwo(kdf.N) &&
+    kdf.N >= 2 ** 14 &&
+    kdf.N <= 2 ** 17 &&
+    kdf.r === 8 &&
+    kdf.p === 1 &&
+    typeof kdf.salt === 'string' &&
+    Buffer.from(kdf.salt, 'base64').length === SALT_BYTES
+  )
 }
 
 export function passwordKey(password: string, kdf: KdfParams): Promise<Buffer> {

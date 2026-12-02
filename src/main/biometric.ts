@@ -1,13 +1,38 @@
-import { app, safeStorage, systemPreferences } from 'electron'
+import { app, systemPreferences } from 'electron'
+import { spawn } from 'child_process'
 import { existsSync } from 'fs'
 import { readFile, rm, writeFile } from 'fs/promises'
+import { release } from 'os'
 import { join } from 'path'
 
 const keyPath = (): string => join(app.getPath('userData'), 'biometric.key')
 
-// no safeStorage here: Keychain access after a re-sign prompts and would block every start-up
+const helperPath = (): string =>
+  app.isPackaged
+    ? join(process.resourcesPath, 'touchid', 'zarubka-touchid')
+    : join(app.getAppPath(), 'native', 'build', 'zarubka-touchid')
+
+const HELPER_CANCELLED = 3
+// the helper is built for macOS 13+ (Darwin 22)
+const MIN_DARWIN = 22
+
+function runHelper(args: string[], input: Buffer): Promise<{ code: number | null; out: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(helperPath(), args)
+    const out: Buffer[] = []
+    child.stdout.on('data', (chunk: Buffer) => out.push(chunk))
+    child.on('error', reject)
+    child.on('close', (code) => resolve({ code, out: Buffer.concat(out) }))
+    child.stdin.end(input)
+  })
+}
+
 export async function biometricSupported(): Promise<boolean> {
-  return process.platform === 'darwin' && systemPreferences.canPromptTouchID()
+  return (
+    process.platform === 'darwin' &&
+    Number(release().split('.')[0]) >= MIN_DARWIN &&
+    systemPreferences.canPromptTouchID()
+  )
 }
 
 export function biometricEnabled(): boolean {
@@ -15,8 +40,9 @@ export function biometricEnabled(): boolean {
 }
 
 export async function enableBiometric(dek: Buffer): Promise<void> {
-  const sealed = await safeStorage.encryptStringAsync(dek.toString('hex'))
-  await writeFile(keyPath(), sealed, { mode: 0o600 })
+  const { code, out } = await runHelper(['seal'], dek)
+  if (code !== 0) throw new Error('Touch ID: ключ у Secure Enclave не створився')
+  await writeFile(keyPath(), out, { mode: 0o600 })
 }
 
 export async function disableBiometric(): Promise<void> {
@@ -24,17 +50,10 @@ export async function disableBiometric(): Promise<void> {
 }
 
 export async function unlockDek(): Promise<Buffer | 'cancelled' | 'stale'> {
-  try {
-    await systemPreferences.promptTouchID('відкрити нотатки')
-  } catch {
-    return 'cancelled'
-  }
-  try {
-    const { result } = await safeStorage.decryptStringAsync(await readFile(keyPath()))
-    return Buffer.from(result, 'hex')
-  } catch {
-    // keychain item no longer matches (e.g. app re-signed): user re-enables after password login
-    await disableBiometric()
-    return 'stale'
-  }
+  const { code, out } = await runHelper(['open', 'відкрити нотатки'], await readFile(keyPath()))
+  if (code === 0) return out
+  if (code === HELPER_CANCELLED) return 'cancelled'
+  // fingerprints changed or the key is from the old safeStorage format: re-enable after password login
+  await disableBiometric()
+  return 'stale'
 }

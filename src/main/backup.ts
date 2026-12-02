@@ -1,3 +1,5 @@
+import { randomBytes } from 'crypto'
+import { constants } from 'fs'
 import { copyFile, readdir, rename, rm, stat } from 'fs/promises'
 import { join } from 'path'
 
@@ -18,8 +20,10 @@ export async function backupIfDue(
   const existing = (await readdir(dir)).filter((f) => NAME.test(f)).sort()
   if (existing.includes(name)) return null
   // copy under a temp name first: a half-written file must never look like today's backup
-  await copyFile(vaultPath, `${target}.tmp`)
-  await rename(`${target}.tmp`, target)
+  // random name + EXCL: never write through a symlink planted in a shared backup folder
+  const tmp = `${target}.${randomBytes(6).toString('hex')}.tmp`
+  await copyFile(vaultPath, tmp, constants.COPYFILE_EXCL)
+  await rename(tmp, target)
   const all = [...existing, name].sort()
   for (const old of all.slice(0, Math.max(0, all.length - KEEP))) await rm(join(dir, old))
   return target

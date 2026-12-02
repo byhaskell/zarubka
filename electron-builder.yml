@@ -19,6 +19,9 @@ electronFuses:
   onlyLoadAppFromAsar: true
   resetAdHocDarwinSignature: true
 mac:
+  extraResources:
+    - from: native/build/zarubka-touchid
+      to: touchid/zarubka-touchid
   target:
     - target: dmg
       arch: [arm64, x64]

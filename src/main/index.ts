@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, powerMonitor } from 'electron'
 import { join } from 'path'
 import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
+import { showTrayProjects } from './tray'
 import { registerIpc } from './ipc'
 import { Session } from './session'
 import type { LockReason } from '../shared/types'
@@ -10,6 +11,7 @@ import { initGlobalShortcut } from './shortcut'
 let mainWindow: BrowserWindow | null = null
 let session: Session
 let quitting = false
+let autoLockMinutes: number | null = null
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -52,6 +54,22 @@ function requestLock(reason: LockReason = 'user'): void {
   if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request', reason)
 }
 
+// backstop for the renderer's idle timer: a hung or hijacked renderer must not keep the key alive
+const IDLE_CHECK_MS = 60_000
+const FORCE_LOCK_AFTER_MS = 15_000
+
+function lockIfSystemIdle(): void {
+  if (!session.isUnlocked() || autoLockMinutes === null) return
+  if (powerMonitor.getSystemIdleTime() < autoLockMinutes * 60) return
+  requestLock('user')
+  setTimeout(() => {
+    if (!session.isUnlocked()) return
+    session.lock()
+    showTrayProjects(null)
+    clearCopiedRecoveryKey()
+  }, FORCE_LOCK_AFTER_MS)
+}
+
 function showWindow(): void {
   if (!mainWindow) createWindow()
   if (mainWindow!.isMinimized()) mainWindow!.restore()
@@ -86,6 +104,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('web-contents-created', (_, contents) => {
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))
     contents.on('will-navigate', (event) => event.preventDefault())
+    contents.on('will-redirect', (event) => event.preventDefault())
+    contents.on('will-attach-webview', (event) => event.preventDefault())
+    contents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+    contents.session.setPermissionCheckHandler(() => false)
   })
 
   app.whenReady().then(() => {
@@ -106,8 +128,10 @@ if (!app.requestSingleInstanceLock()) {
       () => mainWindow!,
       () => {
         if (quitting) app.quit()
-      }
+      },
+      (data) => (autoLockMinutes = data.settings.autoLockMinutes)
     )
+    setInterval(lockIfSystemIdle, IDLE_CHECK_MS)
     powerMonitor.on('lock-screen', () => requestLock('system'))
     powerMonitor.on('suspend', () => requestLock('system'))
     // Touch ID can only be asked once the Mac itself is unlocked again
