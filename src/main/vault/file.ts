@@ -1,15 +1,19 @@
 import { randomBytes } from 'node:crypto'
-import { open, readFile, rename, unlink } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { open, readdir, readFile, rename, stat, unlink } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import type { Container } from './container'
 import { type Sealed, validKdfParams } from './crypto'
 
 const isSealed = (s: Sealed | undefined): boolean =>
   typeof s?.iv === 'string' && typeof s.ct === 'string' && typeof s.tag === 'string'
 
-export async function readContainer(path: string): Promise<Container | null> {
+export async function readContainer(
+  path: string,
+  maxBytes = Number.POSITIVE_INFINITY
+): Promise<Container | null> {
   let raw: string
   try {
+    if ((await stat(path)).size > maxBytes) throw new Error(`File is too large: ${path}`)
     raw = await readFile(path, 'utf8')
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
@@ -27,8 +31,19 @@ export async function readContainer(path: string): Promise<Container | null> {
   return c
 }
 
+const tempName = (path: string): string => `${path}.${randomBytes(6).toString('hex')}.tmp`
+const isTempOf = (base: string, name: string): boolean =>
+  name.startsWith(`${base}.`) && /^[0-9a-f]{12}\.tmp$/.test(name.slice(base.length + 1))
+
+/** Deletes temp files that a crash left next to `path`; safe only while nothing writes it. */
+export async function removeStaleTemps(path: string): Promise<void> {
+  const base = basename(path)
+  const dir = dirname(path)
+  for (const name of await readdir(dir)) if (isTempOf(base, name)) await unlink(join(dir, name))
+}
+
 export async function writeContainer(path: string, c: Container): Promise<void> {
-  const tmp = `${path}.${randomBytes(6).toString('hex')}.tmp`
+  const tmp = tempName(path)
   // 'wx' fails on an existing path, so a planted symlink is never followed
   const handle = await open(tmp, 'wx', 0o600)
   try {

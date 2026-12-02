@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
 import { showTrayProjects } from './tray'
 import { registerIpc } from './ipc'
+import { removeStaleTemps } from './vault/file'
 import { Session } from './session'
 import type { LockReason } from '../shared/types'
 import { createTray } from './tray'
@@ -125,6 +126,8 @@ if (!app.requestSingleInstanceLock()) {
         ])
       )
     const vaultPath = join(app.getPath('userData'), 'vault.zrb')
+    // best effort: the leftovers are encrypted, failing to delete them must not block start-up
+    removeStaleTemps(vaultPath).catch(() => {})
     session = new Session(vaultPath)
     registerIpc(
       session,

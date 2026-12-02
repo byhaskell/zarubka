@@ -7,6 +7,8 @@ import { createExportContainer, dekFromPassword, readData } from './vault/contai
 import { readContainer, writeContainer } from './vault/file'
 
 const CLIPBOARD_CLEAR_MS = 60_000
+// an export of every project is a few MB; anything far bigger is not ours and only eats memory
+const MAX_IMPORT_BYTES = 64 * 1024 * 1024
 
 let copiedKey: string | null = null
 let clearTimer: NodeJS.Timeout | undefined
@@ -77,7 +79,7 @@ export async function pickEncryptedFile(win: BrowserWindow): Promise<string | nu
 
 export async function importEncrypted(password: string): Promise<ProjectText[] | null> {
   if (!pickedEncryptedFile) return null
-  const container = await readContainer(pickedEncryptedFile)
+  const container = await readContainer(pickedEncryptedFile, MAX_IMPORT_BYTES)
   if (!container) return null
   const dek = await dekFromPassword(container, password)
   if (!dek) return null

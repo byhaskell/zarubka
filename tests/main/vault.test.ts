@@ -13,7 +13,7 @@ import {
   withNewRecovery,
   withPassword
 } from '../../src/main/vault/container'
-import { readContainer, writeContainer } from '../../src/main/vault/file'
+import { readContainer, removeStaleTemps, writeContainer } from '../../src/main/vault/file'
 
 let c: Container
 let dek: Buffer
@@ -92,4 +92,19 @@ test('truncated GCM tag is rejected', () => {
     tag: Buffer.from(c.data.tag, 'base64').subarray(0, 4).toString('base64')
   }
   expect(() => readData({ ...c, data: short }, dek)).toThrow()
+})
+
+test('file: refuses to read a file over the size limit', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  await writeContainer(join(dir, 'v.zrb'), c)
+  await expect(readContainer(join(dir, 'v.zrb'), 10)).rejects.toThrow('too large')
+  expect(await readContainer(join(dir, 'v.zrb'), 1024 * 1024)).toEqual(c)
+})
+
+test('removeStaleTemps deletes only crash leftovers of that file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  for (const f of ['v.zrb', 'v.zrb.0123456789ab.tmp', 'v.zrb.tmp', 'other.zrb.0123456789ab.tmp'])
+    writeFileSync(join(dir, f), 'x')
+  await removeStaleTemps(join(dir, 'v.zrb'))
+  expect(readdirSync(dir).sort()).toEqual(['other.zrb.0123456789ab.tmp', 'v.zrb', 'v.zrb.tmp'])
 })

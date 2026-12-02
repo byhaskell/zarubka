@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 const KEEP = 14
 const NAME = /^zarubka-backup-\d{4}-\d{2}-\d{2}\.zrb$/
+const TEMP = /^zarubka-backup-\d{4}-\d{2}-\d{2}\.zrb\.[0-9a-f]{12}\.tmp$/
 
 const localDate = (d: Date): string =>
   [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
@@ -17,7 +18,10 @@ export async function backupIfDue(
 ): Promise<string | null> {
   const name = `zarubka-backup-${localDate(now)}.zrb`
   const target = join(dir, name)
-  const existing = (await readdir(dir)).filter((f) => NAME.test(f)).sort()
+  const files = await readdir(dir)
+  // backups run one at a time, so any temp file here is left over from a crash
+  for (const f of files.filter((f) => TEMP.test(f))) await rm(join(dir, f))
+  const existing = files.filter((f) => NAME.test(f)).sort()
   if (existing.includes(name)) return null
   // copy under a temp name first: a half-written file must never look like today's backup
   // random name + EXCL: never write through a symlink planted in a shared backup folder

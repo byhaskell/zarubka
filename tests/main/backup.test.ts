@@ -58,3 +58,10 @@ test('after a restart, status shows when the existing backup was made, not the c
   expect(fresh.backupStatus().at).toBeDefined()
   expect(fresh.backupStatus().at).not.toBe(checkedAt.toISOString())
 })
+
+test('removes temp files a crashed backup left behind', async () => {
+  writeFileSync(join(dir, 'zarubka-backup-2026-12-01.zrb.0123456789ab.tmp'), 'half')
+  writeFileSync(join(dir, 'notes.tmp'), 'mine')
+  await backupIfDue(vault, dir, day(2))
+  expect(readdirSync(dir).sort()).toEqual(['notes.tmp', 'zarubka-backup-2026-12-02.zrb'])
+})
