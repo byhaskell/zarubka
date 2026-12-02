@@ -107,8 +107,7 @@ beforeAll(async () => {
   await passwordKey('probe', newKdfParams())
   oneScrypt = Date.now() - t0
 })
-const insideSecondScrypt = (): Promise<void> =>
-  new Promise((r) => setTimeout(r, oneScrypt * 1.5))
+const insideSecondScrypt = (): Promise<void> => new Promise((r) => setTimeout(r, oneScrypt * 1.5))
 
 test('lock during changePassword never leaves an unopenable vault', async () => {
   const s = new Session(path)
