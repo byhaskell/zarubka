@@ -15,6 +15,8 @@ const api: ZarubkaApi = {
   lock: invoke('lock'),
   changePassword: invoke('changePassword'),
   regenerateRecoveryKey: invoke('regenerateRecoveryKey'),
+  copyRecoveryKey: invoke('copyRecoveryKey'),
+  saveRecoveryKeyFile: invoke('saveRecoveryKeyFile'),
   onLockRequest: (cb) => {
     ipcRenderer.on('zarubka:lock-request', () => cb())
   }

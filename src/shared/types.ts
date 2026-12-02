@@ -61,4 +61,6 @@ export interface ZarubkaApi {
   changePassword(oldPassword: string, newPassword: string): Promise<boolean>
   regenerateRecoveryKey(password: string): Promise<string | null>
   onLockRequest(cb: () => void): void
+  copyRecoveryKey(key: string): Promise<void>
+  saveRecoveryKeyFile(key: string): Promise<void>
 }

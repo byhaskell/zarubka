@@ -68,10 +68,16 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
-    session = new Session(join(app.getPath('userData'), 'vault.zrb'))
-    registerIpc(session, () => {
-      if (quitting) app.quit()
-    })
+    const vaultPath = join(app.getPath('userData'), 'vault.zrb')
+    session = new Session(vaultPath)
+    registerIpc(
+      session,
+      vaultPath,
+      () => mainWindow!,
+      () => {
+        if (quitting) app.quit()
+      }
+    )
     powerMonitor.on('lock-screen', requestLock)
     powerMonitor.on('suspend', requestLock)
 
