@@ -1,0 +1,2 @@
+# the published test-vector recovery key, later moved into docs/vault-format.md
+ec71c0304aa0299812033a3913ae8598a41855bc:tests/main/example-vault.test.ts:generic-api-key:7
