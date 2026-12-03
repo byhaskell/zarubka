@@ -5,6 +5,7 @@ import App from '../../src/renderer/src/App'
 import { demoData, installApi } from './api'
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -268,6 +269,18 @@ test('a user lock from main shows the lock screen', async () => {
   await screen.findByPlaceholderText('Майстер-пароль')
   expect(api.lock).toHaveBeenCalled()
   expect(screen.queryByRole('heading', { name: 'Мобільний застосунок' })).toBeNull()
+})
+
+test('the app locks itself after the idle timeout', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const { api } = installApi()
+  render(<App />)
+  await unlockWithPassword()
+  // the idle timer is armed in a passive effect, which may not have run yet
+  await act(async () => {})
+  act(() => vi.advanceTimersByTime(10 * 60_000))
+  await screen.findByPlaceholderText('Майстер-пароль')
+  expect(api.lock).toHaveBeenCalled()
 })
 
 test('main can ask to open a project', async () => {

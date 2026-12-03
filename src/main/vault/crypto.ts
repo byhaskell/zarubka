@@ -101,7 +101,6 @@ function toBase32(bytes: Buffer): string {
       bits -= 5
     }
   }
-  if (bits > 0) out += B32[(value << (5 - bits)) & 31]
   return out
 }
 

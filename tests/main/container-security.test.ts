@@ -52,6 +52,7 @@ test('non-canonical base64 in any field is rejected', async () => {
   await rejects(JSON.stringify({ ...c, data: { ...c.data, iv: `${c.data.iv}!` } }), 'Unsupported')
   await rejects(JSON.stringify({ ...c, data: { ...c.data, ct: ` ${c.data.ct}` } }), 'Unsupported')
   await rejects(JSON.stringify({ ...c, kdf: { ...c.kdf, salt: `${c.kdf.salt}\n` } }), 'Unsupported')
+  await rejects(JSON.stringify({ ...c, data: { ...c.data, iv: 1 } }), 'Unsupported')
   expect(decodeBase64('QUJD')).toEqual(Buffer.from('ABC'))
   expect(decodeBase64('QUJD=')).toBeNull()
 })
@@ -61,6 +62,11 @@ test('wrapped keys must be exactly 32 bytes and sealed boxes have no extra field
   await rejects(JSON.stringify({ ...c, keyByPassword: shortKey }), 'Unsupported')
   await rejects(JSON.stringify({ ...c, data: { ...c.data, extra: 1 } }), 'Unsupported')
   await rejects(JSON.stringify({ ...c, keyByRecovery: null }), 'Unsupported')
+})
+
+test('a malformed wrapped key is an error, not a wrong password', async () => {
+  const malformed = { ...c, keyByPassword: { ...c.keyByPassword, iv: 'AAAA' } }
+  await expect(dekFromPassword(malformed, 'pass1234')).rejects.toThrow('Malformed sealed box')
 })
 
 test('passwordKey refuses bad KDF params on its own', async () => {

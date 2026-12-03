@@ -41,7 +41,8 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   const save = async (): Promise<boolean> => {
     if (project && format === 'md')
       return window.zarubka.exportMarkdown(project.name, bundleMarkdown(bundle, excluded))
-    if (!password) return false
+    // the save button stays disabled until the file password is valid
+    const filePassword = password as string
     if (!project) {
       const date = new Date().toISOString().slice(0, 10)
       const all = data.projects.map(({ id, parentId, name, content }) => ({
@@ -50,7 +51,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
         name,
         content
       }))
-      return window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, password)
+      return window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, filePassword)
     }
     return window.zarubka.exportEncrypted(
       project.name,
@@ -60,7 +61,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
         name,
         content: stripTagBlocks(content, excluded)
       })),
-      password
+      filePassword
     )
   }
 

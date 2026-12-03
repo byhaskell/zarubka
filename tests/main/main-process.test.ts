@@ -1,4 +1,4 @@
-import { mkdtempSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -206,6 +206,39 @@ describe('start-up', () => {
     expect(win().options).toMatchObject({ webPreferences: { devTools: true } })
     expect(Menu.setApplicationMenu).not.toHaveBeenCalled()
   })
+})
+
+describe('start-up on other systems', () => {
+  const platform = process.platform
+  const setPlatform = (value: string): void => {
+    Object.defineProperty(process, 'platform', { value })
+  }
+  afterEach(() => setPlatform(platform))
+
+  test('outside macOS the menu has no app menu', async () => {
+    setPlatform('linux')
+    await start()
+    const roles = (Menu.buildFromTemplate.mock.calls[0][0] as { role: string }[]).map((m) => m.role)
+    expect(roles).toEqual(['editMenu', 'windowMenu'])
+  })
+
+  test('on Windows the data folder permissions are left alone', async () => {
+    chmodSync(userData, 0o755)
+    setPlatform('win32')
+    await start()
+    expect(statSync(userData).mode & 0o777).toBe(0o755)
+  })
+})
+
+test('a temp file that cannot be removed is logged and does not stop start-up', async () => {
+  mkdirSync(join(userData, 'vault.zrb.0123456789ab.tmp'))
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await start()
+  await vi.waitFor(() =>
+    expect(error).toHaveBeenCalledWith('Stale temp cleanup failed:', expect.any(Error))
+  )
+  expect(tray.createTray).toHaveBeenCalledOnce()
+  error.mockRestore()
 })
 
 describe('window', () => {

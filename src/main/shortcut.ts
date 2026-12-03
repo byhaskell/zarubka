@@ -15,7 +15,7 @@ function readEnabled(): boolean {
   }
 }
 
-let toggle: () => void = () => {}
+let toggle: () => void
 
 function apply(enabled: boolean): { enabled: boolean; registered: boolean } {
   globalShortcut.unregister(SHORTCUT)

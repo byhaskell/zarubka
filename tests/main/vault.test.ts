@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeAll, expect, test } from 'vitest'
+import { beforeAll, expect, test, vi } from 'vitest'
 import {
   type Container,
   createContainer,
@@ -13,7 +13,12 @@ import {
   withNewRecovery,
   withPassword
 } from '../../src/main/vault/container'
-import { readContainer, removeStaleTemps, writeContainer } from '../../src/main/vault/file'
+import {
+  MAX_VAULT_BYTES,
+  readContainer,
+  removeStaleTemps,
+  writeContainer
+} from '../../src/main/vault/file'
 
 let c: Container
 let dek: Buffer
@@ -99,6 +104,26 @@ test('file: refuses to read a file over the size limit', async () => {
   await writeContainer(join(dir, 'v.zrb'), c)
   await expect(readContainer(join(dir, 'v.zrb'), 10)).rejects.toThrow('too large')
   expect(await readContainer(join(dir, 'v.zrb'), 1024 * 1024)).toEqual(c)
+})
+
+test('file: refuses to write a vault it could not read back', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  const size = vi.spyOn(Buffer, 'byteLength').mockReturnValueOnce(MAX_VAULT_BYTES + 1)
+  await expect(writeContainer(join(dir, 'v.zrb'), c)).rejects.toThrow('too large')
+  size.mockRestore()
+  expect(readdirSync(dir)).toEqual([])
+})
+
+test('file: on Windows the write skips the folder fsync', async () => {
+  const platform = process.platform
+  Object.defineProperty(process, 'platform', { value: 'win32' })
+  try {
+    const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+    await writeContainer(join(dir, 'v.zrb'), c)
+    expect(await readContainer(join(dir, 'v.zrb'))).toEqual(c)
+  } finally {
+    Object.defineProperty(process, 'platform', { value: platform })
+  }
 })
 
 test('removeStaleTemps deletes only crash leftovers of that file', async () => {

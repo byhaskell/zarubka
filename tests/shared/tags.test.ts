@@ -101,6 +101,7 @@ test('addTaskMarker keeps indent', () => {
 test('toggleTagOnLine', () => {
   expect(toggleTagOnLine('host 1  ', 'доступи')).toBe('host 1 #доступи')
   expect(toggleTagOnLine('host #Доступи 1', 'доступи')).toBe('host 1')
+  expect(toggleTagOnLine('#доступи host', 'доступи')).toBe('host')
 })
 
 test('toggleTagOnLine on an empty line adds no leading space', () => {

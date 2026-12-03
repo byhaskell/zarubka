@@ -6,7 +6,7 @@
 npm install
 npm run dev        # the app with hot reload
 npm test           # unit tests (vitest)
-npm run test:coverage  # tests with coverage; fails if statement coverage is below 80%
+npm run test:coverage  # tests with coverage; fails if any coverage metric is below 100%
 npm run typecheck
 npm run lint
 ```

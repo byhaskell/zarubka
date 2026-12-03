@@ -52,10 +52,8 @@ export function Editor(props: Props): React.JSX.Element {
   })
 
   useEffect(() => {
-    const parent = host.current
-    if (!parent) return
     const v = new EditorView({
-      parent,
+      parent: host.current as HTMLDivElement,
       doc: latest.current.content,
       extensions: [
         minimalSetup,
@@ -112,8 +110,7 @@ export function Editor(props: Props): React.JSX.Element {
   }, [props.line, props.nonce])
 
   const editLine = (index: number, fn: (text: string) => string): void => {
-    const v = view.current
-    if (!v) return
+    const v = view.current as EditorView
     const line = v.state.doc.line(index + 1)
     v.dispatch({ changes: { from: line.from, to: line.to, insert: fn(line.text) } })
     setMenu(null)

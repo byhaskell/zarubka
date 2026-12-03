@@ -65,3 +65,8 @@ test('removes temp files a crashed backup left behind', async () => {
   await backupIfDue(vault, dir, day(2))
   expect(readdirSync(dir).sort()).toEqual(['notes.tmp', 'zarubka-backup-2026-12-02.zrb'])
 })
+
+test('a failed copy leaves no temp file behind', async () => {
+  await expect(backupIfDue(join(dir, 'no-vault.zrb'), dir, day(9))).rejects.toThrow()
+  expect(readdirSync(dir)).toEqual([])
+})

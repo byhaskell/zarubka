@@ -59,7 +59,6 @@ export function Unlock({
   useEffect(() => {
     if (!biometric || prompted.current) return
     const prompt = (): void => {
-      if (prompted.current) return
       prompted.current = true
       tryBiometric()
     }

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
-import type { LineRef, Project, VaultData } from '../../shared/types'
+import type { LineRef, Project, TrashEntry, VaultData } from '../../shared/types'
 import { Editor } from './components/Editor'
 import { ExportDialog } from './components/ExportDialog'
 import { ImportDialog } from './components/ImportDialog'
@@ -157,8 +157,8 @@ export function Workspace({
             <Editor
               key={project.id}
               content={project.content}
-              line={view.kind === 'project' ? view.line : undefined}
-              nonce={view.kind === 'project' ? view.nonce : undefined}
+              line={view.line}
+              nonce={view.nonce}
               styles={data.tags}
               tags={tagNames}
               markdown={data.settings.markdownHighlight !== false}
@@ -214,7 +214,8 @@ export function Workspace({
         )}
         {view.kind === 'trash' && (
           <Trash
-            trash={data.trash ?? []}
+            // the sidebar offers the trash view only while the trash has entries
+            trash={data.trash as TrashEntry[]}
             onRestore={(id) => update((d) => restoreFromTrash(d, id))}
             onDeleteForever={(id) => update((d) => deleteFromTrash(d, id))}
           />

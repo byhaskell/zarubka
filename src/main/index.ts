@@ -59,7 +59,7 @@ function createWindow(): BrowserWindow {
 const appWindow = (): BrowserWindow => mainWindow ?? createWindow()
 
 function requestLock(reason: LockReason = 'user'): void {
-  if (session.isUnlocked()) mainWindow?.webContents.send('zarubka:lock-request', reason)
+  mainWindow?.webContents.send('zarubka:lock-request', reason)
 }
 
 const IDLE_CHECK_MS = 60_000

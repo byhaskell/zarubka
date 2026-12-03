@@ -37,3 +37,8 @@ test('maskRefs hides #доступи values in result lists', () => {
   ]
   expect(maskRefs(refs, [project]).map((r) => r.text)).toEqual(['pass: ••••••••', 'pass: open'])
 })
+
+test('maskRefs leaves a line of a project it was not given as is', () => {
+  const refs = [{ projectId: 'gone', projectName: 'G', line: 0, text: 'pass: open' }]
+  expect(maskRefs(refs, [])).toEqual(refs)
+})

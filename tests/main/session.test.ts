@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { Session } from '../../src/main/session'
 import { newKdfParams, passwordKey } from '../../src/main/vault/crypto'
-import type { Project } from '../../src/shared/types'
+import { emptyVaultData, type Project } from '../../src/shared/types'
 
 let path: string
 const proj = (name: string): Project => ({
@@ -143,4 +143,22 @@ test('settle waits for an in-flight write', async () => {
   s.lock()
   const reopened = await new Session(path).unlockWithPassword('pass1234')
   expect(reopened?.projects.map((p) => p.name)).toEqual(['last'])
+})
+
+test('unlocking without a vault and saving while locked are errors', async () => {
+  const s = new Session(path)
+  await expect(s.unlockWithPassword('pass1234')).rejects.toThrow('Vault does not exist')
+  await expect(s.save(emptyVaultData())).rejects.toThrow('Vault is locked')
+})
+
+test('a failed write does not block the writes after it', async () => {
+  const s = new Session(path)
+  const { data } = await s.setup('pass1234')
+  rmSync(dirname(path), { recursive: true })
+  await expect(s.save({ ...data, projects: [proj('lost')] })).rejects.toThrow()
+  await expect(s.settle()).resolves.toBeUndefined()
+  mkdirSync(dirname(path))
+  await s.save({ ...data, projects: [proj('B')] })
+  s.lock()
+  expect((await s.unlockWithPassword('pass1234'))?.projects[0].name).toBe('B')
 })

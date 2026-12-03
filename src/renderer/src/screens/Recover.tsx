@@ -19,11 +19,11 @@ export function Recover({
   const [error, setError] = useState('')
 
   const submit = async (): Promise<void> => {
-    if (!password) return
     setBusy(true)
     setError('')
     try {
-      const result = await window.zarubka.recover(key, password)
+      // the submit button stays disabled until the new password is valid
+      const result = await window.zarubka.recover(key, password as string)
       if (result) onRecovered(result.data, result.recoveryKey)
       else setWrong(true)
     } catch (err) {

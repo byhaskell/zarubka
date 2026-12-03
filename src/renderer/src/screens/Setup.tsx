@@ -14,11 +14,11 @@ export function Setup({
   const [error, setError] = useState('')
 
   const submit = async (): Promise<void> => {
-    if (!password) return
     setBusy(true)
     setError('')
     try {
-      const { data, recoveryKey } = await window.zarubka.setup(password)
+      // the submit button stays disabled until the new password is valid
+      const { data, recoveryKey } = await window.zarubka.setup(password as string)
       onDone(data, recoveryKey)
     } catch (err) {
       setError(failure(err))

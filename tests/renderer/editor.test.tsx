@@ -171,6 +171,8 @@ test('the gutter menu closes on Escape and on a click outside', async () => {
   installApi()
   render(<Harness initial="нотатка" />)
   gutterMouseDown(1)
+  fireEvent.keyDown(document, { key: 'a' })
+  expect(screen.getByRole('menu')).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(screen.queryByRole('menu')).toBeNull()
 
@@ -238,6 +240,57 @@ test('hovering a line and leaving the editor updates the masking', () => {
   fireEvent.mouseLeave(content)
   fireEvent.mouseLeave(content)
   expect(document.querySelectorAll('.zr-secret')).toHaveLength(1)
+})
+
+test('the gutter menu stays usable when its line is deleted', () => {
+  installApi()
+  render(<Harness initial={'перший\nдругий #ідея'} />)
+  gutterMouseDown(2)
+  expect(screen.getByText('прибрати')).toBeTruthy()
+  const view = editorView()
+  act(() =>
+    view.dispatch({ changes: { from: view.state.doc.line(1).to, to: view.state.doc.length } })
+  )
+  expect(screen.getByRole('menu')).toBeTruthy()
+  expect(screen.queryByText('прибрати')).toBeNull()
+})
+
+test('a tag without a style has no color in the gutter menu', () => {
+  installApi()
+  render(<Harness initial="нотатка" tags={['робота']} />)
+  gutterMouseDown(1)
+  const icon = screen.getByRole('menuitemcheckbox', { name: /робота/ }).querySelector('.tag-icon')
+  expect(icon?.getAttribute('style')).toBeNull()
+})
+
+test('mouse events on the copy button are left to the button', () => {
+  installApi()
+  render(<Harness initial={'#доступи\nuser: demo'} />)
+  const posAtCoords = vi.spyOn(EditorView.prototype, 'posAtCoords')
+  fireEvent.mouseMove(screen.getByRole('button', { name: 'Скопіювати значення' }))
+  expect(posAtCoords).not.toHaveBeenCalled()
+  posAtCoords.mockRestore()
+})
+
+test('hovering outside any line masks the hovered value again', () => {
+  installApi()
+  render(<Harness initial={'#доступи\nuser: demo'} />)
+  const view = editorView()
+  const posAtCoords = vi.spyOn(EditorView.prototype, 'posAtCoords')
+  const content = document.querySelector('.cm-content') as HTMLElement
+  posAtCoords.mockReturnValue(view.state.doc.line(2).from)
+  fireEvent.mouseMove(content)
+  expect(document.querySelectorAll('.zr-secret')).toHaveLength(0)
+  posAtCoords.mockReturnValue(null)
+  fireEvent.mouseMove(content)
+  expect(document.querySelectorAll('.zr-secret')).toHaveLength(1)
+  posAtCoords.mockRestore()
+})
+
+test('the editor can start with markdown highlighting off', () => {
+  installApi()
+  render(<Harness initial="## Заголовок" markdown={false} />)
+  expect(document.querySelector('.cm-line')?.firstElementChild).toBeNull()
 })
 
 test('markdown highlighting can be turned off and on', () => {

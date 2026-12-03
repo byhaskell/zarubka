@@ -55,7 +55,7 @@ Claim: **the contents of Zarubka notes cannot be read by anyone who doesn't know
 
 ## 5. Evidence
 
-- Automated tests (`npm test`) for cryptography, the container, the session, IPC, validation, import, auto-lock and the interface, with statement coverage of at least 80%; they run on every commit.
+- Automated tests (`npm test`) for cryptography, the container, the session, IPC, validation, import, auto-lock and the interface, with 100% statement, branch, function and line coverage; they run on every commit.
 - Static analysis: CodeQL (`security-extended`), Biome, TypeScript strict, zizmor; OpenSSF Scorecard.
 - The format test vector ([vault-format.md](vault-format.md)) and the independent decryptor.
 - Known limitations are listed openly in the "Known limitations" section of [security.md](security.md).

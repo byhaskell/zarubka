@@ -42,3 +42,8 @@ test('a missing helper is a clean error', async () => {
     runHelper('/nonexistent/zarubka-touchid', [], Buffer.alloc(0), limits)
   ).rejects.toThrow('ENOENT')
 })
+
+test('a helper that exits without reading stdin does not crash main', async () => {
+  const { code } = await runHelper(node, ['-e', 'process.exit(2)'], Buffer.alloc(16 << 20), limits)
+  expect(code).toBe(2)
+})

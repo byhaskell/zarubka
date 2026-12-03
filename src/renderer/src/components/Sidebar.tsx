@@ -32,8 +32,9 @@ export function Sidebar(props: Props): React.JSX.Element {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const menuProject = menu ? data.projects.find((p) => p.id === menu.id) : undefined
-  const trashCount = (data.trash ?? []).filter(
-    (e) => !(data.trash ?? []).some((t) => t.project.id === e.project.parentId)
+  const trash = data.trash ?? []
+  const trashCount = trash.filter(
+    (e) => !trash.some((t) => t.project.id === e.project.parentId)
   ).length
   const commitName = (id: string, value: string): void => {
     if (value.trim()) props.onRename(id, value.trim())

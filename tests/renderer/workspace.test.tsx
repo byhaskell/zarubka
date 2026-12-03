@@ -399,6 +399,8 @@ test('a lone project has nowhere to move', () => {
 test('the project menu closes on Escape and on a click outside', async () => {
   setup()
   openMenu('Сайт')
+  fireEvent.keyDown(document, { key: 'a' })
+  expect(screen.getByRole('menu')).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(screen.queryByRole('menu')).toBeNull()
 
@@ -409,6 +411,16 @@ test('the project menu closes on Escape and on a click outside', async () => {
   expect(screen.getByRole('menu')).toBeTruthy()
   fireEvent.mouseDown(document.body)
   expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('a failed save does not stop switching views', async () => {
+  const flush = vi.fn(async () => {
+    throw new Error('disk full')
+  })
+  setup(demoData(), { flush })
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  expect(heading()).toBe('Задачі')
+  await waitFor(() => expect(flush).toHaveBeenCalled())
 })
 
 test('export opens from the project menu, the header and the settings backup', () => {

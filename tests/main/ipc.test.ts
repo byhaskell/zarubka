@@ -82,12 +82,36 @@ test('an iframe inside the app window is refused', () => {
 
 test('a page other than the app renderer is refused', () => {
   try {
-    for (const url of ['file:///etc/evil.html', 'https://example.com/', 'about:blank']) {
+    const urls = [
+      'file:///etc/evil.html',
+      'file://host/etc/x',
+      'https://example.com/',
+      'about:blank'
+    ]
+    for (const url of urls) {
       mainFrame.url = url
       expect(() => call('status', trusted)).toThrow('Untrusted IPC sender')
     }
   } finally {
     mainFrame.url = APP_URL
+  }
+})
+
+test('in development only the dev server origin gets through', async () => {
+  const { app } = await import('electron')
+  Object.assign(app, { isPackaged: false })
+  vi.stubEnv('ELECTRON_RENDERER_URL', 'http://localhost:5173')
+  try {
+    mainFrame.url = 'http://localhost:5173/#/unlock'
+    expect(await call('status', trusted)).toMatchObject({ vault: 'new' })
+    for (const url of ['http://localhost:5174/', 'not a url', APP_URL]) {
+      mainFrame.url = url
+      expect(() => call('status', trusted)).toThrow('Untrusted IPC sender')
+    }
+  } finally {
+    mainFrame.url = APP_URL
+    Object.assign(app, { isPackaged: true })
+    vi.unstubAllEnvs()
   }
 })
 

@@ -15,7 +15,7 @@ This plan describes what the project intends to do from December 2026 to the end
 **Features**
 
 - Unlocking with Windows Hello on Windows, like Touch ID on macOS.
-- Keep test coverage at 80% or higher, including the interface.
+- Keep test coverage at 100%, including the interface.
 - An English interface.
 
 ## Not planned

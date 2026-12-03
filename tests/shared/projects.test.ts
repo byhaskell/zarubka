@@ -148,3 +148,15 @@ test('restoring a subproject whose parent became a subproject makes it top-level
     parentId: undefined
   })
 })
+
+test('a vault saved before the trash existed has nothing to restore, delete or purge', () => {
+  const { trash: _, ...old } = vault(ps)
+  expect(restoreFromTrash(old, 'a').projects.map((p) => p.id)).toEqual(ps.map((p) => p.id))
+  expect(deleteFromTrash(old, 'a').trash).toEqual([])
+  expect(purgeTrash(old, new Date(NOW)).trash).toEqual([])
+})
+
+test('moveProject leaves the data as is when the move would break one-level nesting', () => {
+  const d = vault(ps)
+  expect(moveProject(d, 'a', 'b')).toBe(d)
+})
