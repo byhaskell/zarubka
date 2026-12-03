@@ -20,6 +20,8 @@
 | Вікно приховане від запису екрана й демонстрації (`setContentProtection`), вимикається в налаштуваннях | `src/main/index.ts` |
 | Electron Fuses: без `RunAsNode`, `NODE_OPTIONS` і `--inspect`; код лише з `app.asar`, хеш заголовка якого вбудований у програму й перевіряється при запуску | `electron-builder.yml` |
 
+Повний опис формату файлу й незалежний розшифровувач: [vault-format.md](vault-format.md).
+
 ## Логування
 
 - Програма не пише логів на диск і не вмикає `crashReporter`.
