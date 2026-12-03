@@ -1,30 +1,31 @@
-# Участь у розвитку Zarubka
+# Contributing to Zarubka
 
-## Помилки й ідеї
+## Bugs and ideas
 
-- **Помилка:** відкрийте [issue](https://github.com/byhaskell/zarubka/issues/new). Напишіть версію Zarubka, систему, кроки, що ви зробили, і що сталося замість очікуваного. Не додавайте вміст нотаток, паролі чи ключ відновлення.
-- **Ідея чи побажання:** теж issue, з описом, яку задачу це розв'яже.
-- **Вразливість:** не в issue, а приватно, як описано в [SECURITY.md](SECURITY.md).
+- **Bug:** open an [issue](https://github.com/byhaskell/zarubka/issues/new). Include the Zarubka version, your system, the steps you took and what happened instead of what you expected. Don't include note contents, passwords or the recovery key.
+- **Idea or request:** also an issue, describing the problem it would solve.
+- **Vulnerability:** not in an issue, but privately, as described in [SECURITY.md](SECURITY.md).
 
-Усі issue й обговорення публічні й доступні для пошуку. Писати можна українською або англійською.
+All issues and discussions are public and searchable. You can write in English or Ukrainian. The project follows a [Code of Conduct](CODE_OF_CONDUCT.md); how decisions are made is in [GOVERNANCE.md](GOVERNANCE.md), and where the project is heading is in [ROADMAP.md](ROADMAP.md).
 
-## Зміни в коді
+## Code changes
 
-1. Для великої зміни спершу відкрийте issue, щоб обговорити підхід.
-2. Зробіть fork, гілку від `main` і pull request у `main`.
-3. Pull request зливається після того, як проходять перевірки CI (lint, typecheck, тести, CodeQL, аудит залежностей і workflow) і його переглянув мейнтейнер.
+1. For a large change, open an issue first to discuss the approach.
+2. Fork, create a branch from `main` and open a pull request into `main`.
+3. Every commit is signed off under the [Developer Certificate of Origin](https://developercertificate.org): `git commit -s` adds a `Signed-off-by: Name <email>` line. This confirms you have the right to submit the code under the MIT license. CI checks the sign-off on every commit in a pull request.
+4. A pull request is merged once the CI checks pass (lint, typecheck, tests with coverage, CodeQL, dependency and workflow audits) and a maintainer has reviewed it.
 
-Як запустити проєкт і зібрати інсталятори: [docs/build.md](docs/build.md).
+How to run the project and build installers: [docs/build.md](docs/build.md).
 
-## Вимоги до змін
+## Requirements for changes
 
-- `npm run lint`, `npm run typecheck` і `npm test` проходять без помилок. Стиль коду задає [Biome](https://biomejs.dev) (`biome.json`); глушити його правила коментарями не можна, треба усунути причину.
-- **Нова функціональність приходить разом з тестами** в `tests/`, а виправлена помилка — з тестом, який її відтворює.
-- Формат сховища ([docs/vault-format.md](docs/vault-format.md)) змінюється лише з новим номером `version` і так, щоб старі сховища відкривалися.
-- Коментар у коді — лише там, де з коду не видно причини рішення.
-- Зміни, помітні користувачу, описуються в [CHANGELOG.md](CHANGELOG.md).
-- Нові залежності додаються лише за потреби; GitHub Actions закріплюються повним SHA коміту.
-
-## English
-
-Bug reports and feature requests are welcome in English via [issues](https://github.com/byhaskell/zarubka/issues); security issues go through [SECURITY.md](SECURITY.md). Pull requests target `main` and are merged once CI (lint, typecheck, tests, CodeQL, dependency and workflow audits) passes and a maintainer has reviewed them. New functionality must come with tests in `tests/`. Setup and build instructions are in [docs/build.md](docs/build.md).
+- `npm run lint`, `npm run typecheck` and `npm run test:coverage` pass without errors.
+- **Coding standards:**
+  - TypeScript and React: the [Biome](https://biomejs.dev/linter/rules/) rules in `biome.json` (the recommended set plus project rules) and TypeScript strict mode; Biome checks and formats the code. Rules must not be silenced with comments; fix the cause instead.
+  - Swift (`native/`): the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/).
+  - Python (`tools/`): [PEP 8](https://peps.python.org/pep-0008/), only the standard library and `cryptography`.
+- **New functionality comes with tests** in `tests/`, and a bug fix comes with a test that reproduces the bug. Statement coverage must not drop below 80%: CI fails if it does.
+- The vault format ([docs/vault-format.md](docs/vault-format.md)) changes only with a new `version` number and in a way that keeps old vaults opening.
+- A code comment goes only where the reason for a decision isn't visible from the code.
+- User-visible changes are described in [CHANGELOG.md](CHANGELOG.md).
+- New dependencies are added only when needed; GitHub Actions are pinned to a full commit SHA.

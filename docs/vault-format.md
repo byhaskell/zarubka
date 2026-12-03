@@ -1,120 +1,120 @@
-# Формат сховища Zarubka
+# Zarubka vault format
 
-Цей опис дає змогу прочитати свої нотатки без Zarubka і перевірити, що програма шифрує саме так, як заявлено. Розшифровувач на Python, написаний лише за цим описом: [tools/zarubka-decrypt.py](../tools/zarubka-decrypt.py).
+This description lets you read your notes without Zarubka and verify that the app encrypts exactly as claimed. A Python decryptor written only from this description: [tools/zarubka-decrypt.py](../tools/zarubka-decrypt.py).
 
-## Файли
+## Files
 
-| Файл | Що це | Ключ відновлення |
+| File | What it is | Recovery key |
 |---|---|---|
-| `vault.zrb` у теці даних програми | сховище | є |
-| `zarubka-backup-YYYY-MM-DD.zrb` у теці автобекапу | побайтова копія `vault.zrb` | є |
-| `*.zrbx` | експорт проєктів або «Бекап усіх проєктів» зі своїм паролем | немає |
+| `vault.zrb` in the app data folder | the vault | yes |
+| `zarubka-backup-YYYY-MM-DD.zrb` in the auto-backup folder | a byte-for-byte copy of `vault.zrb` | yes |
+| `*.zrbx` | a project export or "Back up all projects" with its own password | no |
 
-Усі три мають однаковий формат: контейнер версії 1.
+All three share the same format: a version 1 container.
 
-## Контейнер
+## Container
 
-UTF-8 JSON-об'єкт:
+A UTF-8 JSON object:
 
 ```json
 {
   "version": 1,
-  "kdf": { "alg": "scrypt", "salt": "<base64, 16 байт>", "N": 131072, "r": 8, "p": 1 },
+  "kdf": { "alg": "scrypt", "salt": "<base64, 16 bytes>", "N": 131072, "r": 8, "p": 1 },
   "keyByPassword": { "iv": "…", "ct": "…", "tag": "…" },
   "keyByRecovery": { "iv": "…", "ct": "…", "tag": "…" },
   "data": { "iv": "…", "ct": "…", "tag": "…" }
 }
 ```
 
-| Поле | Зміст |
+| Field | Contents |
 |---|---|
-| `version` | завжди `1`; інша структура отримає інший номер |
-| `kdf` | параметри scrypt для ключа з пароля |
-| `keyByPassword` | ключ даних (DEK), зашифрований ключем з пароля |
-| `keyByRecovery` | той самий DEK, зашифрований ключем з ключа відновлення; в експорті відсутній |
-| `data` | нотатки, зашифровані DEK |
+| `version` | always `1`; a different structure gets a different number |
+| `kdf` | scrypt parameters for the password-derived key |
+| `keyByPassword` | the data encryption key (DEK), encrypted with the password-derived key |
+| `keyByRecovery` | the same DEK, encrypted with the key derived from the recovery key; absent in exports |
+| `data` | the notes, encrypted with the DEK |
 
-### Зашифрований блок
+### Encrypted block
 
-`iv`, `ct`, `tag` — стандартний base64 з паддінгом (RFC 4648 §4).
+`iv`, `ct`, `tag` are standard base64 with padding (RFC 4648 §4).
 
-- Алгоритм: AES-256-GCM, без associated data.
-- `iv`: 12 байт, випадковий для кожного шифрування.
-- `tag`: 16 байт. Коротший тег програма відкидає.
-- `ct`: шифротекст без тегу. У `keyByPassword` і `keyByRecovery` він рівно 32 байти (сам DEK).
+- Algorithm: AES-256-GCM, no associated data.
+- `iv`: 12 bytes, random for every encryption.
+- `tag`: 16 bytes. The app rejects shorter tags.
+- `ct`: the ciphertext without the tag. In `keyByPassword` and `keyByRecovery` it is exactly 32 bytes (the DEK itself).
 
-## Ключі
+## Keys
 
 ```
-пароль ──NFC, UTF-8──▶ scrypt(salt, N, r, p, 32 байти) ──▶ KEK₁ ─┐
-                                                                ├─▶ AES-GCM ─▶ DEK (32 байти) ─▶ AES-GCM ─▶ data
-ключ відновлення ─▶ 20 байт ─▶ HKDF-SHA256 ─▶ KEK₂ ──────────────┘
+password ──NFC, UTF-8──▶ scrypt(salt, N, r, p, 32 bytes) ──▶ KEK₁ ─┐
+                                                                   ├─▶ AES-GCM ─▶ DEK (32 bytes) ─▶ AES-GCM ─▶ data
+recovery key ─▶ 20 bytes ─▶ HKDF-SHA256 ─▶ KEK₂ ───────────────────┘
 ```
 
-**Ключ з пароля.** Пароль нормалізується в Unicode NFC, кодується в UTF-8 і проходить scrypt із сіллю з `kdf.salt` та параметрами `N`, `r`, `p`; довжина ключа 32 байти. Програма створює `N = 2^17`, `r = 8`, `p = 1` і з файлу приймає лише `N` від 2^14 до 2^17 (степінь двійки), `r = 8`, `p = 1` та сіль у 16 байт.
+**Password-derived key.** The password is normalized to Unicode NFC, encoded as UTF-8 and run through scrypt with the salt from `kdf.salt` and the parameters `N`, `r`, `p`; the key length is 32 bytes. The app creates `N = 2^17`, `r = 8`, `p = 1` and accepts from a file only `N` from 2^14 to 2^17 (a power of two), `r = 8`, `p = 1` and a 16-byte salt.
 
-**Ключ відновлення.** Користувач бачить його як 8 груп по 4 символи: `ABCD-EFGH-…`. Це 20 випадкових байт у base32 (RFC 4648, алфавіт `A–Z2–7`, без паддінгу). Перед декодуванням регістр не важливий, пробіли й дефіси прибираються. Ключ шифрування з нього: HKDF-SHA256 (RFC 5869), сіль порожня, `info` = `zarubka-recovery` (ASCII), довжина 32 байти.
+**Recovery key.** The user sees it as 8 groups of 4 characters: `ABCD-EFGH-…`. It is 20 random bytes in base32 (RFC 4648, alphabet `A–Z2–7`, no padding). Before decoding, case doesn't matter, and spaces and hyphens are removed. The encryption key derived from it: HKDF-SHA256 (RFC 5869), empty salt, `info` = `zarubka-recovery` (ASCII), length 32 bytes.
 
-**Ключ даних (DEK).** 32 випадкові байти, створені разом зі сховищем. Зміна пароля чи ключа відновлення перешифровує лише `keyByPassword` або `keyByRecovery`, а DEK і `data` лишаються.
+**Data encryption key (DEK).** 32 random bytes created together with the vault. Changing the password or the recovery key re-encrypts only `keyByPassword` or `keyByRecovery`; the DEK and `data` stay the same.
 
-## Як розшифрувати
+## How to decrypt
 
-1. Прочитати JSON, перевірити `version == 1`.
-2. Отримати KEK₁ з пароля (або KEK₂ з ключа відновлення).
-3. Розшифрувати `keyByPassword` (або `keyByRecovery`) ключем KEK. Якщо тег не збігся, ключ неправильний.
-4. Розшифрувати `data` отриманим DEK.
-5. Результат — UTF-8 JSON, описаний нижче.
+1. Read the JSON and check that `version == 1`.
+2. Derive KEK₁ from the password (or KEK₂ from the recovery key).
+3. Decrypt `keyByPassword` (or `keyByRecovery`) with the KEK. If the tag doesn't match, the key is wrong.
+4. Decrypt `data` with the resulting DEK.
+5. The result is UTF-8 JSON, described below.
 
-## Розшифровані дані
+## Decrypted data
 
-Сховище й бекап:
+Vault and backup:
 
 ```json
 {
   "projects": [
     {
       "id": "…",
-      "name": "Назва",
-      "content": "увесь текст проєкту",
+      "name": "Name",
+      "content": "the whole project text",
       "createdAt": "2026-12-03T12:00:00.000Z",
       "updatedAt": "2026-12-03T12:00:00.000Z",
-      "parentId": "id батьківського проєкту, лише в субпроєктів"
+      "parentId": "parent project id, subprojects only"
     }
   ],
-  "trash": [{ "project": { "…": "як у projects" }, "deletedAt": "2026-12-03T12:00:00.000Z" }],
+  "trash": [{ "project": { "…": "as in projects" }, "deletedAt": "2026-12-03T12:00:00.000Z" }],
   "tags": [{ "name": "доступи", "icon": "🔑", "color": "#d97706" }],
   "settings": {
     "autoLockMinutes": 10,
     "markdownHighlight": true,
-    "backupDir": "/абсолютний/шлях",
+    "backupDir": "/absolute/path",
     "contentProtection": true
   }
 }
 ```
 
-`trash`, `markdownHighlight`, `backupDir` і `contentProtection` можуть бути відсутні. Теги, задачі й інша розмітка не зберігаються окремо: вони живуть у `content` як звичайний текст.
+`trash`, `markdownHighlight`, `backupDir` and `contentProtection` may be absent. Tags, tasks and other markup aren't stored separately: they live in `content` as plain text.
 
-Експорт `.zrbx`: `{ "projects": [{ "id": "…", "parentId": "…", "name": "…", "content": "…" }] }`, де `id` і `parentId` необов'язкові.
+A `.zrbx` export: `{ "projects": [{ "id": "…", "parentId": "…", "name": "…", "content": "…" }] }`, where `id` and `parentId` are optional.
 
-## Тестовий приклад
+## Test vector
 
-[tools/example-vault.zrb](../tools/example-vault.zrb) — справжнє сховище, створене Zarubka, з відомими секретами:
+[tools/example-vault.zrb](../tools/example-vault.zrb) is a real vault created by Zarubka, with known secrets:
 
-- пароль: `zarubka-example`
-- ключ відновлення: `UARU-ZKBG-CIKD-7R5W-QHKC-UY6J-QUKL-BRJP`
+- password: `zarubka-example`
+- recovery key: `UARU-ZKBG-CIKD-7R5W-QHKC-UY6J-QUKL-BRJP`
 
-Усередині один проєкт «Приклад» з `id` `example`. Тести програми беруть пароль і ключ саме з цих двох рядків і перевіряють, що програма відкриває файл обома способами. Тож і формат, і опубліковані значення не зміняться непомітно.
+It contains one project named "Приклад" ("Example") with the `id` `example`. The app's tests take the password and the key from exactly these two lines and check that the app opens the file both ways. So neither the format nor the published values can change unnoticed.
 
-## Розшифровувач
+## Decryptor
 
-Потрібні Python 3.9+ і бібліотека [cryptography](https://cryptography.io):
+Requires Python 3.9+ and the [cryptography](https://cryptography.io) library:
 
 ```bash
 pip install cryptography
-python3 tools/zarubka-decrypt.py tools/example-vault.zrb              # пароль
-python3 tools/zarubka-decrypt.py --recovery tools/example-vault.zrb   # ключ відновлення
+python3 tools/zarubka-decrypt.py tools/example-vault.zrb              # password
+python3 tools/zarubka-decrypt.py --recovery tools/example-vault.zrb   # recovery key
 ```
 
-Пароль чи ключ запитується без показу на екрані, а якщо stdin не термінал — читається з першого рядка stdin. Розшифровані дані виводяться як JSON у stdout. Нічого не пишеться на диск, поки ви самі не перенаправите вивід у файл; такий файл уже не зашифрований.
+The password or key is prompted without echo; if stdin isn't a terminal, it is read from the first line of stdin. The decrypted data is printed as JSON to stdout. Nothing is written to disk unless you redirect the output to a file yourself; such a file is no longer encrypted.
 
-Щоб відкрити справжнє сховище, вкажіть шлях до `vault.zrb` (див. README → «Доступ і захист») або до файлу бекапу. Найкраще працювати з копією, коли Zarubka закрита.
+To open a real vault, pass the path to `vault.zrb` (see README → "Access and security") or to a backup file. It's best to work on a copy while Zarubka is closed.

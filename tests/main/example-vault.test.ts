@@ -14,8 +14,8 @@ const published = (label: string): string => {
 test('the example vault opens with the password and recovery key published in the docs', async () => {
   const c = await readContainer('tools/example-vault.zrb')
   if (!c) throw new Error('tools/example-vault.zrb is missing')
-  const byPassword = await dekFromPassword(c, published('пароль'))
-  const byRecovery = dekFromRecovery(c, published('ключ відновлення'))
+  const byPassword = await dekFromPassword(c, published('password'))
+  const byRecovery = dekFromRecovery(c, published('recovery key'))
   if (!byPassword || !byRecovery) throw new Error('example vault did not open')
   expect(byPassword.equals(byRecovery)).toBe(true)
   expect(readData(c, byPassword)).toMatchObject({

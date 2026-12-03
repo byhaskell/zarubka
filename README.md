@@ -5,202 +5,214 @@
 <h1 align="center">Zarubka</h1>
 
 <p align="center">
-  Зашифровані нотатки по проєктах. Пишете як у звичайному txt, а рядки, які не можна загубити, позначаєте тегом.
+  Encrypted notes, one per project. Write as in a plain txt file and tag the lines you can't afford to lose.
 </p>
 
 <p align="center">
-  <a href="https://github.com/byhaskell/zarubka/releases/latest"><img src="https://img.shields.io/github/v/release/byhaskell/zarubka?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=2f6f5e" alt="Остання версія" /></a>
-  <a href="https://github.com/byhaskell/zarubka/releases"><img src="https://img.shields.io/github/downloads/byhaskell/zarubka/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&color=2f6f5e" alt="Завантаження" /></a>
-  <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=e0a043" alt="Зірки на GitHub" /></a>
+  <a href="https://github.com/byhaskell/zarubka/releases/latest"><img src="https://img.shields.io/github/v/release/byhaskell/zarubka?label=version&color=2f6f5e" alt="Latest version" /></a>
+  <a href="https://github.com/byhaskell/zarubka/releases"><img src="https://img.shields.io/github/downloads/byhaskell/zarubka/total?label=downloads&color=2f6f5e" alt="Downloads" /></a>
+  <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=e0a043" alt="GitHub stars" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/release.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/release.yml/badge.svg" alt="Release" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/ci.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/security.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka"><img src="https://api.scorecard.dev/projects/github.com/byhaskell/zarubka/badge" alt="OpenSSF Scorecard" /></a>
   <a href="https://www.bestpractices.dev/projects/17452"><img src="https://www.bestpractices.dev/projects/17452/badge" alt="OpenSSF Best Practices" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&color=2f6f5e" alt="Ліцензія MIT" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=license&color=2f6f5e" alt="MIT license" /></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-555?logo=electron&logoColor=white" alt="macOS, Windows, Linux" />
-  <img src="https://img.shields.io/badge/AES--256--GCM-scrypt-2f6f5e?logo=letsencrypt&logoColor=white" alt="AES-256-GCM і scrypt" />
-  <img src="https://img.shields.io/badge/Touch%20ID-Secure%20Enclave-2f6f5e?logo=apple&logoColor=white" alt="Touch ID через Secure Enclave" />
-  <img src="https://img.shields.io/badge/%D1%80%D0%B5%D0%BB%D1%96%D0%B7%D0%B8-SHA256%20%C2%B7%20attestation%20%C2%B7%20SBOM-2f6f5e?logo=githubactions&logoColor=white" alt="Релізи з SHA256SUMS, атестацією та SBOM" />
-  <img src="https://img.shields.io/badge/%D0%B1%D0%B5%D0%B7%20%D1%85%D0%BC%D0%B0%D1%80%D0%B8-%D0%BB%D0%B8%D1%88%D0%B5%20%D0%BD%D0%B0%20%D0%B2%D0%B0%D1%88%D0%BE%D0%BC%D1%83%20%D0%B4%D0%B8%D1%81%D0%BA%D1%83-555" alt="Без хмари, лише на вашому диску" />
-  <a href="https://github.com/byhaskell/zarubka/commits/main"><img src="https://img.shields.io/github/last-commit/byhaskell/zarubka?label=%D0%BE%D1%81%D1%82%D0%B0%D0%BD%D0%BD%D1%96%D0%B9%20%D0%BA%D0%BE%D0%BC%D1%96%D1%82&color=555" alt="Останній коміт" /></a>
+  <img src="https://img.shields.io/badge/AES--256--GCM-scrypt-2f6f5e?logo=letsencrypt&logoColor=white" alt="AES-256-GCM and scrypt" />
+  <img src="https://img.shields.io/badge/Touch%20ID-Secure%20Enclave-2f6f5e?logo=apple&logoColor=white" alt="Touch ID via the Secure Enclave" />
+  <img src="https://img.shields.io/badge/releases-SHA256%20%C2%B7%20attestation%20%C2%B7%20SBOM-2f6f5e?logo=githubactions&logoColor=white" alt="Releases with SHA256SUMS, attestation and SBOM" />
+  <img src="https://img.shields.io/badge/no%20cloud-your%20disk%20only-555" alt="No cloud, your disk only" />
+  <a href="https://github.com/byhaskell/zarubka/commits/main"><img src="https://img.shields.io/github/last-commit/byhaskell/zarubka?label=last%20commit&color=555" alt="Last commit" /></a>
 </p>
 
 <p align="center">
-  <a href="https://byhaskell.github.io/zarubka/"><b>Сторінка завантаження</b></a> ·
-  <a href="#завантаження">Файли</a> ·
-  <a href="#доступ-і-захист">Як захищено</a> ·
-  <a href="docs/security.md">Модель загроз</a> ·
-  <a href="SECURITY.md">Повідомити про вразливість</a>
+  <a href="https://byhaskell.github.io/zarubka/"><b>Download page</b></a> ·
+  <a href="#download">Files</a> ·
+  <a href="#access-and-security">How it's protected</a> ·
+  <a href="docs/security.md">Threat model</a> ·
+  <a href="SECURITY.md">Report a vulnerability</a> ·
+  <a href="https://byhaskell.github.io/zarubka/uk/">Українською</a>
 </p>
 
-![Вікно Zarubka: проєкти й субпроєкти ліворуч, текст праворуч; доступи сховані крапками, біля них кнопки копіювання](site/screenshot.jpg)
+![The Zarubka window: projects and subprojects on the left, text on the right; credentials are hidden behind dots, with copy buttons next to them](site/screenshot.jpg)
 
-Кожен проєкт — один суцільний текст, як звичайний md- чи txt-файл. Окремі рядки можна позначити тегом («доступи», «ідея», будь-який свій) або зробити задачею, а потім одним кліком побачити всі задачі чи всі доступи з усіх проєктів. Нотатки зберігаються лише на вашому комп'ютері й зашифровані. Без хмари, акаунтів і телеметрії.
+Each project is one continuous text, like a plain md or txt file. You can tag individual lines ("credentials", "idea", anything you like) or turn them into tasks, then see every task or every credential across all projects in one click. Notes are stored only on your computer and are encrypted. No cloud, no accounts, no telemetry.
 
-## Чим корисна
+> The app interface is in Ukrainian. Below, menu items are given in English with the Ukrainian label in parentheses, so you can find them in the app.
 
-- **Теги біля рядків.** `#доступи` біля назви сервера забирає під тег увесь блок до порожнього рядка. Клік на тезі показує такі блоки з усіх проєктів.
-- **Задачі прямо в тексті.** `- [ ]` стає чекбоксом, а список «Задачі» збирає невиконане з усіх проєктів і субпроєктів.
-- **Паролі не світяться на екрані.** Значення в блоках `#доступи` показуються крапками, кнопка `⧉` копіює їх, а через хвилину буфер обміну очищується.
-- **Субпроєкти, кошик на 30 днів, Cmd+K** для переходу до проєкту, пошук і заміна.
-- **Щоденний зашифрований автобекап** у вибрану теку, наприклад в iCloud Drive.
-- **Touch ID через Secure Enclave.** Ключ сховища загорнутий апаратним ключем, який не покидає чип.
-- **Блокується сама:** після бездіяльності, при блокуванні екрана, перед сном. Навіть коли вікно зависло.
-- **Ховається від демонстрації екрана.** На Windows Zoom, Meet і записи екрана бачать замість Zarubka порожнє вікно.
-- **Перевірювані релізи.** До кожного файлу є SHA-256, атестація GitHub про походження збірки та SBOM.
+## Why use it
 
-| Усі доступи з усіх проєктів | Задачі з усіх проєктів | Вхід через Touch ID |
+- **Tags next to lines.** `#доступи` ("credentials") next to a server name tags the whole block down to the next empty line. Clicking a tag shows such blocks from all projects.
+- **Tasks right in the text.** `- [ ]` becomes a checkbox, and the Tasks list gathers everything open from all projects and subprojects.
+- **Passwords stay off the screen.** Values in `#доступи` blocks are shown as dots, the `⧉` button copies them, and the clipboard is cleared a minute later.
+- **Subprojects, a 30-day trash, Cmd+K** to jump to a project, find and replace.
+- **Daily encrypted auto-backup** to a folder of your choice, for example in iCloud Drive.
+- **Touch ID via the Secure Enclave.** The vault key is wrapped with a hardware key that never leaves the chip.
+- **Locks itself:** after inactivity, when the screen locks, before sleep. Even when the window hangs.
+- **Hidden from screen sharing.** On Windows, Zoom, Meet and screen recorders see an empty window instead of Zarubka.
+- **Verifiable releases.** Every file comes with a SHA-256 checksum, a GitHub build provenance attestation and an SBOM.
+
+| All credentials from all projects | Tasks from all projects | Touch ID sign-in |
 |---|---|---|
-| ![Список блоків з тегом доступи з різних проєктів](site/screenshot-tags.jpg) | ![Список невиконаних задач з різних проєктів і субпроєктів](site/screenshot-tasks.jpg) | ![Екран входу з полем майстер-пароля і кнопкою Touch ID](site/screenshot-lock.jpg) |
+| ![A list of blocks tagged credentials from different projects](site/screenshot-tags.jpg) | ![A list of open tasks from different projects and subprojects](site/screenshot-tasks.jpg) | ![The sign-in screen with a master password field and a Touch ID button](site/screenshot-lock.jpg) |
 
-## Завантаження
+## Download
 
-Остання версія: [сторінка завантаження](https://byhaskell.github.io/zarubka/) або [GitHub Releases](https://github.com/byhaskell/zarubka/releases/latest).
+Latest version: the [download page](https://byhaskell.github.io/zarubka/) or [GitHub Releases](https://github.com/byhaskell/zarubka/releases/latest).
 
-| Система | Файл |
+| System | File |
 |---|---|
 | macOS, Apple Silicon | [Zarubka-mac-arm64.dmg](https://github.com/byhaskell/zarubka/releases/latest/download/Zarubka-mac-arm64.dmg) |
 | macOS, Intel | [Zarubka-mac-x64.dmg](https://github.com/byhaskell/zarubka/releases/latest/download/Zarubka-mac-x64.dmg) |
 | Windows | [Zarubka-windows-setup.exe](https://github.com/byhaskell/zarubka/releases/latest/download/Zarubka-windows-setup.exe) |
 | Linux | [AppImage](https://github.com/byhaskell/zarubka/releases/latest/download/Zarubka-linux.AppImage), [deb](https://github.com/byhaskell/zarubka/releases/latest/download/Zarubka-linux.deb) |
 
-Збірки не підписані сертифікатом розробника, тому система попередить при першому запуску:
+The builds are not signed with a developer certificate, so the system warns you on first launch:
 
-- **macOS:** перетягніть Zarubka в «Програми» й спробуйте відкрити. Коли macOS скаже, що не може перевірити розробника, натисніть «Готово», відкрийте Системні параметри → Приватність і безпека й унизу натисніть «Усе одно відкрити». Або одним рядком у Терміналі: `xattr -dr com.apple.quarantine /Applications/Zarubka.app`.
-- **Windows:** у вікні SmartScreen — «Докладніше» → «Однаково запустити».
+- **macOS:** drag Zarubka into Applications and try to open it. When macOS says it can't verify the developer, click "Done", open System Settings → Privacy & Security and click "Open Anyway" at the bottom. Or in one Terminal line: `xattr -dr com.apple.quarantine /Applications/Zarubka.app`.
+- **Windows:** in the SmartScreen window, click "More info" → "Run anyway".
 - **Linux:** `chmod +x Zarubka-linux.AppImage`.
 
-## Перший запуск
+## First launch
 
-1. Задайте майстер-пароль (щонайменше 8 символів).
-2. Збережіть **ключ відновлення** — рядок вигляду `ABCD-EFGH-…`. Без пароля й без цього ключа відкрити нотатки неможливо, ні вам, ні комусь іншому.
-3. На macOS програма запропонує входити через Touch ID.
-4. Можна одразу імпортувати наявні md/txt-файли: кожен файл стане проєктом з тією самою назвою.
+1. Set a master password (at least 8 characters).
+2. Save the **recovery key**, a string like `ABCD-EFGH-…`. Without the password and without this key nobody can open the notes, neither you nor anyone else.
+3. On macOS the app offers to sign in with Touch ID.
+4. You can import existing md/txt files right away: each file becomes a project with the same name.
 
-## Нотатки
+## Notes
 
-### Проєкти
+### Projects
 
-- «+» у боковій панелі створює проєкт і одразу просить назву (Enter — зберегти).
-- «⋯» біля проєкту: новий субпроєкт, перейменувати, перемістити, експорт, видалити. Подвійний клік на назві теж перейменовує.
-- **Субпроєкти** — проєкти всередині проєкту, наприклад «Доступи» чи «Обговорення». Вкладеність — один рівень. «Перемістити в…» робить проєкт субпроєктом іншого або виносить субпроєкт нагору.
-- **Кошик**: видалений проєкт разом із субпроєктами 30 днів лежить у кошику (пункт у бічній панелі), звідки його можна відновити.
-- **Cmd+K** (Ctrl+K) — швидкий перехід до проєкту за назвою; **Cmd+F** — пошук і заміна в поточному проєкті.
-- Текст зберігається сам через секунду після останньої зміни. Біля назви проєкту видно стан: «Чернетка» — є незбережені зміни, «Збережено» — усе на диску.
-- Markdown підсвічується, але лишається звичайним текстом. Підсвітку можна вимкнути: Налаштування → Редактор.
+- "+" in the sidebar creates a project and asks for its name right away (Enter saves).
+- "⋯" next to a project: new subproject, rename, move, export, delete. Double-clicking the name also renames it.
+- **Subprojects** are projects inside a project, for example "Credentials" or "Discussion". Nesting is one level deep. "Move to…" (Перемістити в…) makes a project a subproject of another one or moves a subproject back to the top.
+- **Trash** (Кошик): a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
+- **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
+- Text saves itself a second after the last change. The state is shown next to the project name: "Draft" (Чернетка) means unsaved changes, "Saved" (Збережено) means everything is on disk.
+- Markdown is highlighted but stays plain text. You can turn highlighting off: Settings (Налаштування) → Editor (Редактор).
 
-### Теги
+### Tags
 
-Тег — слово з `#` у рядку: `#доступи`, `#ідея`, `#сервер-1`. Починається з літери, далі літери, цифри, `_` або `-`. Великі й малі літери не розрізняються.
+A tag is a word with `#` in a line: `#доступи`, `#idea`, `#server-1`. It starts with a letter, followed by letters, digits, `_` or `-`. Case does not matter.
 
-Тег діє на свій рядок і на всі наступні **до першого порожнього рядка**:
+A tag applies to its own line and to all following lines **up to the first empty line**:
 
 ```
-staging #доступи     ← тег
-host: 10.0.0.5       ← теж під тегом
-user: deploy         ← теж під тегом
+staging #доступи     ← tag
+host: 10.0.0.5       ← also tagged
+user: deploy         ← also tagged
 
-інша думка           ← вже ні
+another thought      ← not anymore
 ```
 
-Не вважаються тегами `#` усередині слова чи посилання (`a#b`, `site.com/#anchor`), `#123` і заголовок `# Назва`.
+These are not tags: `#` inside a word or a link (`a#b`, `site.com/#anchor`), `#123` and the heading `# Title`.
 
-Ставити тег можна вручну або кліком на полі ліворуч від рядка: відкриється меню з усіма тегами і пунктом «Новий тег…». Повторний вибір тегу прибирає його.
+You can type a tag by hand or click the gutter to the left of a line: a menu opens with all tags and "New tag…" (Новий тег…). Picking a tag again removes it.
 
-Біля рядків видно позначки: іконка тегу на рядку з тегом і кольорова смужка вздовж його блоку. Іконку й колір будь-якого тегу можна змінити в налаштуваннях.
+Lines carry markers: a tag icon on the tagged line and a colored bar along its block. You can change the icon and color of any tag in the settings.
 
-### Доступи на екрані
+### Credentials on screen
 
-У блоках `#доступи` значення після `:` показуються як `••••••••` (рядок без `:` ховається повністю). Значення видно, коли навести мишу на рядок або поставити в нього курсор. Кнопка `⧉` у кінці рядка копіює значення; через хвилину воно зникає з буфера обміну.
+In `#доступи` blocks, values after `:` are shown as `••••••••` (a line without `:` is hidden entirely). A value becomes visible when you hover over the line or put the cursor in it. The `⧉` button at the end of the line copies the value; a minute later it is removed from the clipboard.
 
-### Задачі
+### Tasks
 
-Задача — рядок, що починається з `- [ ] ` (або `* [ ] `, `[ ] `). Виконана — `- [x] `.
+A task is a line starting with `- [ ] ` (or `* [ ] `, `[ ] `). A completed one is `- [x] `.
 
-- Клік на чекбоксі біля рядка відмічає задачу виконаною: рядок закреслюється й лишається в тексті.
-- Пункт «Задачі» в боковій панелі показує невиконані задачі з усіх проєктів; перемикач — виконані.
-- Відмітити задачу можна прямо в цьому списку.
+- Clicking the checkbox next to the line marks the task as done: the line is struck through and stays in the text.
+- The Tasks (Задачі) item in the sidebar shows open tasks from all projects; a toggle shows completed ones.
+- You can check off a task right in that list.
 
-### Пошук і переходи
+### Search and navigation
 
-Пошук у боковій панелі шукає текст у всіх проєктах без урахування регістру. Клік на результаті, задачі чи рядку з тегом відкриває проєкт на цьому рядку.
+Search in the sidebar looks for text in all projects, case-insensitively. Clicking a result, a task or a tagged line opens the project at that line.
 
-## Імпорт і експорт
+## Import and export
 
-**Імпорт** (кнопка «Імпорт…»):
-- `.md`, `.txt` у UTF-8 або Windows-1251 — кожен файл стає проєктом; після імпорту програма запропонує перемістити оригінали в кошик.
-- `.zrbx` — зашифрований файл експорту, потрібен його пароль.
+**Import** (the "Import…" (Імпорт…) button):
+- `.md`, `.txt` in UTF-8 or Windows-1251: each file becomes a project; after import the app offers to move the originals to the trash.
+- `.zrbx`: an encrypted export file, which needs its password.
 
-Імпортовані проєкти додаються до наявних. Якщо назва вже зайнята, додається «(імпорт)».
+Imported projects are added to the existing ones. If a name is taken, "(імпорт)" is appended.
 
-**Експорт проєкту** (кнопка «Експорт…» над текстом) — разом із його субпроєктами:
-- Markdown — відкривається будь-де, без захисту; кожен субпроєкт іде розділом `## Назва` після тексту проєкту;
-- `.zrbx` — зашифрований файл з паролем, який ви задаєте при експорті; відкривається лише в Zarubka і при імпорті відновлює субпроєкти.
+**Export a project** (the "Export…" (Експорт…) button above the text), together with its subprojects:
+- Markdown opens anywhere and is not protected; each subproject becomes a `## Name` section after the project text;
+- `.zrbx` is an encrypted file with a password you set during export; it opens only in Zarubka and restores the subprojects on import.
 
-Блоки з вибраними тегами не потрапляють в експорт. `#доступи` вибрано за замовчуванням.
+Blocks with the selected tags are left out of the export. `#доступи` is selected by default.
 
-**Автобекап**: Налаштування → Автобекап → вибрати теку (наприклад, у iCloud Drive). Раз на день туди кладеться зашифрована копія сховища, зберігаються останні 14. Відкрити копію: «Імпорт» → зашифрований файл → майстер-пароль на момент бекапу.
+**Auto-backup**: Settings (Налаштування) → Auto-backup (Автобекап) → choose a folder (for example in iCloud Drive). Once a day an encrypted copy of the vault is placed there; the last 14 are kept. To open a copy: Import → the encrypted file → the master password as of the backup.
 
-**Бекап усіх проєктів**: Налаштування → «Бекап усіх проєктів…». Створює `.zrbx` з усім вмістом без винятків. Зберігайте його поза цим диском: нотатки існують лише на одному комп'ютері.
+**Backup of all projects**: Settings → "Back up all projects…" (Бекап усіх проєктів…). It creates a `.zrbx` with everything, no exceptions. Keep it off this disk: the notes live on a single computer.
 
-## Доступ і захист
+## Access and security
 
-- Усі нотатки лежать в одному зашифрованому файлі `vault.zrb`:
+- All notes are in one encrypted file, `vault.zrb`:
   - macOS: `~/Library/Application Support/Zarubka`
   - Windows: `%APPDATA%\Zarubka`
   - Linux: `~/.config/Zarubka`
-- Без пароля чи ключа відновлення вміст файлу прочитати неможливо: шифрування AES-256-GCM, ключ виводиться з пароля через scrypt.
-- **Забули пароль:** «Забув пароль» на екрані входу → ключ відновлення → новий пароль. Після цього програма видасть **новий** ключ відновлення, а старий перестане діяти.
-- **Автоблокування:**
-  - після 10 хвилин без дій (змінюється в налаштуваннях, 1–240 хв);
-  - при блокуванні екрана й переході комп'ютера в сон;
-  - вручну — кнопка «Заблокувати».
-- Закриття вікна лише ховає його: програма лишається в верхній панелі macOS (на Windows і Linux — у треї). З меню іконки можна одразу відкрити будь-який проєкт, заблокувати програму або завершити її. Поки програма заблокована, у меню лише «Розблокувати…»: назви проєктів зашифровані.
-- **Cmd+Shift+Space** (Ctrl+Shift+Space) показує або ховає Zarubka з будь-якої програми; вимикається в налаштуваннях.
-- Завершити програму: Cmd+Q, меню програми або «Завершити» в меню іконки. Перед виходом усе зберігається.
-- Приховане вікно лишається розблокованим до автоблокування або блокування екрана.
-- **Touch ID** (macOS 13+, Mac з Apple Silicon або чипом T2) запитується сам щоразу, коли з'являється екран входу. Ключ сховища загорнутий ключем у Secure Enclave, яким macOS дозволяє скористатися лише після відбитка пальця. Скопійований файл без цього Mac і вашого відбитка нічого не дає.
-- Якщо додати або видалити відбиток у системі, ключ Touch ID стає недійсним: програма попросить пароль і запропонує увімкнути Touch ID знову. Нотатки при цьому не губляться.
-- На Windows і Linux вхід поки що лише за паролем.
+- Without the password or the recovery key the file can't be read: encryption is AES-256-GCM, and the key is derived from the password with scrypt.
+- **Forgot the password:** "Forgot password" (Забув пароль) on the sign-in screen → recovery key → new password. The app then issues a **new** recovery key, and the old one stops working.
+- **Auto-lock:**
+  - after 10 minutes of inactivity (configurable in the settings, 1–240 min);
+  - when the screen locks and when the computer goes to sleep;
+  - manually, with the "Lock" (Заблокувати) button.
+- Closing the window only hides it: the app stays in the macOS menu bar (in the tray on Windows and Linux). From the icon menu you can open any project directly, lock the app or quit it. While the app is locked the menu only has "Unlock…" (Розблокувати…): project names are encrypted.
+- **Cmd+Shift+Space** (Ctrl+Shift+Space) shows or hides Zarubka from any app; it can be turned off in the settings.
+- To quit: Cmd+Q, the app menu or "Quit" (Завершити) in the icon menu. Everything is saved before exit.
+- A hidden window stays unlocked until auto-lock or a screen lock.
+- **Touch ID** (macOS 13+, a Mac with Apple Silicon or a T2 chip) is requested automatically every time the sign-in screen appears. The vault key is wrapped with a Secure Enclave key that macOS lets the app use only after a fingerprint. A copied file is useless without this Mac and your fingerprint.
+- If you add or remove a fingerprint in the system, the Touch ID key becomes invalid: the app asks for the password and offers to turn Touch ID on again. No notes are lost.
+- On Windows and Linux sign-in is password-only for now.
 
-### Що ще під капотом
+### What else is under the hood
 
-- **Жодного мережевого запиту.** Content-Security-Policy забороняє вікну з'єднання (`connect-src 'none'`), оновлень і телеметрії немає.
-- **Ізольоване вікно.** Інтерфейс працює в пісочниці Chromium без доступу до Node.js. Основний процес приймає команди лише від власної сторінки програми, перевіряє тип і довжину кожного аргументу, а шлях до файлу ніколи не бере з інтерфейсу, лише з власних діалогів.
-- **Захищений бінарник.** Electron Fuses вимикають запуск як Node.js, `NODE_OPTIONS` і налагоджувач. Код завантажується тільки з архіву самої програми (`app.asar`), а його хеш вбудований у програму: підмінений архів не запуститься.
-- **Прихована від запису екрана.** Вікно позначене як закрите для захоплення (Налаштування → Запис екрана). На Windows це працює надійно; на macOS 15 і новіших частина програм запису все одно бачить вікно, бо Apple не дає це заборонити.
-- **Ключі не лишаються в пам'яті.** Після блокування ключ сховища й проміжні ключі затираються нулями, буфер обміну з ключем відновлення очищується.
-- **Файли бачите лише ви.** Тека даних має права `700`, сховище, ключ Touch ID, експорт і ключ відновлення — `600`.
-- **Запис без втрат.** Сховище записується атомарно через тимчасовий файл з `fsync`, а залишки після збою прибираються при старті. Пошкоджений чи підроблений файл не відкриється: кожне поле перевіряється до розшифрування, а дані — після.
-- **Перевірено тестами:** криптоконтейнер, сесія, валідація IPC, імпорт, Touch ID-помічник і автоблокування покриті тестами. Тести, lint і typecheck проходять на кожен коміт і PR.
-- **Перевіряють незалежні інструменти.** Кожен коміт аналізують CodeQL (код і workflow), zizmor (безпека GitHub Actions), gitleaks (секрети) і `npm audit`. OpenSSF Scorecard щотижня оцінює, як захищений сам репозиторій і процес збирання, і публікує оцінку на [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
+- **Not a single network request.** The Content-Security-Policy forbids the window any connections (`connect-src 'none'`); there are no updates and no telemetry.
+- **An isolated window.** The interface runs in a Chromium sandbox without access to Node.js. The main process accepts commands only from the app's own page, checks the type and length of every argument, and never takes a file path from the interface, only from its own dialogs.
+- **A hardened binary.** Electron Fuses disable running as Node.js, `NODE_OPTIONS` and the debugger. Code loads only from the app's own archive (`app.asar`), and its hash is embedded in the app: a tampered archive won't start.
+- **Hidden from screen capture.** The window is marked as excluded from capture (Settings → Screen recording (Запис екрана)). On Windows this works reliably; on macOS 15 and later some recording apps still see the window, because Apple provides no way to forbid it.
+- **Keys don't linger in memory.** After locking, the vault key and intermediate keys are overwritten with zeros, and a clipboard holding the recovery key is cleared.
+- **Only you can see the files.** The data folder has `700` permissions; the vault, the Touch ID key, exports and the recovery key file have `600`.
+- **Writes without loss.** The vault is written atomically through a temporary file with `fsync`, and leftovers after a crash are cleaned up at startup. A damaged or forged file won't open: every field is checked before decryption, and the data after it.
+- **Covered by tests:** the crypto container, the session, IPC validation, import, the Touch ID helper and auto-lock are covered by tests. Tests, lint and typecheck run on every commit and PR.
+- **Checked by independent tools.** Every commit is analyzed by CodeQL (code and workflows), zizmor (GitHub Actions security), gitleaks (secrets) and `npm audit`. OpenSSF Scorecard rates the security of the repository and the build process every week and publishes the score on [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
+- **No lock-in.** The vault format is openly documented in [docs/vault-format.md](docs/vault-format.md), and a [~120-line Python decryptor](tools/zarubka-decrypt.py) opens a vault, backup or export without Zarubka. Anyone can verify that the file contains nothing beyond what is described.
 
-- **Без замка на дані.** Формат сховища відкрито описаний у [docs/vault-format.md](docs/vault-format.md), а [розшифровувач на Python](tools/zarubka-decrypt.py) на ~120 рядків відкриває сховище, бекап чи експорт без Zarubka. Будь-хто може перевірити, що у файлі немає нічого, крім описаного.
+The threat model and limitations are covered in [docs/security.md](docs/security.md). Found a vulnerability? Report it privately as described in [SECURITY.md](SECURITY.md).
 
-Докладно про модель загроз і обмеження — у [docs/security.md](docs/security.md). Знайшли вразливість? Напишіть приватно, як описано в [SECURITY.md](SECURITY.md).
+## Verifying a download
 
-## Перевірка завантаженого файлу
-
-До кожного релізу додано `SHA256SUMS.txt`, SBOM (`zarubka-sbom.cdx.json`) і атестацію GitHub про те, що файл зібраний workflow цього репозиторію:
+Every release includes `SHA256SUMS.txt`, an SBOM (`zarubka-sbom.cdx.json`) and a GitHub attestation that the file was built by this repository's workflow:
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka
 ```
 
-## Розробка
+## Updating and uninstalling
 
-Запуск з коду, тести, збірка інсталяторів і випуск версій описані в [docs/build.md](docs/build.md). Як повідомити про помилку чи запропонувати зміну — у [CONTRIBUTING.md](CONTRIBUTING.md), що змінилося у версіях — у [CHANGELOG.md](CHANGELOG.md).
+**Updating.** Zarubka never updates itself and never goes online. Download the new installer and install it over the old version: on macOS replace Zarubka in Applications, on Windows run the new `setup.exe`, on Linux replace the AppImage or install the new deb. The vault, settings and Touch ID key stay where they are, and a new version opens vaults created by older ones. What changed is in [CHANGELOG.md](CHANGELOG.md).
 
-## In English
+**Uninstalling.** Remove the app itself: on macOS drag Zarubka from Applications to the Trash, on Windows go to Settings → Apps → Zarubka → Uninstall, on Linux delete the AppImage or run `sudo apt remove zarubka`. Your data stays. To erase it too, delete the data folder:
 
-Zarubka is an encrypted, local-only notes app for macOS, Windows and Linux. Each project is one plain-text note; tags such as `#credentials` mark a line and the block below it, `- [ ]` lines become tasks, and one click lists every task or tagged block across all projects. Notes are encrypted with AES-256-GCM under a scrypt-derived key and never leave your computer. The UI is in Ukrainian; bug reports and pull requests in English are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). The vault format is documented in [docs/vault-format.md](docs/vault-format.md).
+| System | Data folder |
+|---|---|
+| macOS | `~/Library/Application Support/Zarubka` |
+| Windows | `%APPDATA%\Zarubka` |
+| Linux | `~/.config/Zarubka` |
 
-## Ліцензія
+Backups live in the folder you chose in Settings and are removed separately. Without the password or recovery key nobody can read these files anyway.
+
+## Development
+
+Running from source, tests, building installers and releasing versions are described in [docs/build.md](docs/build.md), the app's design in [docs/architecture.md](docs/architecture.md) and the security assurance case in [docs/assurance-case.md](docs/assurance-case.md). How to report a bug or propose a change is in [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), how decisions are made in [GOVERNANCE.md](GOVERNANCE.md), plans in [ROADMAP.md](ROADMAP.md), and what changed between versions in [CHANGELOG.md](CHANGELOG.md).
+
+## License
 
 [MIT](LICENSE)

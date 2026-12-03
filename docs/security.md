@@ -1,50 +1,52 @@
-# Безпека Zarubka
+# Zarubka security
 
-## Модель загроз
+## Threat model
 
-Захищаємо вміст нотаток від того, хто отримав файл сховища (копія диска, бекап, хмарна синхронізація теки бекапів) або сів за незаблокований комп'ютер після автоблокування. Не захищаємо від шкідливої програми, яка вже працює під вашим користувачем, поки сховище розблоковане.
+We protect note contents from someone who has obtained the vault file (a disk copy, a backup, cloud sync of the backup folder) or who sits down at the computer after auto-lock. We don't protect against malware already running as your user while the vault is unlocked.
 
-## Механізми
+Why we consider this protection sufficient (trust boundaries, secure design principles, countermeasures against common weaknesses, evidence) is in [assurance-case.md](assurance-case.md).
 
-| Що | Де |
+## Mechanisms
+
+| What | Where |
 |---|---|
-| AES-256-GCM, 16-байтний тег обов'язковий; ключ сховища загорнутий ключем з пароля (scrypt N=2¹⁷, r=8, p=1) і ключем відновлення | `src/main/vault/crypto.ts` |
-| Параметри scrypt і структура файлу перевіряються при читанні; імпорт `.zrbx` обмежений 64 МБ | `src/main/vault/file.ts`, `src/main/files.ts` |
-| Запис: тимчасовий файл `0600` (`wx`), `fsync`, атомарний `rename`, `fsync` теки; залишки `.tmp` після збою прибираються при старті й під час бекапу | `src/main/vault/file.ts`, `src/main/backup.ts` |
-| IPC приймає лише головний фрейм власного вікна з `file://` (або dev-сервера); аргументи кожного каналу перевіряються | `src/main/ipc.ts`, `src/main/validate.ts` |
-| Тека бекапу — лише та, що вибрана в діалозі main або вже була у сховищі | `src/main/ipc.ts` |
-| CSP без мережі й inline-скриптів; навігація, redirect, `window.open`, webview і запити дозволів заборонені | `src/renderer/index.html`, `src/main/index.ts` |
-| Буфер обміну очищується через 60 с, при блокуванні й виході (якщо там досі наш текст) | `src/main/files.ts` |
-| Автоблокування: таймер бездіяльності в renderer; main додатково блокує сам, якщо система бездіяльна довше за налаштований час, а renderer не відповів | `src/main/index.ts` |
-| Touch ID: ключ Secure Enclave з `biometryCurrentSet` | `native/touchid.swift`, `src/main/biometric.ts` |
-| Вікно приховане від запису екрана й демонстрації (`setContentProtection`), вимикається в налаштуваннях | `src/main/index.ts` |
-| Electron Fuses: без `RunAsNode`, `NODE_OPTIONS` і `--inspect`; код лише з `app.asar`, хеш заголовка якого вбудований у програму й перевіряється при запуску | `electron-builder.yml` |
+| AES-256-GCM, a 16-byte tag is mandatory; the vault key is wrapped with a password-derived key (scrypt N=2¹⁷, r=8, p=1) and with the recovery key | `src/main/vault/crypto.ts` |
+| scrypt parameters and the file structure are validated on read; `.zrbx` import is limited to 64 MB | `src/main/vault/file.ts`, `src/main/files.ts` |
+| Writes: a `0600` temporary file (`wx`), `fsync`, atomic `rename`, `fsync` of the folder; leftover `.tmp` files after a crash are removed at startup and during backup | `src/main/vault/file.ts`, `src/main/backup.ts` |
+| IPC accepts only the main frame of its own window from `file://` (or the dev server); every channel's arguments are validated | `src/main/ipc.ts`, `src/main/validate.ts` |
+| The backup folder is only one chosen in a main-process dialog or already stored in the vault | `src/main/ipc.ts` |
+| CSP with no network and no inline scripts; navigation, redirects, `window.open`, webview and permission requests are forbidden | `src/renderer/index.html`, `src/main/index.ts` |
+| The clipboard is cleared after 60 s, on lock and on exit (if it still holds our text) | `src/main/files.ts` |
+| Auto-lock: an inactivity timer in the renderer; main also locks on its own if the system has been idle longer than the configured time and the renderer hasn't responded | `src/main/index.ts` |
+| Touch ID: a Secure Enclave key with `biometryCurrentSet` | `native/touchid.swift`, `src/main/biometric.ts` |
+| The window is hidden from screen recording and sharing (`setContentProtection`); can be turned off in the settings | `src/main/index.ts` |
+| Electron Fuses: no `RunAsNode`, `NODE_OPTIONS` or `--inspect`; code only from `app.asar`, whose header hash is embedded in the app and checked at launch | `electron-builder.yml` |
 
-Повний опис формату файлу й незалежний розшифровувач: [vault-format.md](vault-format.md).
+The full file format description and an independent decryptor: [vault-format.md](vault-format.md).
 
-## Логування
+## Logging
 
-- Програма не пише логів на диск і не вмикає `crashReporter`.
-- У `console.*`, повідомлення про помилки й будь-який вивід не потрапляють паролі, ключі, ключ відновлення, вміст нотаток і назви проєктів.
-- Помилки main показуються користувачу в інтерфейсі; припустимо згадувати шлях до файлу сховища.
+- The app writes no logs to disk and doesn't enable `crashReporter`.
+- Passwords, keys, the recovery key, note contents and project names never reach `console.*`, error messages or any other output.
+- Main-process errors are shown to the user in the interface; mentioning the vault file path is acceptable.
 
-## Ланцюжок постачання
+## Supply chain
 
-- Релізи: `SHA256SUMS.txt`, SBOM (CycloneDX) і GitHub build provenance attestation; GitHub Actions прив'язані до SHA комітів.
-- Workflow **CI**: lint, typecheck і тести на кожен push і PR, зокрема на PR від Dependabot; install-скрипти залежностей не запускаються.
-- Workflow **Security**: `npm audit --audit-level=high`, gitleaks і [zizmor](https://docs.zizmor.sh) (аудит самих workflow) на кожен push, PR і щотижня.
-- **CodeQL** (`security-extended`) аналізує TypeScript і workflow; **OpenSSF Scorecard** щотижня оцінює репозиторій і публікує результат на [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
-- Знахідки CodeQL, zizmor і Scorecard потрапляють у вкладку Security → Code scanning.
-- Релізний workflow не використовує кеш залежностей (щоб отруєний кеш не потрапив в інсталятор), checkout не зберігає токен, а реліз публікується через `gh`, без сторонніх дій з правом запису.
-- Dependabot щотижня оновлює npm-залежності й Actions.
-- `overrides` у `package.json` піднімають `tar` і `minimatch` у ланцюжку `electron-builder` до версій без відомих вразливостей; приберіть їх, коли `electron-builder` оновить ці залежності сам.
+- Releases: `SHA256SUMS.txt`, an SBOM (CycloneDX) and a GitHub build provenance attestation; GitHub Actions are pinned to commit SHAs.
+- **CI** workflow: lint, typecheck and tests on every push and PR, including Dependabot PRs; dependency install scripts don't run.
+- **Security** workflow: `npm audit --audit-level=high`, gitleaks and [zizmor](https://docs.zizmor.sh) (an audit of the workflows themselves) on every push, PR and weekly.
+- **CodeQL** (`security-extended`) analyzes TypeScript and the workflows; **OpenSSF Scorecard** rates the repository weekly and publishes the result on [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
+- CodeQL, zizmor and Scorecard findings go to the Security → Code scanning tab.
+- The release workflow doesn't use the dependency cache (so a poisoned cache can't reach an installer), checkout doesn't persist the token, and the release is published with `gh`, without third-party actions holding write access.
+- Dependabot updates npm dependencies and Actions weekly.
+- `overrides` in `package.json` raise `tar` and `minimatch` in the `electron-builder` chain to versions without known vulnerabilities; remove them once `electron-builder` updates these dependencies itself.
 
-## Відомі обмеження
+## Known limitations
 
-- Як повідомити про вразливість — у [SECURITY.md](../SECURITY.md).
-- Немає Apple Developer ID і підпису Windows: Gatekeeper і SmartScreen попереджають при першому запуску; справжність файлу перевіряється атестацією (див. README).
-- Захист від запису екрана надійний на Windows. На macOS 15 і новіших програми на ScreenCaptureKit (зокрема сучасні Zoom і Meet) можуть усе одно бачити вікно, а публічного API, щоб це заборонити, Apple не дає.
-- Перевірка цілісності `app.asar` без справжнього підпису програми не зупинить того, хто може переписати й сам бінарник: це захист від підміни лише архіву з кодом.
-- `GrantFileProtocolExtraPrivileges` лишається увімкненим: інтерфейс завантажується з `file://` всередині `app.asar`, і без цього Fuse сторінка не відкривається.
-- macOS не дає позначити текст у буфері як конфіденційний через API Electron, тож менеджери історії буфера можуть зберегти скопійований секрет.
-- `lock()` затирає нулями буфер з ключем сховища в main, але JS не дає контролювати копії в пам'яті: розшифровані нотатки в renderer — звичайні рядки V8, і їх прибирає збирач сміття, коли захоче. Захист пам'яті від процесу з правами вашого користувача поза моделлю загроз.
+- How to report a vulnerability: [SECURITY.md](../SECURITY.md).
+- There is no Apple Developer ID and no Windows signing: Gatekeeper and SmartScreen warn on first launch; file authenticity is verified with the attestation (see the README).
+- Screen capture protection is reliable on Windows. On macOS 15 and later, ScreenCaptureKit apps (including current Zoom and Meet) may still see the window, and Apple provides no public API to forbid it.
+- Without a real app signature, the `app.asar` integrity check won't stop someone who can rewrite the binary itself: it only protects against swapping the code archive.
+- `GrantFileProtocolExtraPrivileges` stays enabled: the interface loads from `file://` inside `app.asar`, and without this fuse the page doesn't open.
+- macOS doesn't let Electron mark clipboard text as confidential, so clipboard history managers may keep a copied secret.
+- `lock()` overwrites the buffer holding the vault key in main with zeros, but JS gives no control over copies in memory: decrypted notes in the renderer are regular V8 strings, collected whenever the garbage collector decides. Protecting memory from a process running as your user is outside the threat model.

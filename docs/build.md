@@ -1,73 +1,89 @@
-# Збірка Zarubka
+# Building Zarubka
 
-## Розробка
+## Development
 
 ```bash
 npm install
-npm run dev        # програма з гарячим перезавантаженням
-npm test           # юніт-тести (vitest)
+npm run dev        # the app with hot reload
+npm test           # unit tests (vitest)
+npm run test:coverage  # tests with coverage; fails if statement coverage is below 80%
 npm run typecheck
 npm run lint
 ```
 
-Дані dev-версії лежать у звичайній теці програми (`~/Library/Application Support/Zarubka` на macOS, `%APPDATA%\Zarubka` на Windows, `~/.config/Zarubka` на Linux). Щоб не зачепити робоче сховище, запускайте dev з окремою текою: `npx electron-vite dev -- --user-data-dir=/tmp/zarubka-dev`.
+The dev build keeps its data in the regular app folder (`~/Library/Application Support/Zarubka` on macOS, `%APPDATA%\Zarubka` on Windows, `~/.config/Zarubka` on Linux). To keep your real vault untouched, run dev with a separate folder: `npx electron-vite dev -- --user-data-dir=/tmp/zarubka-dev`.
 
-## Інсталятори
+## Installers
 
-| ОС | Команда | Результат у `dist/` |
+| OS | Command | Output in `dist/` |
 |---|---|---|
 | macOS | `npm run build:mac` | `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg` |
 | Windows | `npm run build:win` | `Zarubka-windows-setup.exe` |
 | Linux | `npm run build:linux` | `Zarubka-linux.AppImage`, `Zarubka-linux.deb` |
 
-Кожну збірку робіть на тій самій ОС (або в GitHub Actions, див. нижче).
+Build each one on the same OS (or in GitHub Actions, see below).
 
-## Підпис для macOS
+## macOS signing
 
-За замовчуванням macOS-збірка підписується ad-hoc (`identity: '-'` у [electron-builder.yml](../electron-builder.yml)). Такий підпис цілий, тому macOS дозволяє відкрити програму через «Приватність і безпека».
+By default the macOS build is signed ad hoc (`identity: '-'` in [electron-builder.yml](../electron-builder.yml)). Such a signature is intact, so macOS allows opening the app through Privacy & Security.
 
-Можна підписувати всі версії одним самопідписаним сертифікатом:
+You can sign all versions with one self-signed certificate:
 
 1. Keychain Access → Certificate Assistant → Create a Certificate…
 2. Name: `Zarubka Self-Signed`, Identity Type: Self Signed Root, Certificate Type: Code Signing.
-3. Збирайте з ним: `npm run build:mac -- -c.mac.identity="Zarubka Self-Signed"`.
+3. Build with it: `npm run build:mac -- -c.mac.identity="Zarubka Self-Signed"`.
 
-Для GitHub Actions експортуйте цей сертифікат з Keychain у `.p12` (з паролем) і додайте секрети репозиторію:
+For GitHub Actions, export this certificate from Keychain to a `.p12` (with a password) and add repository secrets:
 
-- `CSC_LINK`: вміст `.p12` у base64 (`base64 -i zarubka.p12 | pbcopy`);
-- `CSC_KEY_PASSWORD`: пароль від `.p12`.
+- `CSC_LINK`: the `.p12` contents in base64 (`base64 -i zarubka.p12 | pbcopy`);
+- `CSC_KEY_PASSWORD`: the `.p12` password.
 
-Якщо секрет `CSC_LINK` заданий, CI підписує збірку сертифікатом «Zarubka Self-Signed», інакше — ad-hoc.
+If the `CSC_LINK` secret is set, CI signs the build with the "Zarubka Self-Signed" certificate; otherwise it signs ad hoc.
 
-Попередження Gatekeeper при першому запуску не прибирає жоден із цих варіантів: для цього потрібен платний Apple Developer ID і нотаризація.
+Neither option removes the Gatekeeper warning on first launch: that requires a paid Apple Developer ID and notarization.
 
-`com.apple.security.cs.disable-library-validation` у [entitlements](../build/entitlements.mac.plist) лишається: у ad-hoc і самопідписаних збірок немає Team ID, і без нього dyld відмовляється завантажувати Electron Framework.
+`com.apple.security.cs.disable-library-validation` in the [entitlements](../build/entitlements.mac.plist) stays: ad hoc and self-signed builds have no Team ID, and without it dyld refuses to load the Electron Framework.
 
 ## Touch ID
 
-Touch ID працює через хелпер [native/touchid.swift](../native/touchid.swift): він створює ключ у Secure Enclave з прапором `biometryCurrentSet` і загортає ним ключ сховища. Загорнутий ключ лежить у `biometric.key` у теці даних програми. Розгорнути його можна лише на цьому Mac і лише після відбитка. Keychain тут не використовується, бо Keychain з біометрією потребує provisioning profile від Apple Developer ID.
+Touch ID works through the [native/touchid.swift](../native/touchid.swift) helper: it creates a key in the Secure Enclave with the `biometryCurrentSet` flag and wraps the vault key with it. The wrapped key is stored in `biometric.key` in the app data folder. It can be unwrapped only on this Mac and only after a fingerprint. Keychain isn't used here, because Keychain with biometrics requires a provisioning profile from an Apple Developer ID.
 
-- Хелпер збирається командою `npm run build:touchid` (потрібні Xcode або Command Line Tools) в універсальний бінарник `native/build/zarubka-touchid` для macOS 13+. `npm run build:mac` і CI роблять це самі; для `npm run dev` і `npm run build:unpack` запустіть її один раз вручну.
-- Ключ не залежить від підпису програми, тож переживає оновлення. Він стає недійсним після зміни набору відбитків у системі.
+- The helper is built with `npm run build:touchid` (requires Xcode or the Command Line Tools) into a universal binary `native/build/zarubka-touchid` for macOS 13+. `npm run build:mac` and CI do this themselves; for `npm run dev` and `npm run build:unpack`, run it once by hand.
+- The key doesn't depend on the app signature, so it survives updates. It becomes invalid when the set of fingerprints in the system changes.
 
-## Перший запуск збірки без Developer ID
+## First launch of a build without a Developer ID
 
-- **macOS:** спробуйте відкрити програму, у вікні попередження натисніть «Готово», потім Системні параметри → Приватність і безпека → «Усе одно відкрити». Або в Терміналі: `xattr -dr com.apple.quarantine /Applications/Zarubka.app`.
-- **Windows:** SmartScreen → «Докладніше» → «Однаково запустити».
+- **macOS:** try to open the app, click "Done" in the warning window, then System Settings → Privacy & Security → "Open Anyway". Or in Terminal: `xattr -dr com.apple.quarantine /Applications/Zarubka.app`.
+- **Windows:** SmartScreen → "More info" → "Run anyway".
 
-## Випуск версії
+## Releasing a version
 
-1. Додайте в [CHANGELOG.md](../CHANGELOG.md) розділ `## X.Y.Z — РРРР-ММ-ДД` з тим, що змінилося для користувача. Workflow публікує його як опис релізу, а тест `tests/changelog.test.ts` не пропустить версію без такого розділу.
-2. `npm version patch` (або `minor` / `major`): змінює версію в `package.json` і створює тег `vX.Y.Z`.
+1. Add a `## X.Y.Z — YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md) describing what changed for users. The workflow publishes it as the release description, and the `tests/changelog.test.ts` test fails for a version without such a section.
+2. `npm version patch` (or `minor` / `major`): updates the version in `package.json` and creates the `vX.Y.Z` tag.
 3. `git push --follow-tags`.
-4. Workflow **Release** збирає інсталятори на macOS, Windows і Linux та публікує GitHub Release з файлами:
+4. The **Release** workflow builds installers on macOS, Windows and Linux and publishes a GitHub Release with the files:
    `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg`, `Zarubka-windows-setup.exe`, `Zarubka-linux.AppImage`, `Zarubka-linux.deb`.
-   Назви файлів не містять версії, тому посилання `releases/latest/download/<файл>` на сторінці завантаження завжди ведуть на останню версію.
+   File names contain no version, so the `releases/latest/download/<file>` links on the download page always point to the latest version.
 
-## Сторінка завантаження
+## Reproducible build
 
-Сторінка лежить у `site/` і публікується workflow **Pages** при кожній зміні в `site/` (або вручну: Actions → Pages → Run workflow).
+You can build the app code in a release (`app.asar`) yourself and compare it byte for byte. For macOS arm64:
 
-Один раз перед першою публікацією увімкніть GitHub Pages: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+```bash
+git checkout vX.Y.Z
+npm ci
+npm run build:unpack
+hdiutil attach Zarubka-mac-arm64.dmg     # downloaded from the release
+shasum -a 256 dist/mac-arm64/Zarubka.app/Contents/Resources/app.asar \
+  /Volumes/Zarubka*/Zarubka.app/Contents/Resources/app.asar
+```
 
-Адреса: https://byhaskell.github.io/zarubka/
+The hashes must match. For v0.5.1 it is `4b59d7a0abbe29860e50cb13371d03929aa9070f9ac6670de24ecfc0b179c1bc`. Only `app.asar` is compared: the Electron binary and the installer contain timestamps and an ad hoc signature, so they differ between builds.
+
+## Download page
+
+The page lives in `site/`: English in `site/index.html`, Ukrainian in `site/uk/index.html`, shared styles in `site/style.css`. The **Pages** workflow publishes it on every change in `site/` (or manually: Actions → Pages → Run workflow).
+
+Before the first publish, enable GitHub Pages once: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+
+URL: https://byhaskell.github.io/zarubka/

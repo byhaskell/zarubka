@@ -1,57 +1,57 @@
-# Історія змін
+# Changelog
 
-Тут описано, що змінилося для користувача в кожній версії. Файли й контрольні суми — на сторінці [релізів](https://github.com/byhaskell/zarubka/releases).
+What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
 ## 0.5.1 — 2026-12-03
 
-- Відкрито описаний формат сховища ([docs/vault-format.md](docs/vault-format.md)) і додано розшифровувач на Python, який відкриває сховище, бекап чи експорт без Zarubka.
-- Додано тестове сховище з опублікованими паролем і ключем відновлення, щоб будь-хто міг перевірити власну реалізацію формату.
-- Сама програма не змінилася: оновлення не обов'язкове.
+- The vault format is openly documented ([docs/vault-format.md](docs/vault-format.md)), and a Python decryptor opens a vault, backup or export without Zarubka.
+- Added an example vault with a published password and recovery key, so anyone can test their own implementation of the format.
+- The app itself is unchanged: updating is optional.
 
 ## 0.5.0 — 2026-12-03
 
-- Вікно ховається від запису екрана й демонстрації (Налаштування → Запис екрана). Надійно працює на Windows; на macOS 15 і новіших частина програм запису все одно бачить вікно.
-- Програма перевіряє цілісність свого архіву з кодом (`app.asar`) при запуску й не стартує, якщо його підмінили.
-- Збирання захищене краще: релізи не використовують кеш залежностей, з'явилися CI, CodeQL, OpenSSF Scorecard і аудит workflow (zizmor).
-- Додано [SECURITY.md](SECURITY.md) з порядком приватного повідомлення про вразливості.
+- The window hides from screen recording and screen sharing (Settings → Screen recording). Reliable on Windows; on macOS 15 and later some recording apps still see the window.
+- The app checks the integrity of its code archive (`app.asar`) at launch and refuses to start if it was tampered with.
+- Better-protected builds: releases don't use the dependency cache, and CI, CodeQL, OpenSSF Scorecard and a workflow audit (zizmor) were added.
+- Added [SECURITY.md](SECURITY.md) describing how to report vulnerabilities privately.
 
 ## 0.4.3 — 2026-12-02
 
-- Аудит безпеки:
-  - ключі й розшифровані дані затираються нулями після використання;
-  - пошкоджене чи підроблене сховище не відкривається, а пароль не змінюється, поки дані не перевірено;
-  - імпорт обмежено за кількістю й розміром файлів;
-  - помічник Touch ID має таймаут;
-  - якщо інтерфейс не відповідає на запит блокування, програма блокується сама через 15 секунд;
-  - тека даних доступна лише вашому користувачу, а створені файли (`600`) лише вам.
-- Виправлено перевірку сторінки програми на Windows.
-- Ліцензія MIT.
+- Security audit:
+  - keys and decrypted data are overwritten with zeros after use;
+  - a damaged or forged vault doesn't open, and the password isn't changed until the data is verified;
+  - import is limited by file count and size;
+  - the Touch ID helper has a timeout;
+  - if the interface doesn't respond to a lock request, the app locks itself after 15 seconds;
+  - the data folder is accessible only to your user, and created files (`600`) only to you.
+- Fixed the app page check on Windows.
+- MIT license.
 
 ## 0.4.1 — 2026-12-02
 
-- Суворіша перевірка, від якої сторінки приходять команди, і довжини полів у файлі сховища.
-- Розмір зашифрованого імпорту обмежено, тимчасові файли після збою прибираються.
+- Stricter checks of which page commands come from and of field lengths in the vault file.
+- The size of encrypted imports is limited; temporary files are cleaned up after a crash.
 
 ## 0.4.0 — 2026-12-02
 
-- Touch ID через Secure Enclave: ключ сховища загорнутий апаратним ключем, доступним лише після відбитка.
-- Перевірка відправника й аргументів кожної команди між вікном і програмою; межі параметрів scrypt у файлі.
-- Релізи з контрольними сумами, атестацією збірки GitHub і SBOM.
+- Touch ID via the Secure Enclave: the vault key is wrapped with a hardware key available only after a fingerprint.
+- The sender and arguments of every command between the window and the app are checked; scrypt parameters in the file are bounded.
+- Releases with checksums, GitHub build attestation and an SBOM.
 
 ## 0.3.0 — 2026-12-02
 
-- Пошук у всіх проєктах, швидкий перехід Cmd+K, глобальна клавіша Cmd+Shift+Space.
-- Значення в блоках `#доступи` сховані крапками й копіюються кнопкою.
-- Щоденний зашифрований автобекап, кошик на 30 днів, меню проєкту.
+- Search across all projects, Cmd+K quick switching, the global Cmd+Shift+Space shortcut.
+- Values in `#доступи` (credentials) blocks are hidden behind dots and copied with a button.
+- Daily encrypted auto-backup, a 30-day trash, a project menu.
 
 ## 0.2.0 — 2026-12-02
 
-- Субпроєкти, робота у фоні з іконкою в треї, автоматичний запит Touch ID, стан збереження, вимикач підсвітки Markdown.
+- Subprojects, running in the background with a tray icon, automatic Touch ID prompt, save status, a Markdown highlighting toggle.
 
 ## 0.1.1 — 2026-12-02
 
-- Виправлено підпис і запуск на macOS, кодування при імпорті, очищення буфера обміну при виході; швидші позначки біля рядків.
+- Fixed signing and launch on macOS, encoding on import, clearing the clipboard on exit; faster line markers.
 
 ## 0.1.0 — 2026-12-02
 
-- Перша версія: зашифроване сховище з паролем і ключем відновлення, проєкти, теги й задачі біля рядків, імпорт і експорт, Touch ID, автоблокування.
+- First version: an encrypted vault with a password and recovery key, projects, line tags and tasks, import and export, Touch ID, auto-lock.
