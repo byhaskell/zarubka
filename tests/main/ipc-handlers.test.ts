@@ -28,9 +28,12 @@ const shortcuts = new Set<string>()
 vi.mock('electron', () => ({
   app: { isPackaged: true, getPath: () => userData },
   ipcMain: { handle: (name: string, fn: Handler) => handlers.set(name, fn) },
+  ClipboardItem: class {
+    constructor(readonly items: Record<string, string>) {}
+  },
   clipboard: {
-    writeText: (t: string) => {
-      clipboardText = t
+    write: async ([item]: { items: Record<string, string> }[]) => {
+      clipboardText = item.items['text/plain']
     },
     readText: async () => clipboardText,
     clear: () => {

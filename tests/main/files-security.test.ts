@@ -4,13 +4,18 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 let clipboardText = ''
+let clipboardItem: Record<string, string> = {}
 let readFails = false
 let openPaths: string[] = []
 
 vi.mock('electron', () => ({
+  ClipboardItem: class {
+    constructor(readonly items: Record<string, string>) {}
+  },
   clipboard: {
-    writeText: (t: string) => {
-      clipboardText = t
+    write: async ([item]: { items: Record<string, string> }[]) => {
+      clipboardItem = item.items
+      clipboardText = item.items['text/plain']
     },
     readText: async () => {
       if (readFails) throw new Error('clipboard busy')
@@ -37,6 +42,16 @@ beforeEach(() => {
 
 describe('clipboard', () => {
   afterEach(() => vi.useRealTimers())
+
+  test('a copied secret is marked for clipboard history managers to skip', async () => {
+    await files.copyRecoveryKey('secret')
+    expect(clipboardItem).toEqual({
+      'text/plain': 'secret',
+      'electron application/osclipboard;format="org.nspasteboard.ConcealedType"': '',
+      'electron application/osclipboard;format="ExcludeClipboardContentFromMonitorProcessing"': '',
+      'electron application/osclipboard;format="x-kde-passwordManagerHint"': 'secret'
+    })
+  })
 
   test('a second copy restarts the countdown; the old timer does not clear it early', async () => {
     vi.useFakeTimers()

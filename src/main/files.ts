@@ -1,4 +1,4 @@
-import { type BrowserWindow, clipboard, dialog, shell } from 'electron'
+import { type BrowserWindow, ClipboardItem, clipboard, dialog, shell } from 'electron'
 import { chmod, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { ProjectText } from '../shared/types'
@@ -20,11 +20,19 @@ export async function writePrivateFile(path: string, data: string | Buffer): Pro
   await chmod(path, 0o600)
 }
 
+const RAW = (format: string): string => `electron application/osclipboard;format="${format}"`
+// clipboard history managers skip entries carrying these: macOS, Windows, KDE Klipper
+const CONCEALED = {
+  [RAW('org.nspasteboard.ConcealedType')]: '',
+  [RAW('ExcludeClipboardContentFromMonitorProcessing')]: '',
+  [RAW('x-kde-passwordManagerHint')]: 'secret'
+}
+
 let copiedKey: string | null = null
 let clearTimer: NodeJS.Timeout | undefined
 
 export async function copyRecoveryKey(key: string): Promise<void> {
-  await clipboard.writeText(key)
+  await clipboard.write([new ClipboardItem({ 'text/plain': key, ...CONCEALED })])
   copiedKey = key
   // restart the countdown, or an older copy's timer would clear this one early
   clearTimeout(clearTimer)

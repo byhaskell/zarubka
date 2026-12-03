@@ -49,7 +49,7 @@ Each project is one continuous text, like a plain md or txt file. You can tag in
 
 - **Tags next to lines.** `#доступи` ("credentials") next to a server name tags the whole block down to the next empty line. Clicking a tag shows such blocks from all projects.
 - **Tasks right in the text.** `- [ ]` becomes a checkbox, and the Tasks list gathers everything open from all projects and subprojects.
-- **Passwords stay off the screen.** Values in `#доступи` blocks are shown as dots, the `⧉` button copies them, and the clipboard is cleared a minute later.
+- **Passwords stay off the screen.** Values in `#доступи` blocks are shown as dots, the `⧉` button copies them marked as hidden from clipboard history, and the clipboard is cleared a minute later.
 - **Subprojects, a 30-day trash, Cmd+K** to jump to a project, find and replace.
 - **Daily encrypted auto-backup** to a folder of your choice, for example in iCloud Drive.
 - **Touch ID via the Secure Enclave.** The vault key is wrapped with a hardware key that never leaves the chip.
@@ -119,7 +119,7 @@ Lines carry markers: a tag icon on the tagged line and a colored bar along its b
 
 ### Credentials on screen
 
-In `#доступи` blocks, values after `:` are shown as `••••••••` (a line without `:` is hidden entirely). A value becomes visible when you hover over the line or put the cursor in it. The `⧉` button at the end of the line copies the value; a minute later it is removed from the clipboard.
+In `#доступи` blocks, values after `:` are shown as `••••••••` (a line without `:` is hidden entirely). A value becomes visible when you hover over the line or put the cursor in it. The `⧉` button at the end of the line copies the value, marked so that clipboard history managers (and Windows clipboard history) skip it; a minute later it is removed from the clipboard.
 
 ### Tasks
 

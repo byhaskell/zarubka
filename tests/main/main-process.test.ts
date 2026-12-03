@@ -88,9 +88,12 @@ vi.mock('electron', () => ({
     on: (name: string, fn: Listener) => powerEvents.on(name, fn),
     getSystemIdleTime: () => idleSeconds
   },
+  ClipboardItem: class {
+    constructor(readonly items: Record<string, string>) {}
+  },
   clipboard: {
-    writeText: (t: string) => {
-      clipboardText = t
+    write: async ([item]: { items: Record<string, string> }[]) => {
+      clipboardText = item.items['text/plain']
     },
     readText: async () => clipboardText,
     clear: () => {
