@@ -33,7 +33,7 @@ The full file format description and an independent decryptor: [vault-format.md]
 ## Supply chain
 
 - Releases: `SHA256SUMS.txt`, an SBOM (CycloneDX) and a GitHub build provenance attestation; GitHub Actions are pinned to commit SHAs.
-- **CI** workflow: lint, typecheck and tests on every push and PR, including Dependabot PRs; dependency install scripts don't run.
+- **CI** workflow: lint, typecheck and tests with a 100% coverage gate on Linux, plus the tests on Windows and macOS, on every push and PR, including Dependabot PRs; dependency install scripts don't run.
 - **Security** workflow: `npm audit --audit-level=high`, gitleaks and [zizmor](https://docs.zizmor.sh) (an audit of the workflows themselves) on every push, PR and weekly.
 - **CodeQL** (`security-extended`) analyzes TypeScript and the workflows; **OpenSSF Scorecard** rates the repository weekly and publishes the result on [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
 - CodeQL, zizmor and Scorecard findings go to the Security → Code scanning tab.
