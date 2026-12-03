@@ -10,6 +10,9 @@ export type Project = {
 
 export type TagStyle = { name: string; icon: string; color: string }
 
+/** Pasted images: WebP bytes in base64, keyed by the first 16 hex of their SHA-256. */
+export type Attachments = Record<string, string>
+
 /** A deleted project, kept for 30 days. */
 export type TrashEntry = { project: Project; deletedAt: string }
 
@@ -18,6 +21,8 @@ export type VaultData = {
   /** Missing in vaults from before 0.3. */
   trash?: TrashEntry[]
   tags: TagStyle[]
+  /** Missing in vaults from before 0.6: no images. */
+  attachments?: Attachments
   settings: {
     autoLockMinutes: number
     /** Missing in vaults from before 0.2: treat as on. */

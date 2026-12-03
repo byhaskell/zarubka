@@ -42,3 +42,10 @@ test('maskRefs leaves a line of a project it was not given as is', () => {
   const refs = [{ projectId: 'gone', projectName: 'G', line: 0, text: 'pass: open' }]
   expect(maskRefs(refs, [])).toEqual(refs)
 })
+
+test('an image line in a #доступи block is not a secret', () => {
+  const ref = '![](att:0123456789abcdef)'
+  expect(secretRanges(`srv #доступи\n${ref}\nvpn: ${ref}\npass: x`)).toEqual([
+    { line: 3, from: 6, to: 7, value: 'x' }
+  ])
+})

@@ -25,7 +25,8 @@ const piece = fc.oneof(
     '\n\n',
     ' ',
     '/#a',
-    '&#1'
+    '&#1',
+    '![](att:0123456789abcdef)'
   )
 )
 const text = fc.array(piece, { maxLength: 30 }).map((parts) => parts.join(''))
@@ -55,6 +56,15 @@ test('secret ranges point inside their line', () => {
         expect(r.to).toBeLessThanOrEqual(lines[r.line].length)
         expect(lines[r.line].slice(r.from, r.to)).toBe(r.value)
       }
+    }),
+    { numRuns: 1000 }
+  )
+})
+
+test('secret values never consist of just an image reference', () => {
+  fc.assert(
+    fc.property(text, (t) => {
+      for (const r of secretRanges(t)) expect(r.value).not.toBe('![](att:0123456789abcdef)')
     }),
     { numRuns: 1000 }
   )

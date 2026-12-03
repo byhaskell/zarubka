@@ -1,3 +1,4 @@
+import { blankAttachmentRefs } from './attachments'
 import { lineTags, tagBlocks } from './tags'
 import type { LineRef, Project } from './types'
 
@@ -19,13 +20,15 @@ export function secretRanges(content: string): SecretRange[] {
       const text = lines[line]
       // a line carrying its own #доступи is a heading of the next block, not a secret
       if (lineTags(text).includes(SECRET_TAG)) continue
-      const colon = text.indexOf(':')
-      const start = colon + 1
-      const rest = text.slice(start)
-      const value = rest.trim()
-      if (!value) continue
+      // an image is blurred by the editor instead; its reference is never a value to mask or copy
+      const visible = blankAttachmentRefs(text)
+      const start = visible.indexOf(':') + 1
+      const rest = visible.slice(start)
+      const trimmed = rest.trim()
+      if (!trimmed) continue
       const from = start + rest.length - rest.trimStart().length
-      ranges.push({ line, from, to: from + value.length, value })
+      const to = from + trimmed.length
+      ranges.push({ line, from, to, value: text.slice(from, to) })
     }
   }
   return ranges
