@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { passwordProblem } from './password'
+import { isWeakPassword, passwordProblem } from './password'
 import { focusOnMount } from '../focusOnMount'
 
 export function NewPassword({
@@ -35,6 +35,11 @@ export function NewPassword({
         onChange={(e) => update(password, e.target.value)}
       />
       {password && repeat && problem && <p className="error">{problem}</p>}
+      {!problem && isWeakPassword(password) && (
+        <p className="hint">
+          Слабкий пароль: його можна підібрати. Надійніше 12+ символів або кілька випадкових слів.
+        </p>
+      )}
     </>
   )
 }

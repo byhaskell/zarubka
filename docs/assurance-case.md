@@ -12,7 +12,7 @@ Claim: **the contents of Zarubka notes cannot be read by anyone who doesn't know
 - malicious content that ends up in the interface (pasted text, an imported file) trying to break out of the window;
 - tampering with the installer or its build.
 
-**Out of scope:** malware running as your user while the vault is unlocked; physical access to an unlocked computer; a weak password you chose yourself (the app requires at least 8 characters and makes every attempt expensive with scrypt, but doesn't forbid weak passwords).
+**Out of scope:** malware running as your user while the vault is unlocked; physical access to an unlocked computer; a weak password you chose yourself (the app requires at least 8 characters and makes every attempt expensive with scrypt, and warns about a common or short one, but doesn't forbid weak passwords).
 
 ## 2. Trust boundaries
 

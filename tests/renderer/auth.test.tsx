@@ -62,6 +62,7 @@ test('setup validates the new password before creating the vault', async () => {
   expect(create.disabled).toBe(true)
   type('Повторіть пароль', 'correct horse')
   expect(create.disabled).toBe(false)
+  expect(screen.queryByText(/Слабкий пароль/)).toBeNull()
   api.setup.mockRejectedValueOnce(
     new Error("Error invoking remote method 'setup': Error: disk full")
   )
@@ -259,6 +260,18 @@ test('a system lock waits for the Mac to unlock before prompting Touch ID', asyn
 
   await act(async () => listeners.systemUnlock?.())
   await waitFor(() => expect(api.unlockWithBiometric).toHaveBeenCalledTimes(2))
+})
+
+test('a weak new password gets a hint but can still be used', async () => {
+  installApi({ vault: 'new' })
+  render(<App />)
+  await screen.findByRole('heading', { name: 'Створіть майстер-пароль' })
+  type('Майстер-пароль', 'qwerty123')
+  type('Повторіть пароль', 'qwerty123')
+  expect(screen.getByText(/Слабкий пароль/)).toBeTruthy()
+  expect(
+    (screen.getByRole('button', { name: 'Створити сховище' }) as HTMLButtonElement).disabled
+  ).toBe(false)
 })
 
 test('a user lock from main shows the lock screen', async () => {

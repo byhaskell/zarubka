@@ -80,7 +80,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 
 ## First launch
 
-1. Set a master password (at least 8 characters).
+1. Set a master password (at least 8 characters). The app warns you if it looks easy to guess.
 2. Save the **recovery key**, a string like `ABCD-EFGH-…`. Without the password and without this key nobody can open the notes, neither you nor anyone else.
 3. On macOS the app offers to sign in with Touch ID.
 4. You can import existing md/txt files right away: each file becomes a project with the same name.
