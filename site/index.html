@@ -240,6 +240,9 @@
         padding-left: 12px;
         border-left: 3px solid var(--accent);
       }
+      .security > pre + p {
+        margin: 16px 0 0;
+      }
       pre {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -445,7 +448,7 @@
             <p>
               Вікно працює в пісочниці без доступу до системи. Кожна команда перевіряється, а
               шляхи до файлів беруться лише з системних діалогів. Electron Fuses вимикають
-              налагодження й запуск чужого коду.
+              налагодження, а підмінений архів з кодом програма відмовиться запускати.
             </p>
           </div>
           <div>
@@ -453,6 +456,29 @@
             <p>
               Тека даних закрита від інших користувачів, сховище записується атомарно, а
               пошкоджений чи підроблений файл просто не відкриється.
+            </p>
+          </div>
+          <div>
+            <h3>Не видно на демонстрації екрана</h3>
+            <p>
+              На Windows Zoom, Meet і записи екрана бачать замість Zarubka порожнє вікно. Вимикається
+              в налаштуваннях, якщо треба показати нотатки.
+            </p>
+          </div>
+          <div>
+            <h3>Перевіряють незалежні інструменти</h3>
+            <p>
+              Кожен коміт проходить CodeQL, zizmor, gitleaks і <code>npm audit</code>, а OpenSSF
+              Scorecard щотижня публічно оцінює, як захищений репозиторій і збирання.
+            </p>
+          </div>
+          <div>
+            <h3>Відкриті до перевірки</h3>
+            <p>
+              Код відкритий під MIT. Знайшли вразливість — напишіть приватно через
+              <a href="https://github.com/byhaskell/zarubka/security/advisories/new">GitHub</a>,
+              порядок описаний у
+              <a href="https://github.com/byhaskell/zarubka/blob/main/SECURITY.md">SECURITY.md</a>.
             </p>
           </div>
         </div>
@@ -467,6 +493,12 @@
         </p>
         <pre><code>shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka</code></pre>
+        <p>
+          Незалежна оцінка репозиторію:
+          <a href="https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka"
+            >OpenSSF Scorecard</a
+          >.
+        </p>
       </section>
 
       <section class="first-run">

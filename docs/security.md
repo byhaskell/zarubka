@@ -17,6 +17,8 @@
 | Буфер обміну очищується через 60 с, при блокуванні й виході (якщо там досі наш текст) | `src/main/files.ts` |
 | Автоблокування: таймер бездіяльності в renderer; main додатково блокує сам, якщо система бездіяльна довше за налаштований час, а renderer не відповів | `src/main/index.ts` |
 | Touch ID: ключ Secure Enclave з `biometryCurrentSet` | `native/touchid.swift`, `src/main/biometric.ts` |
+| Вікно приховане від запису екрана й демонстрації (`setContentProtection`), вимикається в налаштуваннях | `src/main/index.ts` |
+| Electron Fuses: без `RunAsNode`, `NODE_OPTIONS` і `--inspect`; код лише з `app.asar`, хеш заголовка якого вбудований у програму й перевіряється при запуску | `electron-builder.yml` |
 
 ## Логування
 
@@ -27,12 +29,20 @@
 ## Ланцюжок постачання
 
 - Релізи: `SHA256SUMS.txt`, SBOM (CycloneDX) і GitHub build provenance attestation; GitHub Actions прив'язані до SHA комітів.
-- Workflow **Security**: `npm audit --audit-level=high` і gitleaks на кожен push, PR і щотижня.
+- Workflow **CI**: lint, typecheck і тести на кожен push і PR, зокрема на PR від Dependabot; install-скрипти залежностей не запускаються.
+- Workflow **Security**: `npm audit --audit-level=high`, gitleaks і [zizmor](https://docs.zizmor.sh) (аудит самих workflow) на кожен push, PR і щотижня.
+- **CodeQL** (`security-extended`) аналізує TypeScript і workflow; **OpenSSF Scorecard** щотижня оцінює репозиторій і публікує результат на [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
+- Знахідки CodeQL, zizmor і Scorecard потрапляють у вкладку Security → Code scanning.
+- Релізний workflow не використовує кеш залежностей (щоб отруєний кеш не потрапив в інсталятор), checkout не зберігає токен, а реліз публікується через `gh`, без сторонніх дій з правом запису.
 - Dependabot щотижня оновлює npm-залежності й Actions.
 - `overrides` у `package.json` піднімають `tar` і `minimatch` у ланцюжку `electron-builder` до версій без відомих вразливостей; приберіть їх, коли `electron-builder` оновить ці залежності сам.
 
 ## Відомі обмеження
 
+- Як повідомити про вразливість — у [SECURITY.md](../SECURITY.md).
 - Немає Apple Developer ID і підпису Windows: Gatekeeper і SmartScreen попереджають при першому запуску; справжність файлу перевіряється атестацією (див. README).
+- Захист від запису екрана надійний на Windows. На macOS 15 і новіших програми на ScreenCaptureKit (зокрема сучасні Zoom і Meet) можуть усе одно бачити вікно, а публічного API, щоб це заборонити, Apple не дає.
+- Перевірка цілісності `app.asar` без справжнього підпису програми не зупинить того, хто може переписати й сам бінарник: це захист від підміни лише архіву з кодом.
+- `GrantFileProtocolExtraPrivileges` лишається увімкненим: інтерфейс завантажується з `file://` всередині `app.asar`, і без цього Fuse сторінка не відкривається.
 - macOS не дає позначити текст у буфері як конфіденційний через API Electron, тож менеджери історії буфера можуть зберегти скопійований секрет.
 - `lock()` затирає нулями буфер з ключем сховища в main, але JS не дає контролювати копії в пам'яті: розшифровані нотатки в renderer — звичайні рядки V8, і їх прибирає збирач сміття, коли захоче. Захист пам'яті від процесу з правами вашого користувача поза моделлю загроз.

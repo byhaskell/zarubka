@@ -13,7 +13,10 @@
   <a href="https://github.com/byhaskell/zarubka/releases"><img src="https://img.shields.io/github/downloads/byhaskell/zarubka/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&color=2f6f5e" alt="Завантаження" /></a>
   <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=e0a043" alt="Зірки на GitHub" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/release.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/release.yml/badge.svg" alt="Release" /></a>
+  <a href="https://github.com/byhaskell/zarubka/actions/workflows/ci.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/security.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
+  <a href="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka"><img src="https://api.scorecard.dev/projects/github.com/byhaskell/zarubka/badge" alt="OpenSSF Scorecard" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&color=2f6f5e" alt="Ліцензія MIT" /></a>
 </p>
 
@@ -30,7 +33,8 @@
   <a href="https://byhaskell.github.io/zarubka/"><b>Сторінка завантаження</b></a> ·
   <a href="#завантаження">Файли</a> ·
   <a href="#доступ-і-захист">Як захищено</a> ·
-  <a href="docs/security.md">Модель загроз</a>
+  <a href="docs/security.md">Модель загроз</a> ·
+  <a href="SECURITY.md">Повідомити про вразливість</a>
 </p>
 
 ![Вікно Zarubka: проєкти й субпроєкти ліворуч, текст праворуч; доступи сховані крапками, біля них кнопки копіювання](site/screenshot.jpg)
@@ -46,6 +50,7 @@
 - **Щоденний зашифрований автобекап** у вибрану теку, наприклад в iCloud Drive.
 - **Touch ID через Secure Enclave.** Ключ сховища загорнутий апаратним ключем, який не покидає чип.
 - **Блокується сама:** після бездіяльності, при блокуванні екрана, перед сном. Навіть коли вікно зависло.
+- **Ховається від демонстрації екрана.** На Windows Zoom, Meet і записи екрана бачать замість Zarubka порожнє вікно.
 - **Перевірювані релізи.** До кожного файлу є SHA-256, атестація GitHub про походження збірки та SBOM.
 
 | Усі доступи з усіх проєктів | Задачі з усіх проєктів | Вхід через Touch ID |
@@ -166,13 +171,15 @@ user: deploy         ← теж під тегом
 
 - **Жодного мережевого запиту.** Content-Security-Policy забороняє вікну з'єднання (`connect-src 'none'`), оновлень і телеметрії немає.
 - **Ізольоване вікно.** Інтерфейс працює в пісочниці Chromium без доступу до Node.js. Основний процес приймає команди лише від власної сторінки програми, перевіряє тип і довжину кожного аргументу, а шлях до файлу ніколи не бере з інтерфейсу, лише з власних діалогів.
-- **Захищений бінарник.** Electron Fuses вимикають запуск як Node.js, `NODE_OPTIONS` і налагоджувач, а код завантажується тільки з архіву самої програми (`app.asar`), не з підкладених поруч файлів.
+- **Захищений бінарник.** Electron Fuses вимикають запуск як Node.js, `NODE_OPTIONS` і налагоджувач. Код завантажується тільки з архіву самої програми (`app.asar`), а його хеш вбудований у програму: підмінений архів не запуститься.
+- **Прихована від запису екрана.** Вікно позначене як закрите для захоплення (Налаштування → Запис екрана). На Windows це працює надійно; на macOS 15 і новіших частина програм запису все одно бачить вікно, бо Apple не дає це заборонити.
 - **Ключі не лишаються в пам'яті.** Після блокування ключ сховища й проміжні ключі затираються нулями, буфер обміну з ключем відновлення очищується.
 - **Файли бачите лише ви.** Тека даних має права `700`, сховище, ключ Touch ID, експорт і ключ відновлення — `600`.
 - **Запис без втрат.** Сховище записується атомарно через тимчасовий файл з `fsync`, а залишки після збою прибираються при старті. Пошкоджений чи підроблений файл не відкриється: кожне поле перевіряється до розшифрування, а дані — після.
-- **Перевірено тестами:** криптоконтейнер, сесія, валідація IPC, імпорт, Touch ID-помічник і автоблокування покриті тестами. Кожен реліз збирається лише після тестів і `npm audit`, а кожен коміт додатково проходить `gitleaks`.
+- **Перевірено тестами:** криптоконтейнер, сесія, валідація IPC, імпорт, Touch ID-помічник і автоблокування покриті тестами. Тести, lint і typecheck проходять на кожен коміт і PR.
+- **Перевіряють незалежні інструменти.** Кожен коміт аналізують CodeQL (код і workflow), zizmor (безпека GitHub Actions), gitleaks (секрети) і `npm audit`. OpenSSF Scorecard щотижня оцінює, як захищений сам репозиторій і процес збирання, і публікує оцінку на [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
 
-Докладно про модель загроз і обмеження — у [docs/security.md](docs/security.md).
+Докладно про модель загроз і обмеження — у [docs/security.md](docs/security.md). Знайшли вразливість? Напишіть приватно, як описано в [SECURITY.md](SECURITY.md).
 
 ## Перевірка завантаженого файлу
 
