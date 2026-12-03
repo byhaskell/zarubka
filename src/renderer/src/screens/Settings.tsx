@@ -232,6 +232,28 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
 
         <Biometric />
 
+        {!navigator.platform.startsWith('Linux') && (
+          <section>
+            <h2>Запис екрана</h2>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={data.settings.contentProtection !== false}
+                onChange={(e) => {
+                  const contentProtection = e.target.checked
+                  update((d) => ({ ...d, settings: { ...d.settings, contentProtection } }))
+                }}
+              />
+              Ховати вікно від запису екрана, демонстрації й скриншотів
+            </label>
+            <p className="hint">
+              На Windows записи екрана й демонстрація в Zoom чи Meet бачать замість Zarubka порожнє
+              вікно. На macOS 15 і новіших частина програм усе одно бачить вікно: Apple не дає це
+              заборонити. Вимкніть, якщо треба показати нотатки на дзвінку чи зробити скриншот.
+            </p>
+          </section>
+        )}
+
         <section>
           <h2>Редактор</h2>
           <label className="check">

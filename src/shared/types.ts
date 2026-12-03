@@ -24,6 +24,8 @@ export type VaultData = {
     markdownHighlight?: boolean
     /** Folder for daily encrypted copies of the vault; unset = no backups. */
     backupDir?: string
+    /** Hide the window from screen capture and sharing; missing = on. */
+    contentProtection?: boolean
   }
 }
 

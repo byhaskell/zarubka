@@ -22,6 +22,7 @@ test('vault data: accepts what the app produces', () => {
   data.projects.push(project, { ...project, id: 'p2', parentId: 'p1' })
   data.trash = [{ project: { ...project, id: 't1' }, deletedAt: project.createdAt }]
   data.settings.backupDir = '/Users/me/Backups'
+  data.settings.contentProtection = false
   expect(isVaultData(data)).toBe(true)
 })
 
@@ -31,6 +32,7 @@ test('vault data: rejects wrong shapes and relative backup paths', () => {
   expect(isVaultData({ ...data, projects: [{ ...project, content: 1 }] })).toBe(false)
   expect(isVaultData({ ...data, settings: { ...data.settings, autoLockMinutes: 0 } })).toBe(false)
   expect(isVaultData({ ...data, settings: { ...data.settings, backupDir: '../x' } })).toBe(false)
+  expect(isVaultData({ ...data, settings: { ...data.settings, contentProtection: 1 } })).toBe(false)
 })
 
 test('project texts', () => {

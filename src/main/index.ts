@@ -15,6 +15,7 @@ let mainWindow: BrowserWindow | null = null
 let session: Session
 let quitting = false
 let autoLockMinutes: number | null = null
+let contentProtection = true
 
 function createWindow(): BrowserWindow {
   mainWindow = new BrowserWindow({
@@ -35,6 +36,7 @@ function createWindow(): BrowserWindow {
     }
   })
 
+  mainWindow.setContentProtection(contentProtection)
   mainWindow.on('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => (mainWindow = null))
 
@@ -145,7 +147,11 @@ if (!app.requestSingleInstanceLock()) {
       () => {
         if (quitting) app.quit()
       },
-      (data) => (autoLockMinutes = data.settings.autoLockMinutes)
+      (data) => {
+        autoLockMinutes = data.settings.autoLockMinutes
+        contentProtection = data.settings.contentProtection !== false
+        mainWindow?.setContentProtection(contentProtection)
+      }
     )
     setInterval(lockIfSystemIdle, IDLE_CHECK_MS)
     powerMonitor.on('lock-screen', () => lockSoon('system'))

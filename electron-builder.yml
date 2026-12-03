@@ -17,6 +17,7 @@ electronFuses:
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
   resetAdHocDarwinSignature: true
 mac:
   extraResources:

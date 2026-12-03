@@ -77,6 +77,7 @@ export function isVaultData(v: unknown): v is VaultData {
     !arrayOf(v.tags, isTagStyle) ||
     !isAutoLockMinutes(s.autoLockMinutes) ||
     !optional(s.markdownHighlight, isBoolean) ||
+    !optional(s.contentProtection, isBoolean) ||
     !optional(s.backupDir, isAbsolutePath)
   )
     return false
