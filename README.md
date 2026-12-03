@@ -17,6 +17,7 @@
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/security.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka"><img src="https://api.scorecard.dev/projects/github.com/byhaskell/zarubka/badge" alt="OpenSSF Scorecard" /></a>
+  <a href="https://www.bestpractices.dev/projects/17452"><img src="https://www.bestpractices.dev/projects/17452/badge" alt="OpenSSF Best Practices" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&color=2f6f5e" alt="Ліцензія MIT" /></a>
 </p>
 
@@ -194,7 +195,11 @@ gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka
 
 ## Розробка
 
-Запуск з коду, тести, збірка інсталяторів і випуск версій описані в [docs/build.md](docs/build.md).
+Запуск з коду, тести, збірка інсталяторів і випуск версій описані в [docs/build.md](docs/build.md). Як повідомити про помилку чи запропонувати зміну — у [CONTRIBUTING.md](CONTRIBUTING.md), що змінилося у версіях — у [CHANGELOG.md](CHANGELOG.md).
+
+## In English
+
+Zarubka is an encrypted, local-only notes app for macOS, Windows and Linux. Each project is one plain-text note; tags such as `#credentials` mark a line and the block below it, `- [ ]` lines become tasks, and one click lists every task or tagged block across all projects. Notes are encrypted with AES-256-GCM under a scrypt-derived key and never leave your computer. The UI is in Ukrainian; bug reports and pull requests in English are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). The vault format is documented in [docs/vault-format.md](docs/vault-format.md).
 
 ## Ліцензія
 

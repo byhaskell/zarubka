@@ -91,6 +91,9 @@ jobs:
         with:
           subject-path: installers/*
       - name: Publish release
-        run: gh release create "$GITHUB_REF_NAME" installers/* --verify-tag --generate-notes
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p = ($2 == v)} p' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" installers/* --verify-tag --notes-file notes.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

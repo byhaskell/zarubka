@@ -57,9 +57,10 @@ Touch ID працює через хелпер [native/touchid.swift](../native/t
 
 ## Випуск версії
 
-1. `npm version patch` (або `minor` / `major`): змінює версію в `package.json` і створює тег `vX.Y.Z`.
-2. `git push --follow-tags`.
-3. Workflow **Release** збирає інсталятори на macOS, Windows і Linux та публікує GitHub Release з файлами:
+1. Додайте в [CHANGELOG.md](../CHANGELOG.md) розділ `## X.Y.Z — РРРР-ММ-ДД` з тим, що змінилося для користувача. Workflow публікує його як опис релізу, а тест `tests/changelog.test.ts` не пропустить версію без такого розділу.
+2. `npm version patch` (або `minor` / `major`): змінює версію в `package.json` і створює тег `vX.Y.Z`.
+3. `git push --follow-tags`.
+4. Workflow **Release** збирає інсталятори на macOS, Windows і Linux та публікує GitHub Release з файлами:
    `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg`, `Zarubka-windows-setup.exe`, `Zarubka-linux.AppImage`, `Zarubka-linux.deb`.
    Назви файлів не містять версії, тому посилання `releases/latest/download/<файл>` на сторінці завантаження завжди ведуть на останню версію.
 
