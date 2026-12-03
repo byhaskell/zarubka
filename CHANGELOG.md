@@ -2,6 +2,14 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.5.2 — 2026-12-03
+
+- The documentation is now in English, and the [download page](https://byhaskell.github.io/zarubka/) has English and [Ukrainian](https://byhaskell.github.io/zarubka/uk/) versions. The app interface is still Ukrainian.
+- New guides: updating and uninstalling (README), verifying a release with a reproducible build ([docs/build.md](docs/build.md)), the architecture ([docs/architecture.md](docs/architecture.md)) and the security assurance case ([docs/assurance-case.md](docs/assurance-case.md)).
+- The project now has a [Code of Conduct](CODE_OF_CONDUCT.md), [governance](GOVERNANCE.md) and a [roadmap](ROADMAP.md); contributions are signed off under the DCO.
+- Tests cover 100% of the code, and CI fails if coverage drops.
+- The app works the same as in 0.5.1: updating is optional.
+
 ## 0.5.1 — 2026-12-03
 
 - The vault format is openly documented ([docs/vault-format.md](docs/vault-format.md)), and a Python decryptor opens a vault, backup or export without Zarubka.
