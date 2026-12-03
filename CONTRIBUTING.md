@@ -25,6 +25,7 @@ How to run the project and build installers: [docs/build.md](docs/build.md).
   - Swift (`native/`): the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/).
   - Python (`tools/`): [PEP 8](https://peps.python.org/pep-0008/), only the standard library and `cryptography`.
 - **New functionality comes with tests** in `tests/`, and a bug fix comes with a test that reproduces the bug. Coverage must stay at 100% for statements, branches, functions and lines: CI fails otherwise. Remove a branch that guards an impossible state instead of testing it; coverage-ignore comments are not accepted.
+- Code that parses user text or files gets a property-based fuzz test next to the existing ones in `tests/*/fuzz.test.ts`.
 - The vault format ([docs/vault-format.md](docs/vault-format.md)) changes only with a new `version` number and in a way that keeps old vaults opening.
 - A code comment goes only where the reason for a decision isn't visible from the code.
 - User-visible changes are described in [CHANGELOG.md](CHANGELOG.md).

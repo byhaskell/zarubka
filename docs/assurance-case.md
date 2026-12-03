@@ -56,6 +56,7 @@ Claim: **the contents of Zarubka notes cannot be read by anyone who doesn't know
 ## 5. Evidence
 
 - Automated tests (`npm test`) for cryptography, the container, the session, IPC, validation, import, auto-lock and the interface, with 100% statement, branch, function and line coverage; they run on every commit.
+- Fuzzing with [fast-check](https://fast-check.dev) (`tests/*/fuzz.test.ts`), run with every test run: arbitrary text through tag, task and credential parsing; arbitrary JSON and file contents through the vault and import checks; tampered wrapped keys and data must never open.
 - Static analysis: CodeQL (`security-extended`), Biome, TypeScript strict, zizmor; OpenSSF Scorecard.
 - The format test vector ([vault-format.md](vault-format.md)) and the independent decryptor.
 - Known limitations are listed openly in the "Known limitations" section of [security.md](security.md).
