@@ -1,0 +1,409 @@
+import { mkdtempSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import type { Session } from '../../src/main/session'
+import type { LockReason, VaultData } from '../../src/shared/types'
+
+type Listener = (...args: unknown[]) => unknown
+type Emitter = {
+  listeners: Map<string, Listener[]>
+  emit: (name: string, ...args: unknown[]) => unknown
+}
+
+const emitter = (): Emitter & { on: (name: string, fn: Listener) => void } => {
+  const listeners = new Map<string, Listener[]>()
+  return {
+    listeners,
+    on: vi.fn((name: string, fn: Listener) => {
+      listeners.set(name, [...(listeners.get(name) ?? []), fn])
+    }),
+    emit: (name, ...args) => {
+      let result: unknown
+      for (const fn of listeners.get(name) ?? []) result = fn(...args)
+      return result
+    }
+  }
+}
+
+class FakeWindow {
+  static created: FakeWindow[] = []
+  events = emitter()
+  on = this.events.on
+  webContents = { send: vi.fn() }
+  minimized = false
+  visible = false
+  focused = false
+  setContentProtection = vi.fn()
+  loadURL = vi.fn()
+  loadFile = vi.fn()
+  show = vi.fn(() => {
+    this.visible = true
+  })
+  hide = vi.fn(() => {
+    this.visible = false
+  })
+  focus = vi.fn(() => {
+    this.focused = true
+  })
+  restore = vi.fn(() => {
+    this.minimized = false
+  })
+  isMinimized = (): boolean => this.minimized
+  isVisible = (): boolean => this.visible
+  isFocused = (): boolean => this.focused
+  constructor(readonly options: Record<string, unknown>) {
+    FakeWindow.created.push(this)
+  }
+}
+
+let userData: string
+let singleInstance: boolean
+let packaged: boolean
+let idleSeconds: number
+let clipboardText: string
+let appEvents: ReturnType<typeof emitter>
+let powerEvents: ReturnType<typeof emitter>
+
+const app = {
+  get isPackaged() {
+    return packaged
+  },
+  requestSingleInstanceLock: () => singleInstance,
+  quit: vi.fn(),
+  on: (name: string, fn: Listener) => appEvents.on(name, fn),
+  whenReady: vi.fn(() => Promise.resolve()),
+  getPath: () => userData
+}
+const Menu = {
+  buildFromTemplate: vi.fn((template: unknown) => template),
+  setApplicationMenu: vi.fn()
+}
+
+vi.mock('electron', () => ({
+  app,
+  BrowserWindow: FakeWindow,
+  Menu,
+  powerMonitor: {
+    on: (name: string, fn: Listener) => powerEvents.on(name, fn),
+    getSystemIdleTime: () => idleSeconds
+  },
+  clipboard: {
+    writeText: (t: string) => {
+      clipboardText = t
+    },
+    readText: async () => clipboardText,
+    clear: () => {
+      clipboardText = ''
+    }
+  }
+}))
+
+type TrayActions = { show(): void; openProject(id: string): void; lock(): void; quit(): void }
+const tray = { createTray: vi.fn((_actions: TrayActions) => {}), showTrayProjects: vi.fn() }
+vi.mock('../../src/main/tray', () => tray)
+const shortcut = { initGlobalShortcut: vi.fn((_toggle: () => void) => {}) }
+vi.mock('../../src/main/shortcut', () => shortcut)
+type RegisterArgs = [Session, string, () => FakeWindow, () => void, (data: VaultData) => void]
+const ipc = { registerIpc: vi.fn((..._args: RegisterArgs) => {}) }
+vi.mock('../../src/main/ipc', () => ipc)
+
+const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+
+async function start(): Promise<void> {
+  await import('../../src/main/index')
+  await flush()
+}
+
+const win = (): FakeWindow => FakeWindow.created[FakeWindow.created.length - 1]
+const registered = (): RegisterArgs => ipc.registerIpc.mock.calls[0]
+const session = (): Session => registered()[0]
+const trayActions = (): TrayActions => tray.createTray.mock.calls[0][0]
+const event = (): { preventDefault: ReturnType<typeof vi.fn> } => ({ preventDefault: vi.fn() })
+const lockRequests = (): LockReason[] =>
+  win()
+    .webContents.send.mock.calls.filter(([channel]) => channel === 'zarubka:lock-request')
+    .map(([, reason]) => reason as LockReason)
+
+async function unlock(): Promise<void> {
+  await session().setup('pass1234')
+}
+
+beforeEach(() => {
+  vi.resetModules()
+  vi.clearAllMocks()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+  FakeWindow.created = []
+  userData = mkdtempSync(join(tmpdir(), 'zarubka-main-'))
+  singleInstance = true
+  packaged = true
+  idleSeconds = 0
+  clipboardText = ''
+  appEvents = emitter()
+  powerEvents = emitter()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
+
+test('a second instance quits at once and touches nothing', async () => {
+  singleInstance = false
+  await start()
+  expect(app.quit).toHaveBeenCalledOnce()
+  expect(appEvents.on).not.toHaveBeenCalled()
+  expect(app.whenReady).not.toHaveBeenCalled()
+})
+
+describe('start-up', () => {
+  test('the packaged window is sandboxed, isolated, hidden from capture and loads the built page', async () => {
+    await start()
+    expect(FakeWindow.created).toHaveLength(1)
+    expect(win().options).toMatchObject({
+      show: false,
+      webPreferences: {
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        devTools: false,
+        partition: 'zarubka'
+      }
+    })
+    expect(win().setContentProtection).toHaveBeenCalledWith(true)
+    expect(win().loadFile).toHaveBeenCalledWith(expect.stringMatching(/renderer[\\/]index\.html$/))
+    expect(win().loadURL).not.toHaveBeenCalled()
+    expect(Menu.setApplicationMenu).toHaveBeenCalledOnce()
+    const roles = (Menu.buildFromTemplate.mock.calls[0][0] as { role: string }[]).map((m) => m.role)
+    expect(roles).not.toContain('viewMenu')
+    expect(registered()[1]).toBe(join(userData, 'vault.zrb'))
+    expect(tray.createTray).toHaveBeenCalledOnce()
+    expect(shortcut.initGlobalShortcut).toHaveBeenCalledOnce()
+    win().events.emit('ready-to-show')
+    expect(win().show).toHaveBeenCalled()
+  })
+
+  test.skipIf(process.platform === 'win32')(
+    'the data folder is closed to other users',
+    async () => {
+      await start()
+      expect(statSync(userData).mode & 0o777).toBe(0o700)
+    }
+  )
+
+  test('temp files a crash left next to the vault are removed', async () => {
+    const leftover = join(userData, 'vault.zrb.0123456789ab.tmp')
+    writeFileSync(leftover, 'x')
+    await start()
+    await vi.waitFor(() => expect(() => statSync(leftover)).toThrow('ENOENT'))
+  })
+
+  test('in development the dev server is loaded, with devtools and the default menu', async () => {
+    packaged = false
+    vi.stubEnv('ELECTRON_RENDERER_URL', 'http://localhost:5173')
+    await start()
+    expect(win().loadURL).toHaveBeenCalledWith('http://localhost:5173')
+    expect(win().options).toMatchObject({ webPreferences: { devTools: true } })
+    expect(Menu.setApplicationMenu).not.toHaveBeenCalled()
+  })
+})
+
+describe('window', () => {
+  test('closing only hides the window', async () => {
+    await start()
+    const e = event()
+    win().events.emit('close', e)
+    expect(e.preventDefault).toHaveBeenCalled()
+    expect(win().hide).toHaveBeenCalled()
+  })
+
+  test('after the window is gone, a second launch or activate makes a new one', async () => {
+    await start()
+    win().events.emit('closed')
+    appEvents.emit('second-instance')
+    expect(FakeWindow.created).toHaveLength(2)
+    expect(win().show).toHaveBeenCalled()
+    expect(win().focus).toHaveBeenCalled()
+    win().minimized = true
+    appEvents.emit('activate')
+    expect(win().restore).toHaveBeenCalled()
+    expect(FakeWindow.created).toHaveLength(2)
+  })
+
+  test('the global shortcut hides a focused window and shows it otherwise', async () => {
+    await start()
+    const toggle = shortcut.initGlobalShortcut.mock.calls[0][0]
+    toggle()
+    expect(win().show).toHaveBeenCalledOnce()
+    toggle()
+    expect(win().hide).toHaveBeenCalledOnce()
+  })
+
+  test('vault settings switch screen-capture protection', async () => {
+    await start()
+    const onVaultData = registered()[4]
+    const data = (contentProtection?: boolean): VaultData => ({
+      projects: [],
+      tags: [],
+      settings: { autoLockMinutes: 5, contentProtection }
+    })
+    onVaultData(data(false))
+    expect(win().setContentProtection).toHaveBeenLastCalledWith(false)
+    onVaultData(data(undefined))
+    expect(win().setContentProtection).toHaveBeenLastCalledWith(true)
+    // a window made later starts with the current setting
+    onVaultData(data(false))
+    win().events.emit('closed')
+    registered()[2]()
+    expect(win().setContentProtection).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('web contents hardening', () => {
+  test('new windows, navigation, webviews and permissions are all refused', async () => {
+    await start()
+    const contents = {
+      ...emitter(),
+      setWindowOpenHandler: vi.fn(),
+      session: { setPermissionRequestHandler: vi.fn(), setPermissionCheckHandler: vi.fn() }
+    }
+    appEvents.emit('web-contents-created', {}, contents)
+    expect(contents.setWindowOpenHandler.mock.calls[0][0]()).toEqual({ action: 'deny' })
+    for (const name of ['will-navigate', 'will-redirect', 'will-attach-webview']) {
+      const e = event()
+      contents.emit(name, e)
+      expect(e.preventDefault).toHaveBeenCalled()
+    }
+    const callback = vi.fn()
+    contents.session.setPermissionRequestHandler.mock.calls[0][0]({}, 'media', callback)
+    expect(callback).toHaveBeenCalledWith(false)
+    expect(contents.session.setPermissionCheckHandler.mock.calls[0][0]()).toBe(false)
+  })
+})
+
+describe('quitting', () => {
+  test('while locked the app quits straight away and the window may close', async () => {
+    await start()
+    const quit = event()
+    appEvents.emit('before-quit', quit)
+    expect(quit.preventDefault).not.toHaveBeenCalled()
+    const close = event()
+    win().events.emit('close', close)
+    expect(close.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('while unlocked the renderer gets to save first, then main locks and quits', async () => {
+    await start()
+    await unlock()
+    const onLocked = registered()[3]
+    onLocked()
+    expect(app.quit).not.toHaveBeenCalled()
+
+    const first = event()
+    appEvents.emit('before-quit', first)
+    expect(first.preventDefault).toHaveBeenCalled()
+    expect(lockRequests()).toEqual(['quit'])
+    // a repeated Cmd+Q is held back too and asks nothing new
+    const second = event()
+    appEvents.emit('before-quit', second)
+    expect(second.preventDefault).toHaveBeenCalled()
+    expect(lockRequests()).toEqual(['quit'])
+    // the window stays (and stays visible) until the session is locked
+    const close = event()
+    win().events.emit('close', close)
+    expect(close.preventDefault).toHaveBeenCalled()
+    expect(win().hide).not.toHaveBeenCalled()
+
+    // the renderer finished its own lock: quit right away
+    onLocked()
+    expect(app.quit).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalledTimes(2))
+    expect(session().isUnlocked()).toBe(false)
+  })
+
+  test('a copied recovery key is cleared from the clipboard before the app exits', async () => {
+    await start()
+    const plain = event()
+    appEvents.emit('will-quit', plain)
+    expect(plain.preventDefault).not.toHaveBeenCalled()
+
+    const files = await import('../../src/main/files')
+    await files.copyRecoveryKey('RK-secret')
+    const e = event()
+    appEvents.emit('will-quit', e)
+    expect(e.preventDefault).toHaveBeenCalled()
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalledOnce())
+    expect(clipboardText).toBe('')
+  })
+})
+
+describe('automatic locking', () => {
+  test('screen lock and sleep ask the renderer to lock, and main locks if it does not', async () => {
+    await start()
+    powerEvents.emit('lock-screen')
+    expect(lockRequests()).toEqual([])
+    await unlock()
+    powerEvents.emit('lock-screen')
+    powerEvents.emit('suspend')
+    expect(lockRequests()).toEqual(['system', 'system'])
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(session().isUnlocked()).toBe(false)
+    expect(tray.showTrayProjects).toHaveBeenCalledWith(null)
+  })
+
+  test('the forced lock also clears a copied recovery key', async () => {
+    await start()
+    await unlock()
+    const files = await import('../../src/main/files')
+    await files.copyRecoveryKey('RK-secret')
+    powerEvents.emit('suspend')
+    await vi.advanceTimersByTimeAsync(15_000)
+    await vi.waitFor(() => expect(clipboardText).toBe(''))
+  })
+
+  test('the Mac being unlocked or woken is passed on for Touch ID', async () => {
+    await start()
+    powerEvents.emit('unlock-screen')
+    powerEvents.emit('resume')
+    expect(win().webContents.send.mock.calls).toEqual([
+      ['zarubka:system-unlocked'],
+      ['zarubka:system-unlocked']
+    ])
+  })
+
+  test('the idle backstop locks only once the vault set a timeout and the system is idle', async () => {
+    await start()
+    await unlock()
+    idleSeconds = 3600
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(lockRequests()).toEqual([])
+
+    registered()[4]({ projects: [], tags: [], settings: { autoLockMinutes: 5 } })
+    idleSeconds = 4 * 60
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(lockRequests()).toEqual([])
+    idleSeconds = 5 * 60
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(lockRequests()).toEqual(['user'])
+  })
+})
+
+describe('tray', () => {
+  test('menu actions show the window, open a project, lock and quit', async () => {
+    await start()
+    const actions = trayActions()
+    actions.show()
+    expect(win().show).toHaveBeenCalled()
+    actions.openProject('p1')
+    expect(win().webContents.send).toHaveBeenCalledWith('zarubka:open-project', 'p1')
+    actions.lock()
+    expect(lockRequests()).toEqual([])
+    await unlock()
+    actions.lock()
+    expect(lockRequests()).toEqual(['user'])
+    actions.quit()
+    expect(app.quit).toHaveBeenCalledOnce()
+  })
+})

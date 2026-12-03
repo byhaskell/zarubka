@@ -1,0 +1,505 @@
+// @vitest-environment jsdom
+import { EditorView } from '@codemirror/view'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { Workspace } from '../../src/renderer/src/Workspace'
+import type { VaultData } from '../../src/shared/types'
+import { emptyVaultData } from '../../src/shared/types'
+import { demoData, installApi } from './api'
+
+// jsdom does not implement scrolling
+Element.prototype.scrollIntoView = () => {}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+type Store = { data: VaultData }
+
+type HarnessProps = {
+  store: Store
+  flush: () => Promise<void>
+  onLock: () => void
+  openRequest?: { id: string } | null
+  saveError?: string | null
+  saveStatus?: 'saved' | 'draft'
+}
+
+/** Keeps the vault in state so `update` re-renders, and exposes the latest data to the test. */
+function Harness(props: HarnessProps): React.JSX.Element {
+  const [data, setData] = useState(props.store.data)
+  props.store.data = data
+  return (
+    <Workspace
+      data={data}
+      update={(fn) => setData(fn)}
+      flush={props.flush}
+      saveError={props.saveError ?? null}
+      saveStatus={props.saveStatus ?? 'saved'}
+      openRequest={props.openRequest ?? null}
+      onLock={props.onLock}
+    />
+  )
+}
+
+function setup(data: VaultData = demoData(), extra: Partial<HarnessProps> = {}) {
+  const { api } = installApi({}, data)
+  const store: Store = { data }
+  const flush = vi.fn(async () => {})
+  const onLock = vi.fn()
+  const props = { store, flush, onLock, ...extra }
+  const utils = render(<Harness {...props} />)
+  const rerender = (next: Partial<HarnessProps>): void =>
+    utils.rerender(<Harness {...props} {...next} />)
+  return { api, store, flush, onLock, rerender }
+}
+
+const sidebar = () => within(document.querySelector('nav.sidebar') as HTMLElement)
+const heading = (): string => screen.getByRole('heading', { level: 1 }).textContent ?? ''
+const project = (store: Store, id: string) => store.data.projects.find((p) => p.id === id)
+const openMenu = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name: `Дії з проєктом ${name}` }))
+}
+const confirmWith = (answer: boolean) => {
+  const confirm = vi.fn(() => answer)
+  vi.stubGlobal('confirm', confirm)
+  return confirm
+}
+
+test('opens the first project with the saved status', () => {
+  setup()
+  expect(heading()).toBe('Мобільний застосунок')
+  expect(screen.getByText('Збережено')).toBeTruthy()
+  expect(document.querySelector('.cm-content')?.textContent).toContain('зібрати збірку')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a sidebar click opens another project and marks it active', () => {
+  const { flush } = setup()
+  const site = sidebar().getByRole('button', { name: 'Сайт' })
+  fireEvent.click(site)
+  expect(flush).toHaveBeenCalled()
+  expect(heading()).toBe('Сайт')
+  expect(document.querySelector('.cm-content')?.textContent).toBe('оновити портфоліо')
+  expect(site.closest('li')?.className).toBe('active')
+})
+
+test('shows the draft status and the save error banner', () => {
+  setup(demoData(), { saveStatus: 'draft', saveError: 'диск заповнений' })
+  expect(screen.getByText('Чернетка')).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Не вдалося зберегти зміни: диск заповнений.'
+  )
+})
+
+test('an empty vault starts on the task list with a hint', () => {
+  setup(emptyVaultData())
+  expect(heading()).toBe('Задачі')
+  expect(
+    screen.getByText('Невиконаних задач немає. Задача — рядок, що починається з «- [ ]».')
+  ).toBeTruthy()
+  expect(screen.getByText('Створіть перший проєкт або імпортуйте наявні файли.')).toBeTruthy()
+})
+
+test('an open request picks the project, now and later', () => {
+  const { rerender } = setup(demoData(), { openRequest: { id: 'site' } })
+  expect(heading()).toBe('Сайт')
+  rerender({ openRequest: { id: 'design' } })
+  expect(heading()).toBe('Дизайн')
+  rerender({ openRequest: { id: 'missing' } })
+  expect(heading()).toBe('Дизайн')
+  rerender({ openRequest: null })
+  expect(heading()).toBe('Дизайн')
+})
+
+test('an open request for a missing project falls back to the task list', () => {
+  setup(demoData(), { openRequest: { id: 'missing' } })
+  expect(heading()).toBe('Задачі')
+})
+
+test('typing in the editor saves the project content', () => {
+  const { store } = setup()
+  const view = EditorView.findFromDOM(document.querySelector('.cm-editor') as HTMLElement)
+  act(() => view?.dispatch({ changes: { from: 0, insert: 'нове ' } }))
+  expect(project(store, 'app')?.content.startsWith('нове ## Зустріч')).toBe(true)
+  expect(project(store, 'app')?.updatedAt).not.toBe('2026-12-01T10:00:00.000Z')
+})
+
+test('the task list toggles tasks and switches between undone and done', () => {
+  const { store, flush } = setup()
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  expect(flush).toHaveBeenCalled()
+  expect(heading()).toBe('Задачі')
+  expect(screen.getByText('Мобільний застосунок › Дизайн, рядок 1')).toBeTruthy()
+  expect(screen.getByText('- [ ] темна тема')).toBeTruthy()
+
+  const boxes = screen.getAllByRole('checkbox', { name: 'Виконано' })
+  expect(boxes).toHaveLength(2)
+  fireEvent.click(boxes[0])
+  expect(project(store, 'app')?.content.split('\n')[1]).toBe('- [x] зібрати збірку')
+  expect(screen.queryByText('- [ ] зібрати збірку')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Виконані' }))
+  expect(screen.getByText('- [x] надіслати кошторис')).toBeTruthy()
+  const done = screen.getAllByRole('checkbox', { name: 'Виконано' }) as HTMLInputElement[]
+  expect(done.every((box) => box.checked)).toBe(true)
+  fireEvent.click(done[0])
+  expect(project(store, 'app')?.content.split('\n')[1]).toBe('- [ ] зібрати збірку')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Невиконані' }))
+  expect(screen.getByText('- [ ] зібрати збірку')).toBeTruthy()
+})
+
+test('an empty done list explains itself', () => {
+  const data = emptyVaultData()
+  setup(data)
+  fireEvent.click(screen.getByRole('button', { name: 'Виконані' }))
+  expect(screen.getByText('Виконаних задач ще немає.')).toBeTruthy()
+})
+
+test('opening a result jumps to its line in the project', () => {
+  setup()
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  fireEvent.click(screen.getByText('- [ ] темна тема'))
+  expect(heading()).toBe('Дизайн')
+  expect(document.querySelector('.zr-flash')?.textContent).toBe('- [ ] темна тема')
+})
+
+test('the tag view lists tagged blocks with masked secrets', () => {
+  setup()
+  fireEvent.click(sidebar().getByRole('button', { name: /доступи/ }))
+  expect(heading()).toBe('#доступи')
+  expect(screen.getByText('Мобільний застосунок, рядок 5, ще 2 нижче')).toBeTruthy()
+  expect(screen.getByText('staging #доступи')).toBeTruthy()
+  expect(screen.queryByRole('checkbox')).toBeNull()
+
+  fireEvent.click(screen.getByText('staging #доступи'))
+  expect(heading()).toBe('Мобільний застосунок')
+})
+
+test('a styled tag without lines and an unstyled tag both appear in the sidebar', () => {
+  const data = demoData()
+  data.tags.push({ name: 'робота', icon: '🛠', color: '' })
+  data.projects[2].content = 'макет #дизайн'
+  setup(data)
+  const unstyled = sidebar().getByRole('button', { name: /дизайн/ })
+  expect(unstyled.querySelector('.tag-icon')?.textContent).toBe('#')
+  fireEvent.click(sidebar().getByRole('button', { name: /робота/ }))
+  expect(heading()).toBe('#робота')
+  expect(screen.getByText('Рядків з тегом #робота поки немає.')).toBeTruthy()
+})
+
+test('search lists matching lines with secrets masked', () => {
+  setup()
+  const input = screen.getByPlaceholderText('Пошук у всіх проєктах')
+  fireEvent.change(input, { target: { value: 'password' } })
+  expect(heading()).toBe('Пошук: password')
+  expect(screen.getByText('password: ••••••••')).toBeTruthy()
+  expect(screen.queryByText('password: s3cret')).toBeNull()
+
+  fireEvent.change(input, { target: { value: 'нема такого' } })
+  expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
+
+  fireEvent.change(input, { target: { value: '   ' } })
+  expect(heading()).toBe('Пошук: нема такого')
+})
+
+test('the trash restores a project and deletes forever only after confirmation', () => {
+  const data = demoData()
+  data.trash?.push({
+    project: {
+      id: 'arch',
+      name: 'Архів',
+      content: '',
+      createdAt: '2026-11-01T10:00:00.000Z',
+      updatedAt: '2026-11-01T10:00:00.000Z'
+    },
+    deletedAt: '2026-11-20T10:00:00.000Z'
+  })
+  const { store } = setup(data)
+  fireEvent.click(sidebar().getByRole('button', { name: /Кошик/ }))
+  expect(heading()).toBe('Кошик')
+  expect(screen.getByText(/Видалено 20 листопада\. Зникне через 30 днів/)).toBeTruthy()
+
+  const row = (name: string) => within(screen.getByText(name).closest('li') as HTMLElement)
+  fireEvent.click(row('Старе').getByRole('button', { name: 'Відновити' }))
+  expect(sidebar().getByRole('button', { name: 'Старе' })).toBeTruthy()
+  expect(store.data.trash?.map((e) => e.project.id)).toEqual(['arch'])
+
+  const confirm = confirmWith(false)
+  fireEvent.click(row('Архів').getByRole('button', { name: 'Видалити назавжди' }))
+  expect(confirm).toHaveBeenCalledWith('Видалити «Архів» назавжди? Відновити вже не вийде.')
+  expect(store.data.trash).toHaveLength(1)
+
+  confirmWith(true)
+  fireEvent.click(row('Архів').getByRole('button', { name: 'Видалити назавжди' }))
+  expect(store.data.trash).toHaveLength(0)
+  expect(screen.getByText('Кошик порожній.')).toBeTruthy()
+  expect(sidebar().queryByRole('button', { name: /Кошик/ })).toBeNull()
+})
+
+test('deleting the open project moves it with its subprojects to the trash', () => {
+  const { store } = setup()
+  const confirm = confirmWith(true)
+  openMenu('Мобільний застосунок')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
+  expect(confirm).toHaveBeenCalledWith(
+    'Видалити «Мобільний застосунок» разом із субпроєктами (1)? Його можна відновити з кошика протягом 30 днів.'
+  )
+  expect(store.data.projects.map((p) => p.id)).toEqual(['site'])
+  expect(heading()).toBe('Задачі')
+
+  fireEvent.click(sidebar().getByRole('button', { name: /Кошик/ }))
+  expect(screen.getByText(/разом із субпроєктами: 1\./)).toBeTruthy()
+})
+
+test('deleting the parent of the open subproject leaves the project view', () => {
+  setup(demoData(), { openRequest: { id: 'design' } })
+  confirmWith(true)
+  openMenu('Мобільний застосунок')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
+  expect(heading()).toBe('Задачі')
+})
+
+test('deleting another project keeps the open one; a cancelled delete changes nothing', () => {
+  const { store } = setup()
+  const confirm = confirmWith(false)
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
+  expect(confirm).toHaveBeenCalledWith(
+    'Видалити «Сайт»? Його можна відновити з кошика протягом 30 днів.'
+  )
+  expect(store.data.projects).toHaveLength(3)
+  expect(screen.queryByRole('menu')).toBeNull()
+
+  confirmWith(true)
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
+  expect(project(store, 'site')).toBeUndefined()
+  expect(heading()).toBe('Мобільний застосунок')
+})
+
+test('creating a project opens it with its name ready to edit', () => {
+  const { store } = setup()
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  expect(heading()).toBe('Новий проєкт')
+  const input = screen.getByRole('textbox', { name: 'Назва проєкту' }) as HTMLInputElement
+  expect(document.activeElement).toBe(input)
+  expect(input.value).toBe('Новий проєкт')
+  fireEvent.change(input, { target: { value: '  Нотатки  ' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(heading()).toBe('Нотатки')
+  expect(store.data.projects.at(-1)?.name).toBe('Нотатки')
+})
+
+test('new project names do not repeat', () => {
+  const { store } = setup()
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Назва проєкту' }), { key: 'Escape' })
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Назва проєкту' }), { key: 'Escape' })
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  expect(store.data.projects.slice(3).map((p) => p.name)).toEqual([
+    'Новий проєкт',
+    'Новий проєкт 2',
+    'Новий проєкт 3'
+  ])
+})
+
+test('double click renames a project; blur commits, Escape and a blank name do not', () => {
+  const { store } = setup()
+  fireEvent.doubleClick(sidebar().getByRole('button', { name: 'Сайт' }))
+  let input = screen.getByRole('textbox', { name: 'Назва проєкту' })
+  fireEvent.change(input, { target: { value: 'Інше' } })
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(project(store, 'site')?.name).toBe('Сайт')
+
+  fireEvent.doubleClick(sidebar().getByRole('button', { name: 'Сайт' }))
+  input = screen.getByRole('textbox', { name: 'Назва проєкту' })
+  fireEvent.change(input, { target: { value: '   ' } })
+  fireEvent.blur(input)
+  expect(project(store, 'site')?.name).toBe('Сайт')
+
+  fireEvent.doubleClick(sidebar().getByRole('button', { name: 'Сайт' }))
+  input = screen.getByRole('textbox', { name: 'Назва проєкту' })
+  fireEvent.change(input, { target: { value: 'Лендинг' } })
+  fireEvent.blur(input)
+  expect(project(store, 'site')?.name).toBe('Лендинг')
+  expect(sidebar().getByRole('button', { name: 'Лендинг' })).toBeTruthy()
+})
+
+test('the project menu renames a project', () => {
+  const { store } = setup()
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Перейменувати' }))
+  expect(screen.queryByRole('menu')).toBeNull()
+  const input = screen.getByRole('textbox', { name: 'Назва проєкту' })
+  fireEvent.change(input, { target: { value: 'Блог' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(project(store, 'site')?.name).toBe('Блог')
+})
+
+test('the project menu creates a subproject', () => {
+  const { store } = setup()
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Новий субпроєкт' }))
+  const created = store.data.projects.at(-1)
+  expect(created?.parentId).toBe('site')
+  expect(heading()).toBe('Новий проєкт')
+  const input = screen.getByRole('textbox', { name: 'Назва проєкту' })
+  expect(input.closest('li')?.className).toBe('child')
+})
+
+test('a subproject menu has no subproject item and can move to the top level', () => {
+  const { store } = setup()
+  openMenu('Дизайн')
+  expect(screen.queryByRole('menuitem', { name: 'Новий субпроєкт' })).toBeNull()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Перемістити в…' }))
+  expect(screen.getByText('Перемістити «Дизайн» в…')).toBeTruthy()
+  const targets = screen.getAllByRole('menuitem').map((b) => b.textContent)
+  expect(targets).toEqual(['На верхній рівень', 'Сайт'])
+  fireEvent.click(screen.getByRole('menuitem', { name: 'На верхній рівень' }))
+  expect(project(store, 'design')?.parentId).toBeUndefined()
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('a project moves under another one', () => {
+  const { store } = setup()
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Перемістити в…' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Мобільний застосунок' }))
+  expect(project(store, 'site')?.parentId).toBe('app')
+  expect(sidebar().getByRole('button', { name: 'Сайт' }).closest('li')?.className).toBe('child')
+})
+
+test('a project with subprojects cannot be moved', () => {
+  setup()
+  openMenu('Мобільний застосунок')
+  const move = screen.getByRole('menuitem', { name: 'Перемістити в…' }) as HTMLButtonElement
+  expect(move.disabled).toBe(true)
+  expect(move.title).toBe('Проєкт із субпроєктами не можна вкласти в інший')
+})
+
+test('a lone project has nowhere to move', () => {
+  const data = emptyVaultData()
+  data.projects.push({
+    id: 'solo',
+    name: 'Єдиний',
+    content: '',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z'
+  })
+  setup(data)
+  openMenu('Єдиний')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Перемістити в…' }))
+  expect(screen.getByText('Немає куди перемістити')).toBeTruthy()
+})
+
+test('the project menu closes on Escape and on a click outside', async () => {
+  setup()
+  openMenu('Сайт')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).toBeNull()
+
+  openMenu('Сайт')
+  // the outside listener is attached on the next tick
+  await act(() => new Promise((resolve) => setTimeout(resolve)))
+  fireEvent.mouseDown(screen.getByRole('menu'))
+  expect(screen.getByRole('menu')).toBeTruthy()
+  fireEvent.mouseDown(document.body)
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('export opens from the project menu, the header and the settings backup', () => {
+  setup()
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Експорт…' }))
+  expect(screen.getByRole('dialog', { name: 'Експорт «Сайт»' })).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Експорт…' }))
+  expect(screen.getByRole('dialog', { name: 'Експорт «Мобільний застосунок»' })).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Налаштування' }))
+  expect(heading()).toBe('Налаштування')
+  fireEvent.click(screen.getByRole('button', { name: 'Бекап усіх проєктів…' }))
+  expect(screen.getByRole('dialog', { name: 'Бекап усіх проєктів' })).toBeTruthy()
+})
+
+test('the footer opens import and locks', () => {
+  const { onLock } = setup()
+  fireEvent.click(screen.getByRole('button', { name: 'Імпорт' }))
+  expect(screen.getByRole('dialog', { name: 'Імпорт' })).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Заблокувати' }))
+  expect(onLock).toHaveBeenCalledOnce()
+})
+
+test('Cmd+K opens the quick switch and the arrows pick a project', () => {
+  setup()
+  fireEvent.keyDown(window, { code: 'KeyK' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
+  const dialog = within(screen.getByRole('dialog', { name: 'Перейти до проєкту' }))
+  const input = dialog.getByPlaceholderText('Назва проєкту')
+  expect(document.activeElement).toBe(input)
+  const current = () => dialog.getByRole('button', { current: true }).textContent
+  expect(dialog.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Мобільний застосунок',
+    'Мобільний застосунок › Дизайн',
+    'Сайт'
+  ])
+  expect(current()).toBe('Мобільний застосунок')
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(current()).toBe('Сайт')
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  expect(current()).toBe('Мобільний застосунок')
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(heading()).toBe('Дизайн')
+})
+
+test('Ctrl+K filters projects and a click opens one', () => {
+  setup()
+  fireEvent.keyDown(window, { code: 'KeyK', ctrlKey: true })
+  const dialog = within(screen.getByRole('dialog', { name: 'Перейти до проєкту' }))
+  const input = dialog.getByPlaceholderText('Назва проєкту')
+  fireEvent.change(input, { target: { value: 'немає' } })
+  expect(dialog.getByText('Нічого не знайдено')).toBeTruthy()
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(screen.getByRole('dialog')).toBeTruthy()
+
+  fireEvent.change(input, { target: { value: ' САЙ ' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Сайт' }))
+  expect(heading()).toBe('Сайт')
+})
+
+test('the quick switch closes on Escape and on the backdrop', () => {
+  setup()
+  fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'Закрити' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(heading()).toBe('Мобільний застосунок')
+})
+
+test('Cmd+K does not replace an open dialog', async () => {
+  setup()
+  fireEvent.click(screen.getByRole('button', { name: 'Імпорт' }))
+  fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
+  await waitFor(() => expect(screen.getByRole('dialog', { name: 'Імпорт' })).toBeTruthy())
+  expect(screen.queryByRole('dialog', { name: 'Перейти до проєкту' })).toBeNull()
+})

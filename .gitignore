@@ -5,3 +5,4 @@ native/build/
 .superpowers/
 .DS_Store
 *.log
+coverage/
