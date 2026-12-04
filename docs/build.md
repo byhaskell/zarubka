@@ -7,6 +7,7 @@ npm install
 npm run dev        # the app with hot reload
 npm test           # unit tests (vitest)
 npm run test:coverage  # tests with coverage; fails if any coverage metric is below 100%
+npm run test:e2e   # builds the app and drives it through a new vault, a project and a lock; the window stays hidden
 npm run typecheck
 npm run lint
 ```
