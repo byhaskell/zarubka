@@ -11,7 +11,23 @@ type Props = {
   onToggleTask?: (ref: LineRef) => void
   /** Shows a filter field; returns the refs that match the typed text. */
   filter?: (refs: LineRef[], query: string) => LineRef[]
+  /** Marks this text (any case) in the results. */
+  highlight?: string
   children?: React.ReactNode
+}
+
+function marked(text: string, query: string | undefined): React.ReactNode {
+  const needle = query?.trim().toLowerCase()
+  if (!needle) return text
+  const lower = text.toLowerCase()
+  const parts: React.ReactNode[] = []
+  let at = 0
+  for (let i = lower.indexOf(needle); i !== -1; i = lower.indexOf(needle, at)) {
+    parts.push(text.slice(at, i), <mark key={i}>{text.slice(i, i + needle.length)}</mark>)
+    at = i + needle.length
+  }
+  parts.push(text.slice(at))
+  return parts
 }
 
 export function ResultsList(props: Props): React.JSX.Element {
@@ -57,7 +73,7 @@ export function ResultsList(props: Props): React.JSX.Element {
                     ? t('results.more', { n: ref.blockLines - 1 })
                     : ''}
                 </span>
-                <span className="result-text">{ref.text}</span>
+                <span className="result-text">{marked(ref.text, props.highlight)}</span>
               </button>
             </li>
           ))}

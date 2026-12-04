@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
 import type { Attachments, LineRef, Project, TrashEntry, VaultData } from '../../shared/types'
 import { Editor } from './components/Editor'
@@ -9,7 +9,7 @@ import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import { Settings } from './screens/Settings'
 import { Trash } from './screens/Trash'
-import { filterRefs, maskRefs } from '../../shared/secrets'
+import { filterRefs, maskRefs, searchVisible } from '../../shared/secrets'
 import { failure } from './failure'
 import { ImageTooLarge, toAttachment } from './screenshot'
 import type { View } from './view'
@@ -79,11 +79,20 @@ export function Workspace({
     | null
   >(null)
   const projectOpen = view.kind === 'project'
+  const dialogOpen = dialog !== null
+  const searchField = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     // KeyK, not 'k': works with the Ukrainian layout too
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
+      if (e.code === 'KeyF' && e.shiftKey) {
+        if (dialogOpen) return
+        e.preventDefault()
+        searchField.current?.focus()
+        searchField.current?.select()
+        return
+      }
       const next =
         e.code === 'KeyK'
           ? { kind: 'switch' as const }
@@ -97,7 +106,7 @@ export function Workspace({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [projectOpen])
+  }, [projectOpen, dialogOpen])
 
   const show = (next: View): void => {
     flush().catch(() => {})
@@ -172,6 +181,7 @@ export function Workspace({
         onExport={(id) => setDialog({ kind: 'export', projectId: id })}
         onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
+        searchField={searchField}
       />
       <div className="pane">
         {saveError && (
@@ -271,7 +281,11 @@ export function Workspace({
         {view.kind === 'search' && (
           <ResultsList
             title={t('workspace.search', { query: view.query })}
-            refs={maskRefs(searchProjects(data.projects, view.query), data.projects)}
+            refs={maskRefs(
+              searchVisible(searchProjects(data.projects, view.query), data.projects, view.query),
+              data.projects
+            )}
+            highlight={view.query}
             empty={t('workspace.nothingFound')}
             onOpen={openRef}
           />

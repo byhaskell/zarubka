@@ -203,8 +203,9 @@ test('search lists matching lines with secrets masked', () => {
   const input = screen.getByPlaceholderText('Пошук у всіх проєктах')
   fireEvent.change(input, { target: { value: 'password' } })
   expect(heading()).toBe('Пошук: password')
-  expect(screen.getByText('password: ••••••••')).toBeTruthy()
-  expect(screen.queryByText('password: s3cret')).toBeNull()
+  expect([...document.querySelectorAll('.result-text')].map((r) => r.textContent)).toEqual([
+    'password: ••••••••'
+  ])
 
   fireEvent.change(input, { target: { value: 'нема такого' } })
   expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
@@ -712,4 +713,36 @@ test('search results have no filter of their own', () => {
     target: { value: 'тема' }
   })
   expect(screen.queryByRole('searchbox', { name: 'Фільтр' })).toBeNull()
+})
+
+test('Cmd+Shift+F puts the cursor in the search field with its text selected', async () => {
+  setup()
+  const search = screen.getByPlaceholderText('Пошук у всіх проєктах') as HTMLInputElement
+  fireEvent.change(search, { target: { value: 'тема' } })
+  ;(document.activeElement as HTMLElement).blur()
+  fireEvent.keyDown(window, { code: 'KeyF', metaKey: true })
+  expect(document.activeElement).not.toBe(search)
+
+  fireEvent.keyDown(window, { code: 'KeyF', ctrlKey: true, shiftKey: true })
+  expect(document.activeElement).toBe(search)
+  expect([search.selectionStart, search.selectionEnd]).toEqual([0, 4])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Імпорт' }))
+  await screen.findByRole('dialog', { name: 'Імпорт' })
+  search.blur()
+  fireEvent.keyDown(window, { code: 'KeyF', metaKey: true, shiftKey: true })
+  expect(document.activeElement).not.toBe(search)
+})
+
+test('search marks the match and never finds a hidden value', () => {
+  setup()
+  const search = screen.getByPlaceholderText('Пошук у всіх проєктах')
+  fireEvent.change(search, { target: { value: 'ПОРТФ' } })
+  expect([...document.querySelectorAll('.result-text mark')].map((m) => m.textContent)).toEqual([
+    'портф'
+  ])
+  expect(document.querySelector('.result-text')?.textContent).toBe('оновити портфоліо')
+
+  fireEvent.change(search, { target: { value: 's3cret' } })
+  expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
 })

@@ -588,6 +588,12 @@ button.icon {
   word-break: break-word;
 }
 
+/* the same colour as a match in the editor's own search */
+.result-text mark {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: inherit;
+}
+
 .results-empty {
   padding: 24px;
 }

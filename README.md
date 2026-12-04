@@ -138,7 +138,7 @@ A task is a line starting with `- [ ] ` (or `* [ ] `, `[ ] `). A completed one i
 
 ### Search and navigation
 
-Search in the sidebar looks for text in all projects, case-insensitively. Clicking a result, a task or a tagged line opens the project at that line.
+Search in the sidebar looks for text in all projects, case-insensitively, and marks the match in each result. **Cmd+Shift+F** (Ctrl+Shift+F) puts the cursor there from anywhere. Values hidden behind dots are not searched, so a result never hints at a password. Clicking a result, a task or a tagged line opens the project at that line.
 
 The list of a tag and the task list have a **Filter** field: only blocks or tasks whose project name and text hold every typed word stay. A tag is just a word there, so `#prod db` in the `#secrets` list leaves the credentials also tagged `#prod` that mention "db". Values hidden behind dots are not searched.
 

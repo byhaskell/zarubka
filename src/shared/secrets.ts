@@ -58,12 +58,10 @@ export function maskRefs(refs: LineRef[], projects: Project[]): LineRef[] {
   })
 }
 
-/** Refs whose project name and visible text (the whole block for a tag) hold every word of the query. */
-export function filterRefs(refs: LineRef[], projects: Project[], query: string): LineRef[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return refs
+/** Lines of a project as the lists show them: with #доступи values cut off. Cached per call. */
+function visibleLines(projects: Project[]): (id: string) => string[] {
   const visible = new Map<string, string[]>()
-  const linesOf = (id: string): string[] => {
+  return (id) => {
     let lines = visible.get(id)
     if (!lines) {
       // refs always come from these projects
@@ -75,9 +73,23 @@ export function filterRefs(refs: LineRef[], projects: Project[], query: string):
     }
     return lines
   }
+}
+
+/** Refs whose project name and visible text (the whole block for a tag) hold every word of the query. */
+export function filterRefs(refs: LineRef[], projects: Project[], query: string): LineRef[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return refs
+  const linesOf = visibleLines(projects)
   return refs.filter((ref) => {
     const block = linesOf(ref.projectId).slice(ref.line, ref.line + (ref.blockLines ?? 1))
     const text = [ref.projectName, ...block].join('\n').toLowerCase()
     return words.every((word) => text.includes(word))
   })
+}
+
+/** Search results whose match is in the visible part of the line, not in a hidden value. */
+export function searchVisible(refs: LineRef[], projects: Project[], query: string): LineRef[] {
+  const needle = query.trim().toLowerCase()
+  const linesOf = visibleLines(projects)
+  return refs.filter((ref) => linesOf(ref.projectId)[ref.line].toLowerCase().includes(needle))
 }

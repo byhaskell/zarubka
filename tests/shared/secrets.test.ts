@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { findTagBlocks, findTasks } from '../../src/shared/tags'
+import { findTagBlocks, findTasks, searchProjects } from '../../src/shared/tags'
 import type { LineRef, Project } from '../../src/shared/types'
 import {
   filterRefs,
   isSecretTag,
+  searchVisible,
   maskRefs,
   SECRET_TAG,
   SECRET_TAG_EN,
@@ -125,5 +126,13 @@ describe('filterRefs', () => {
       '- [ ] renew domain',
       '- [ ] new logo'
     ])
+  })
+
+  test('search keeps only lines where the query is in the visible text', () => {
+    const find = (query: string): string[] =>
+      searchVisible(searchProjects(projects, query), projects, query).map((r) => r.text)
+    expect(find('s3cret')).toEqual([])
+    expect(find('PASSWORD')).toEqual(['password: s3cret'])
+    expect(find(' renew ')).toEqual(['- [ ] renew domain'])
   })
 })

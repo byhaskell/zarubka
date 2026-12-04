@@ -23,6 +23,7 @@ type Props = {
   onExport: (id: string) => void
   onImport: () => void
   onLock: () => void
+  searchField: React.Ref<HTMLInputElement>
 }
 
 export function Sidebar(props: Props): React.JSX.Element {
@@ -54,6 +55,7 @@ export function Sidebar(props: Props): React.JSX.Element {
     <nav className="sidebar">
       <input
         type="search"
+        ref={props.searchField}
         placeholder={t('sidebar.search')}
         value={query}
         onChange={(e) => {
