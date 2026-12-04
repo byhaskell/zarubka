@@ -226,6 +226,8 @@ export const uk = {
   },
   editor: {
     copyValue: 'Скопіювати значення',
+    copyCode: 'Скопіювати код',
+    totpSeconds: '{{n}} с',
     toggleTask: 'Позначити виконаною / невиконаною',
     imageMissing: 'Картинку не знайдено',
     openLink: '{{keys}}+клік — відкрити',

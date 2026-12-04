@@ -807,6 +807,20 @@ legend {
   border-color: var(--accent);
 }
 
+.zr-totp {
+  margin-left: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.zr-totp-code {
+  margin-right: 6px;
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
 /* pasted screenshots */
 
 .att-image {

@@ -228,6 +228,8 @@ export const en: Translation = {
   },
   editor: {
     copyValue: 'Copy value',
+    copyCode: 'Copy code',
+    totpSeconds: '{{n}}s',
     toggleTask: 'Mark done / not done',
     imageMissing: 'Image not found',
     openLink: '{{keys}}+click to open',

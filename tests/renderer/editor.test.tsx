@@ -522,7 +522,9 @@ test('an image cannot be dragged out of the editor', () => {
 
 test('a language switch relabels the editor without losing the text or undo', async () => {
   installApi()
-  render(<Harness initial={`- [ ] task\nhost #доступи\npass: x\n![](att:${ID})`} />)
+  render(
+    <Harness initial={`- [ ] task\nhost #доступи\npass: x\n![](att:${ID})\n2fa: ${TOTP_SEED}`} />
+  )
   const view = editorView()
   act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: '\ntyped' } }))
   fireEvent.keyDown(view.contentDOM, { key: 'f', ctrlKey: true })
@@ -532,6 +534,7 @@ test('a language switch relabels the editor without losing the text or undo', as
     await i18n.changeLanguage('en')
   })
   expect(screen.getAllByRole('button', { name: 'Copy value' }).length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy()
   expect(screen.getByText('Image not found')).toBeTruthy()
   expect(screen.getByPlaceholderText('Find')).toBeTruthy()
   expect(document.querySelector('.zr-mark-open')?.getAttribute('title')).toBe(
@@ -541,7 +544,9 @@ test('a language switch relabels the editor without losing the text or undo', as
   expect(view.state.doc.toString().endsWith('\ntyped')).toBe(true)
 
   fireEvent.keyDown(view.contentDOM, { key: 'z', ctrlKey: true })
-  expect(view.state.doc.toString()).toBe(`- [ ] task\nhost #доступи\npass: x\n![](att:${ID})`)
+  expect(view.state.doc.toString()).toBe(
+    `- [ ] task\nhost #доступи\npass: x\n![](att:${ID})\n2fa: ${TOTP_SEED}`
+  )
 })
 
 test('screen reader announcements of the editor follow the interface language', async () => {
@@ -767,4 +772,48 @@ test('a date in an open task is marked, in red once it is past', () => {
     ['@01.12.2026', 'zr-date']
   ])
   vi.useRealTimers()
+})
+
+// RFC 6238 test seed; at 59 s its 6-digit code is 287082 and is valid 1 s more
+const TOTP_SEED = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+const totpText = (): string => document.querySelector('.zr-totp')?.textContent ?? ''
+
+test('a 2fa key shows its current code, hidden until the line is opened', async () => {
+  const { api } = installApi()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(59_000)
+  const text = `#доступи\nlogin: demo\n2fa: ${TOTP_SEED}`
+  const { rerender } = render(<Harness initial={text} />)
+  expect(document.querySelectorAll('.zr-totp')).toHaveLength(1)
+  await waitFor(() => expect(totpText()).toBe('••• •••1 с⧉'))
+  // clicking the code itself does not move the cursor there, so it stays hidden
+  fireEvent.mouseDown(document.querySelector('.zr-totp-code') as Element)
+  expect(totpText()).toBe('••• •••1 с⧉')
+
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'Скопіювати код' }))
+  await waitFor(() => expect(api.copySecret).toHaveBeenCalledWith('287082'))
+
+  rerender(<Harness initial={text} line={2} nonce={1} />)
+  await waitFor(() => expect(totpText()).toBe('287 0821 с⧉'))
+
+  // the widget refreshes itself every second: a new 30 s window and a new code
+  vi.setSystemTime(60_000)
+  await waitFor(
+    () => {
+      expect(totpText()).toMatch(/^\d{3} \d{3}30 с⧉$/)
+      expect(totpText()).not.toContain('287 082')
+    },
+    { timeout: 2000 }
+  )
+  vi.useRealTimers()
+})
+
+test('an otpauth link under any key shows a code; other values do not', () => {
+  installApi()
+  render(
+    <Harness
+      initial={`#доступи\ngithub: otpauth://totp/x?secret=${TOTP_SEED}&digits=8\npassword: ${TOTP_SEED}`}
+    />
+  )
+  expect(document.querySelectorAll('.zr-totp')).toHaveLength(1)
 })

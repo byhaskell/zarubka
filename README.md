@@ -126,6 +126,8 @@ In `#secrets` blocks (or `#доступи`, its Ukrainian twin), values after `:
 
 A screenshot inside a `#secrets` block is blurred the same way until you hover over its line or put the cursor in it.
 
+A `2fa:` (or `totp:`, `otp:`) line with a base32 key, or any line whose value is an `otpauth://totp/…` link, also shows the current two-factor code, the seconds it is still valid and a button that copies it. The code is hidden as `••• •••` like the key, until you hover over the line or put the cursor in it; copying works without showing it.
+
 `#secrets` and `#доступи` work the same whatever the interface language. If you used `#secrets` as an ordinary tag in an earlier version, its values are hidden now and left out of exports by default.
 
 ### Tasks

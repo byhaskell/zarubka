@@ -8,6 +8,7 @@ import {
   WidgetType
 } from '@codemirror/view'
 import { type SecretRange, secretRanges } from '../../../shared/secrets'
+import { parseTotp, secondsLeft, type Totp, totpCode } from '../../../shared/totp'
 import i18n from '../i18n'
 
 const setHoverLine = StateEffect.define<number | null>()
@@ -41,6 +42,24 @@ class Dots extends WidgetType {
   }
 }
 
+function copyButton(label: string, copy: () => Promise<void>): HTMLButtonElement {
+  const el = document.createElement('button')
+  el.className = 'zr-copy'
+  el.type = 'button'
+  el.title = label
+  el.setAttribute('aria-label', label)
+  el.textContent = '⧉'
+  el.addEventListener('mousedown', (e) => {
+    e.preventDefault()
+    copy().then(
+      () => (el.textContent = '✓'),
+      () => (el.textContent = '!')
+    )
+    setTimeout(() => (el.textContent = '⧉'), 1200)
+  })
+  return el
+}
+
 class CopyButton extends WidgetType {
   constructor(
     readonly value: string,
@@ -53,21 +72,56 @@ class CopyButton extends WidgetType {
     return other.value === this.value && other.label === this.label
   }
   toDOM(): HTMLElement {
-    const el = document.createElement('button')
-    el.className = 'zr-copy'
-    el.type = 'button'
-    el.title = this.label
-    el.setAttribute('aria-label', this.label)
-    el.textContent = '⧉'
-    el.addEventListener('mousedown', (e) => {
-      e.preventDefault()
-      this.onCopy(this.value).then(
-        () => (el.textContent = '✓'),
-        () => (el.textContent = '!')
-      )
-      setTimeout(() => (el.textContent = '⧉'), 1200)
-    })
+    return copyButton(this.label, () => this.onCopy(this.value))
+  }
+  ignoreEvent(): boolean {
+    return true
+  }
+}
+
+const timers = new WeakMap<HTMLElement, ReturnType<typeof setInterval>>()
+
+/** The current 2FA code of a key, hidden like the key itself, with seconds left and a copy button. */
+class TotpCode extends WidgetType {
+  constructor(
+    readonly value: string,
+    readonly totp: Totp,
+    readonly revealed: boolean,
+    readonly label: string,
+    readonly onCopy: (value: string) => Promise<void>
+  ) {
+    super()
+  }
+  eq(other: TotpCode): boolean {
+    return (
+      other.value === this.value && other.revealed === this.revealed && other.label === this.label
+    )
+  }
+  toDOM(): HTMLElement {
+    const el = document.createElement('span')
+    el.className = 'zr-totp'
+    const code = document.createElement('span')
+    code.className = 'zr-totp-code'
+    code.textContent = '••• •••'
+    const left = document.createElement('span')
+    left.className = 'zr-totp-left'
+    const refresh = (): void => {
+      const now = Date.now()
+      left.textContent = i18n.t('editor.totpSeconds', { n: secondsLeft(this.totp, now) })
+      if (this.revealed)
+        totpCode(this.totp, now).then((c) => {
+          const half = c.length >> 1
+          code.textContent = `${c.slice(0, half)} ${c.slice(half)}`
+        })
+    }
+    refresh()
+    timers.set(el, setInterval(refresh, 1000))
+    const copy = copyButton(this.label, () => totpCode(this.totp, Date.now()).then(this.onCopy))
+    el.append(code, left, copy)
     return el
+  }
+  destroy(dom: HTMLElement): void {
+    clearInterval(timers.get(dom))
   }
   ignoreEvent(): boolean {
     return true
@@ -79,16 +133,23 @@ function build(view: EditorView, onCopy: (value: string) => Promise<void>): Deco
   const cursorLines = new Set(state.selection.ranges.map((r) => state.doc.lineAt(r.head).number))
   const hovered = state.field(hoverLine)
   const label = i18n.t('editor.copyValue')
+  const codeLabel = i18n.t('editor.copyCode')
   const builder = new RangeSetBuilder<Decoration>()
   for (const s of state.field(secrets)) {
     const line = state.doc.line(s.line + 1)
-    if (!cursorLines.has(line.number) && hovered !== line.number)
+    const revealed = cursorLines.has(line.number) || hovered === line.number
+    if (!revealed)
       builder.add(line.from + s.from, line.from + s.to, Decoration.replace({ widget: new Dots() }))
     builder.add(
       line.to,
       line.to,
       Decoration.widget({ widget: new CopyButton(s.value, label, onCopy), side: 1 })
     )
+    const totp = parseTotp(line.text.slice(0, s.from).replace(/[:\s]+$/, ''), s.value)
+    if (totp) {
+      const widget = new TotpCode(s.value, totp, revealed, codeLabel, onCopy)
+      builder.add(line.to, line.to, Decoration.widget({ widget, side: 2 }))
+    }
   }
   return builder.finish()
 }
