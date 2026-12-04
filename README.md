@@ -100,7 +100,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 
 ### Tags
 
-A tag is a word with `#` in a line: `#доступи`, `#idea`, `#server-1`. It starts with a letter, followed by letters, digits, `_` or `-`. Case does not matter.
+A tag is a word with `#` in a line: `#доступи`, `#idea`, `#server-1`. It starts with a letter, followed by letters, digits, `_` or `-`, up to 500 characters. Case does not matter.
 
 A tag applies to its own line and to all following lines **up to the first empty line**:
 

@@ -12,6 +12,8 @@ export type TagStyle = { name: string; icon: string; color: string }
 
 /** Longest project name or tag field main accepts; the inputs stop there too. */
 export const MAX_NAME_CHARS = 1000
+/** Longest tag in note text: lowercasing may double it (İ → i̇), and its style must still save. */
+export const MAX_TAG_CHARS = MAX_NAME_CHARS / 2
 
 /** Pasted images: WebP bytes in base64, keyed by the first 16 hex of their SHA-256. */
 export type Attachments = Record<string, string>

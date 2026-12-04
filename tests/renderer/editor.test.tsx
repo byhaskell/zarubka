@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { Editor } from '../../src/renderer/src/components/Editor'
 import type { Attachments, TagStyle } from '../../src/shared/types'
-import { emptyVaultData } from '../../src/shared/types'
+import { emptyVaultData, MAX_TAG_CHARS } from '../../src/shared/types'
 import { installApi } from './api'
 
 const styles = (): TagStyle[] => emptyVaultData().tags
@@ -157,8 +157,10 @@ test('a new tag from the gutter menu must be a valid name', () => {
   render(<Harness initial="нотатка" onChange={onChange} />)
   gutterMouseDown(1)
   fireEvent.click(screen.getByRole('menuitem', { name: '+Новий тег…' }))
-  const input = screen.getByPlaceholderText('назва тегу')
+  const input = screen.getByPlaceholderText('назва тегу') as HTMLInputElement
   expect(document.activeElement).toBe(input)
+  // a longer name would not be read back as a tag
+  expect(input.maxLength).toBe(MAX_TAG_CHARS)
 
   fireEvent.change(input, { target: { value: '1погано' } })
   expect(screen.getByText('Літери, цифри, «_» або «-», починається з літери')).toBeTruthy()

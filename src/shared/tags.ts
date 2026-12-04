@@ -1,9 +1,13 @@
 import { projectLabel } from './projects'
-import type { LineRef, Project, TagBlock, TagStyle } from './types'
+import { type LineRef, MAX_TAG_CHARS, type Project, type TagBlock, type TagStyle } from './types'
 
 // '#' preceded by a letter, digit, '/', '&' etc. is a url anchor, entity or word, not a tag
 const NOT_BEFORE_TAG = '(?<![\\p{L}\\p{N}_&/#-])'
-export const TAG_RE = new RegExp(`${NOT_BEFORE_TAG}#(\\p{L}[\\p{L}\\p{N}_-]*)`, 'gu')
+// a longer run is not a tag at all, so no tag style can outgrow what main accepts
+export const TAG_RE = new RegExp(
+  `${NOT_BEFORE_TAG}#(\\p{L}[\\p{L}\\p{N}_-]{0,${MAX_TAG_CHARS - 1}})(?![\\p{L}\\p{N}_-])`,
+  'gu'
+)
 const TASK_RE = /^\s*(?:[-*]\s+)?\[( |x|X)\]\s/
 
 const isBlank = (line: string): boolean => line.trim() === ''

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { TagStyle } from '../../../shared/types'
+import { MAX_TAG_CHARS, type TagStyle } from '../../../shared/types'
 import { tagStyle } from '../view'
 import { focusOnMount } from '../focusOnMount'
 
@@ -85,6 +85,7 @@ export function GutterMenu(props: Props): React.JSX.Element {
             type="text"
             ref={focusOnMount}
             placeholder="назва тегу"
+            maxLength={MAX_TAG_CHARS}
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
           />

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { BUILTIN_TAGS, type Project } from '../../src/shared/types'
+import { BUILTIN_TAGS, MAX_NAME_CHARS, MAX_TAG_CHARS, type Project } from '../../src/shared/types'
 import {
   findTagBlocks,
   findTasks,
@@ -152,4 +152,14 @@ test('result labels include the parent project', () => {
   const parent: Project = { id: 'a', name: 'CRM', content: '', createdAt: '', updatedAt: '' }
   const child: Project = { ...parent, id: 'a1', name: 'Доступи', parentId: 'a', content: '- [ ] t' }
   expect(findTasks([parent, child], false)[0].projectName).toBe('CRM › Доступи')
+})
+
+test('lineTags: a tag longer than MAX_TAG_CHARS is not a tag at all', () => {
+  const longest = 'a'.repeat(MAX_TAG_CHARS)
+  expect(lineTags(`x #${longest} y`)).toEqual([longest])
+  expect(lineTags(`x #${longest}b y`)).toEqual([])
+  expect(lineTags(`x #${longest}b #ok`)).toEqual(['ok'])
+  // lowercasing İ gives two code units; the stored style name still fits
+  const dotted = lineTags(`#${'İ'.repeat(MAX_TAG_CHARS)}`)[0]
+  expect(dotted.length).toBeLessThanOrEqual(MAX_NAME_CHARS)
 })
