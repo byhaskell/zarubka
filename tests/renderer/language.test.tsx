@@ -42,3 +42,20 @@ test('the sidebar has the switch once the vault is open', async () => {
   const sidebar = await screen.findByRole('navigation')
   expect(within(sidebar).getByRole('group', { name: 'Мова' })).toBeTruthy()
 })
+
+test('each language shows its flag as a picture beside the label', async () => {
+  installApi()
+  render(<App />)
+  await screen.findByPlaceholderText('Майстер-пароль')
+  const group = languageSwitch()
+  for (const name of ['УКР', 'ENG']) {
+    const flag = within(group).getByRole('button', { name }).querySelector('svg.flag')
+    expect(flag?.getAttribute('aria-hidden')).toBe('true')
+  }
+  const colors = (name: string): string[] =>
+    [...within(group).getByRole('button', { name }).querySelectorAll('[fill]')].map(
+      (el) => el.getAttribute('fill') ?? ''
+    )
+  expect(colors('УКР')).toEqual(['#0057b7', '#ffd700'])
+  expect(colors('ENG')).toContain('#012169')
+})

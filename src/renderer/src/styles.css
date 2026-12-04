@@ -124,6 +124,9 @@ label.check {
 }
 
 .lang-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 2px 8px;
   border: none;
   border-radius: 4px;
@@ -131,6 +134,10 @@ label.check {
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.04em;
+}
+
+.flag {
+  border-radius: 2px;
 }
 
 .lang-option:hover,

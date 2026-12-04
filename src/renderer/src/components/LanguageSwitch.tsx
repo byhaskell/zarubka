@@ -1,26 +1,32 @@
 import { useTranslation } from 'react-i18next'
 import type { Language } from '../../../shared/i18n'
 import { switchLanguage } from '../i18n'
+import { FlagEn, FlagUk } from './icons'
 
 const LANGUAGES: Language[] = ['uk', 'en']
+const FLAGS: Record<Language, () => React.JSX.Element> = { uk: FlagUk, en: FlagEn }
 
 export function LanguageSwitch(): React.JSX.Element {
   const { t, i18n } = useTranslation()
   return (
     <fieldset className="language-switch" aria-label={t('language.label')}>
-      {LANGUAGES.map((lang) => (
-        <button
-          key={lang}
-          type="button"
-          className="lang-option"
-          aria-pressed={i18n.language === lang}
-          onClick={() => {
-            if (i18n.language !== lang) switchLanguage(lang)
-          }}
-        >
-          {t(`language.${lang}`)}
-        </button>
-      ))}
+      {LANGUAGES.map((lang) => {
+        const Flag = FLAGS[lang]
+        return (
+          <button
+            key={lang}
+            type="button"
+            className="lang-option"
+            aria-pressed={i18n.language === lang}
+            onClick={() => {
+              if (i18n.language !== lang) switchLanguage(lang)
+            }}
+          >
+            <Flag />
+            {t(`language.${lang}`)}
+          </button>
+        )
+      })}
     </fieldset>
   )
 }

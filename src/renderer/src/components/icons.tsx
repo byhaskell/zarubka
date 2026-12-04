@@ -46,3 +46,27 @@ export const DraftIcon = (): React.JSX.Element => (
     <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
   </svg>
 )
+
+export const FlagUk = (): React.JSX.Element => (
+  <svg className="flag" width="15" height="10" viewBox="0 0 3 2" aria-hidden="true">
+    <rect width="3" height="1" fill="#0057b7" />
+    <rect y="1" width="3" height="1" fill="#ffd700" />
+  </svg>
+)
+
+export const FlagEn = (): React.JSX.Element => (
+  <svg
+    className="flag"
+    width="15"
+    height="10"
+    viewBox="0 0 60 30"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+  >
+    <rect width="60" height="30" fill="#012169" />
+    <path d="M0 0l60 30M60 0L0 30" stroke="#fff" strokeWidth="6" />
+    <path d="M0 0l60 30M60 0L0 30" stroke="#c8102e" strokeWidth="2" />
+    <path d="M30 0v30M0 15h60" stroke="#fff" strokeWidth="10" />
+    <path d="M30 0v30M0 15h60" stroke="#c8102e" strokeWidth="6" />
+  </svg>
+)
