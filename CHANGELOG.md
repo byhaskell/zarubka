@@ -2,6 +2,16 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.7.0 — 2026-12-04
+
+- **English interface.** Every screen, dialog, the tray menu, file dialogs and the Touch ID prompt are in English or Ukrainian. The app follows the system language; the УКР · ENG switch on the sign-in screens and at the bottom of the sidebar changes it at once, without reopening the vault, and the choice is remembered. The editor relabels its buttons, search panel and screen reader announcements in place, keeping the text and undo history.
+- **`#secrets` works like `#доступи`.** Values in a `#secrets` block are hidden behind dots, screenshots in it are blurred, and export leaves it out by default. A new vault starts with `#secrets` and `#idea` in English and with `#доступи` and `#ідея` in Ukrainian.
+- The Export button and the save status in the project header are now icons, with their names in the tooltip.
+- **Worth knowing when updating:**
+  - if English comes before Ukrainian in your system languages, the app opens in English; one click on УКР brings Ukrainian back for good;
+  - if you already used `#secrets` as an ordinary tag, the values under it are now hidden and left out of exports unless you untick it in the export dialog.
+- The [download page](https://byhaskell.github.io/zarubka/) shows the English interface, and its [Ukrainian version](https://byhaskell.github.io/zarubka/uk/) the Ukrainian one.
+
 ## 0.6.2 — 2026-12-04
 
 - Releases are built only from a commit that is on `main` and passed CI, Security and CodeQL there; a tag pointing anywhere else fails before anything is built.
