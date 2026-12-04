@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { VaultData } from '../../../shared/types'
 import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { focusOnMount } from '../focusOnMount'
 import { useTranslation } from 'react-i18next'
 
@@ -30,6 +31,8 @@ export function Unlock({
   const [stale, setStale] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  // opened with the password while Touch ID is stale: asks to turn it on again first
+  const [reEnable, setReEnable] = useState<VaultData | null>(null)
   const prompted = useRef(false)
 
   const submit = async (): Promise<void> => {
@@ -38,9 +41,8 @@ export function Unlock({
     try {
       const data = await window.zarubka.unlockWithPassword(password)
       if (!data) return setWrong(true)
-      if (stale && confirm(t('unlock.enableAgain', { method: biometric as string })))
-        await window.zarubka.setBiometric(true)
-      onUnlocked(data)
+      if (stale) setReEnable(data)
+      else onUnlocked(data)
     } catch (err) {
       setError(err)
     } finally {
@@ -110,6 +112,22 @@ export function Unlock({
           </button>
         </div>
       </form>
+      {reEnable && (
+        <ConfirmDialog
+          question={t('unlock.enableAgain', { method: biometric as string })}
+          confirmLabel={t('welcome.enable')}
+          onConfirm={async () => {
+            setReEnable(null)
+            try {
+              await window.zarubka.setBiometric(true)
+              onUnlocked(reEnable)
+            } catch (err) {
+              setError(err)
+            }
+          }}
+          onCancel={() => onUnlocked(reEnable)}
+        />
+      )}
     </AuthFrame>
   )
 }

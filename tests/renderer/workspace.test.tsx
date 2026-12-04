@@ -68,10 +68,11 @@ const project = (store: Store, id: string) => store.data.projects.find((p) => p.
 const openMenu = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name: `Дії з проєктом ${name}` }))
 }
-const confirmWith = (answer: boolean) => {
-  const confirm = vi.fn(() => answer)
-  vi.stubGlobal('confirm', confirm)
-  return confirm
+/** Answers the app's own confirmation dialog, asked with exactly this question. */
+const answer = (question: string, button: string): void => {
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: question })).getByRole('button', { name: button })
+  )
 }
 
 test('opens the first project with the saved status', () => {
@@ -234,13 +235,14 @@ test('the trash restores a project and deletes forever only after confirmation',
   expect(sidebar().getByRole('button', { name: 'Старе' })).toBeTruthy()
   expect(store.data.trash?.map((e) => e.project.id)).toEqual(['arch'])
 
-  const confirm = confirmWith(false)
+  const forever = 'Видалити «Архів» назавжди? Відновити вже не вийде.'
   fireEvent.click(row('Архів').getByRole('button', { name: 'Видалити назавжди' }))
-  expect(confirm).toHaveBeenCalledWith('Видалити «Архів» назавжди? Відновити вже не вийде.')
+  answer(forever, 'Скасувати')
   expect(store.data.trash).toHaveLength(1)
+  expect(screen.queryByRole('dialog')).toBeNull()
 
-  confirmWith(true)
   fireEvent.click(row('Архів').getByRole('button', { name: 'Видалити назавжди' }))
+  answer(forever, 'Видалити назавжди')
   expect(store.data.trash).toHaveLength(0)
   expect(screen.getByText('Кошик порожній.')).toBeTruthy()
   expect(sidebar().queryByRole('button', { name: /Кошик/ })).toBeNull()
@@ -248,11 +250,11 @@ test('the trash restores a project and deletes forever only after confirmation',
 
 test('deleting the open project moves it with its subprojects to the trash', () => {
   const { store } = setup()
-  const confirm = confirmWith(true)
   openMenu('Мобільний застосунок')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
-  expect(confirm).toHaveBeenCalledWith(
-    'Видалити «Мобільний застосунок» разом із субпроєктами (1)? Його можна відновити з кошика протягом 30 днів.'
+  answer(
+    'Видалити «Мобільний застосунок» разом із субпроєктами (1)? Його можна відновити з кошика протягом 30 днів.',
+    'Видалити'
   )
   expect(store.data.projects.map((p) => p.id)).toEqual(['site'])
   expect(heading()).toBe('Задачі')
@@ -263,26 +265,28 @@ test('deleting the open project moves it with its subprojects to the trash', () 
 
 test('deleting the parent of the open subproject leaves the project view', () => {
   setup(demoData(), { openRequest: { id: 'design' } })
-  confirmWith(true)
   openMenu('Мобільний застосунок')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
+  answer(
+    'Видалити «Мобільний застосунок» разом із субпроєктами (1)? Його можна відновити з кошика протягом 30 днів.',
+    'Видалити'
+  )
   expect(heading()).toBe('Задачі')
 })
 
 test('deleting another project keeps the open one; a cancelled delete changes nothing', () => {
   const { store } = setup()
-  const confirm = confirmWith(false)
+  const question = 'Видалити «Сайт»? Його можна відновити з кошика протягом 30 днів.'
   openMenu('Сайт')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
-  expect(confirm).toHaveBeenCalledWith(
-    'Видалити «Сайт»? Його можна відновити з кошика протягом 30 днів.'
-  )
-  expect(store.data.projects).toHaveLength(3)
   expect(screen.queryByRole('menu')).toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(store.data.projects).toHaveLength(3)
+  expect(screen.queryByRole('dialog')).toBeNull()
 
-  confirmWith(true)
   openMenu('Сайт')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }))
+  answer(question, 'Видалити')
   expect(project(store, 'site')).toBeUndefined()
   expect(heading()).toBe('Мобільний застосунок')
 })

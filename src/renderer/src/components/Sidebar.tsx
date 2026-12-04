@@ -6,6 +6,7 @@ import { MAX_NAME_CHARS, type VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
 import { ProjectMenu } from './ProjectMenu'
+import { ConfirmDialog } from './ConfirmDialog'
 import { focusOnMount } from '../focusOnMount'
 import { useTranslation } from 'react-i18next'
 
@@ -35,6 +36,9 @@ export function Sidebar(props: Props): React.JSX.Element {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const menuProject = menu ? data.projects.find((p) => p.id === menu.id) : undefined
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const deletingProject = data.projects.find((p) => p.id === deleting)
+  const deletingChildren = deleting ? childrenOf(data.projects, deleting).length : 0
   const trash = data.trash ?? []
   const trashCount = trash.filter(
     (e) => !trash.some((t) => t.project.id === e.project.parentId)
@@ -161,11 +165,22 @@ export function Sidebar(props: Props): React.JSX.Element {
           }}
           onDelete={() => {
             setMenu(null)
-            const children = childrenOf(data.projects, menuProject.id).length
-            const extra = children ? t('sidebar.withChildren', { n: children }) : ''
-            if (confirm(t('sidebar.confirmDelete', { name: menuProject.name, extra })))
-              props.onDelete(menuProject.id)
+            setDeleting(menuProject.id)
           }}
+        />
+      )}
+      {deletingProject && (
+        <ConfirmDialog
+          question={t('sidebar.confirmDelete', {
+            name: deletingProject.name,
+            extra: deletingChildren ? t('sidebar.withChildren', { n: deletingChildren }) : ''
+          })}
+          confirmLabel={t('projectMenu.delete')}
+          onConfirm={() => {
+            setDeleting(null)
+            props.onDelete(deletingProject.id)
+          }}
+          onCancel={() => setDeleting(null)}
         />
       )}
       {data.projects.length === 0 && <p className="hint side-empty">{t('sidebar.empty')}</p>}

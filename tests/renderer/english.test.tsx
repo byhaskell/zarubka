@@ -258,3 +258,18 @@ test('the gutter menu and the full-size image are in English', () => {
   expect(document.querySelector('.image-overlay img')).not.toBeNull()
   expectEnglish()
 })
+
+test('confirmations are asked in English with English buttons', () => {
+  installApi({}, englishData())
+  render(<Harness data={englishData()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Mobile app' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+  const dialog = screen.getByRole('dialog', {
+    name: 'Delete “Mobile app” with its subprojects (1)? You can restore it from the trash within 30 days.'
+  })
+  expect([...dialog.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+    'Cancel',
+    'Delete'
+  ])
+  expectEnglish()
+})

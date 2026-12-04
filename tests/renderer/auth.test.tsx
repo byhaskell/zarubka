@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from '../../src/renderer/src/App'
 import { demoData, installApi } from './api'
@@ -16,11 +16,15 @@ function type(placeholder: string, value: string): void {
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } })
 }
 
-async function unlockWithPassword(): Promise<void> {
+async function enterPassword(): Promise<void> {
   fireEvent.change(await screen.findByPlaceholderText('Майстер-пароль'), {
     target: { value: 'right' }
   })
   fireEvent.click(screen.getByRole('button', { name: 'Відкрити' }))
+}
+
+async function unlockWithPassword(): Promise<void> {
+  await enterPassword()
   await screen.findByRole('heading', { name: 'Мобільний застосунок' })
 }
 
@@ -242,7 +246,6 @@ test('a hidden window prompts for Touch ID once it gets focus', async () => {
 
 test('stale Touch ID falls back to the password and can be re-enabled', async () => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   const { api } = installApi({ biometricEnabled: true })
   api.unlockWithBiometric.mockResolvedValueOnce('stale')
   render(<App />)
@@ -252,9 +255,24 @@ test('stale Touch ID falls back to the password and can be re-enabled', async ()
     )
   ).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Touch ID' })).toBeNull()
-  await unlockWithPassword()
-  expect(confirm).toHaveBeenCalledWith('Увімкнути Touch ID знову?')
+  await enterPassword()
+  const dialog = within(await screen.findByRole('dialog', { name: 'Увімкнути Touch ID знову?' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Увімкнути' }))
+  await screen.findByRole('heading', { name: 'Мобільний застосунок' })
   expect(api.setBiometric).toHaveBeenCalledWith(true)
+})
+
+test('declining to re-enable stale Touch ID still opens the vault', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const { api } = installApi({ biometricEnabled: true })
+  api.unlockWithBiometric.mockResolvedValueOnce('stale')
+  render(<App />)
+  await screen.findByText(/Touch ID більше не відкриває сховище/)
+  await enterPassword()
+  const dialog = within(await screen.findByRole('dialog', { name: 'Увімкнути Touch ID знову?' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Скасувати' }))
+  await screen.findByRole('heading', { name: 'Мобільний застосунок' })
+  expect(api.setBiometric).not.toHaveBeenCalled()
 })
 
 test('a system lock waits for the Mac to unlock before prompting Touch ID', async () => {
@@ -347,4 +365,18 @@ test('a failed save does not stop the lock', async () => {
   await screen.findByPlaceholderText('Майстер-пароль')
   expect(api.save).toHaveBeenCalled()
   expect(api.lock).toHaveBeenCalled()
+})
+
+test('a failure to re-enable stale Touch ID is shown on the lock screen', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const { api } = installApi({ biometricEnabled: true })
+  api.unlockWithBiometric.mockResolvedValueOnce('stale')
+  api.setBiometric.mockRejectedValueOnce(new Error('no sensor'))
+  render(<App />)
+  await screen.findByText(/Touch ID більше не відкриває сховище/)
+  await enterPassword()
+  const dialog = within(await screen.findByRole('dialog', { name: 'Увімкнути Touch ID знову?' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Увімкнути' }))
+  expect(await screen.findByText('Не вдалося: no sensor')).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

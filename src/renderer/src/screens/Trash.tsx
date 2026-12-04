@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import type { TrashEntry } from '../../../shared/types'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useTranslation } from 'react-i18next'
 import { LOCALE, type Language } from '../../../shared/i18n'
 import i18n from '../i18n'
@@ -19,6 +21,7 @@ export function Trash({ trash, onRestore, onDeleteForever }: Props): React.JSX.E
   const { t } = useTranslation()
   // subprojects travel with their parent, so only bundle roots get a row
   const roots = trash.filter((e) => !trash.some((t) => t.project.id === e.project.parentId))
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
 
   return (
     <section className="results">
@@ -44,20 +47,24 @@ export function Trash({ trash, onRestore, onDeleteForever }: Props): React.JSX.E
                 <button type="button" onClick={() => onRestore(project.id)}>
                   {t('trash.restore')}
                 </button>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => {
-                    if (confirm(t('trash.confirmDelete', { name: project.name })))
-                      onDeleteForever(project.id)
-                  }}
-                >
+                <button type="button" className="link" onClick={() => setDeleting(project)}>
                   {t('trash.deleteForever')}
                 </button>
               </li>
             )
           })}
         </ul>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          question={t('trash.confirmDelete', { name: deleting.name })}
+          confirmLabel={t('trash.deleteForever')}
+          onConfirm={() => {
+            setDeleting(null)
+            onDeleteForever(deleting.id)
+          }}
+          onCancel={() => setDeleting(null)}
+        />
       )}
     </section>
   )
