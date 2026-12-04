@@ -601,3 +601,77 @@ test('the saved status has its own icon', () => {
   expect(status.getAttribute('title')).toBe('Збережено')
   expect(status.querySelector('svg.saved-icon')).not.toBeNull()
 })
+
+const OUTLINE = '# Сервери\nтекст\n## Staging\nhost #доступи\n\n## Production\n```\n# коментар\n```'
+
+function outlineData(): VaultData {
+  const data = demoData()
+  data.projects[0] = { ...data.projects[0], content: OUTLINE }
+  return data
+}
+
+const cursorLine = (): number => {
+  const dom = document.querySelector('.cm-editor') as HTMLElement
+  const view = EditorView.findFromDOM(dom) as EditorView
+  return view.state.doc.lineAt(view.state.selection.main.head).number
+}
+
+test('Cmd+Shift+O lists the headings of the project and jumps to the one picked', () => {
+  setup(outlineData())
+  fireEvent.keyDown(window, { code: 'KeyO', metaKey: true })
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  fireEvent.keyDown(window, { code: 'KeyO', metaKey: true, shiftKey: true })
+  const dialog = within(screen.getByRole('dialog', { name: 'Зміст' }))
+  const input = dialog.getByPlaceholderText('Заголовок')
+  expect(document.activeElement).toBe(input)
+  expect(dialog.getAllByRole('button').map((b) => [b.textContent, b.dataset.level])).toEqual([
+    ['Сервери', '1'],
+    ['Staging', '2'],
+    ['Production', '2']
+  ])
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(cursorLine()).toBe(6)
+  expect(document.querySelector('.zr-flash')?.textContent).toBe('## Production')
+})
+
+test('Ctrl+Shift+O filters the headings and a click jumps', () => {
+  setup(outlineData())
+  fireEvent.keyDown(window, { code: 'KeyO', ctrlKey: true, shiftKey: true })
+  const dialog = within(screen.getByRole('dialog', { name: 'Зміст' }))
+  fireEvent.change(dialog.getByPlaceholderText('Заголовок'), { target: { value: ' STAG ' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Staging' }))
+  expect(cursorLine()).toBe(3)
+})
+
+test('the contents button shows only when the project has headings', () => {
+  setup(outlineData())
+  fireEvent.click(screen.getByRole('button', { name: 'Зміст' }))
+  expect(screen.getByRole('dialog', { name: 'Зміст' })).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
+  expect(screen.queryByRole('button', { name: 'Зміст' })).toBeNull()
+})
+
+test('a project without headings says how to make one', () => {
+  setup()
+  fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
+  fireEvent.keyDown(window, { code: 'KeyO', metaKey: true, shiftKey: true })
+  expect(screen.getByText('У проєкті немає заголовків: рядків, що починаються з «# »')).toBeTruthy()
+})
+
+test('Cmd+Shift+O does nothing outside a project and never replaces an open dialog', async () => {
+  setup(outlineData())
+  fireEvent.click(screen.getByRole('button', { name: 'Імпорт' }))
+  fireEvent.keyDown(window, { code: 'KeyO', metaKey: true, shiftKey: true })
+  await waitFor(() => expect(screen.getByRole('dialog', { name: 'Імпорт' })).toBeTruthy())
+  expect(screen.queryByRole('dialog', { name: 'Зміст' })).toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  fireEvent.keyDown(window, { code: 'KeyO', metaKey: true, shiftKey: true })
+  expect(screen.queryByRole('dialog')).toBeNull()
+})

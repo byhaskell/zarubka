@@ -16,7 +16,9 @@ import type { View } from './view'
 import { deleteFromTrash, moveProject, moveToTrash, restoreFromTrash } from '../../shared/projects'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
-import { DraftIcon, ExportIcon, SavedIcon } from './components/icons'
+import { DraftIcon, ExportIcon, OutlineIcon, SavedIcon } from './components/icons'
+import { Picker } from './components/Picker'
+import { headings } from '../../shared/outline'
 
 type Props = {
   data: VaultData
@@ -70,21 +72,32 @@ export function Workspace({
   )
   const [imageError, setImageError] = useState<unknown>(null)
   const [dialog, setDialog] = useState<
-    { kind: 'import' } | { kind: 'export'; projectId?: string } | { kind: 'switch' } | null
+    | { kind: 'import' }
+    | { kind: 'export'; projectId?: string }
+    | { kind: 'switch' }
+    | { kind: 'outline' }
+    | null
   >(null)
+  const projectOpen = view.kind === 'project'
 
   useEffect(() => {
     // KeyK, not 'k': works with the Ukrainian layout too
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.metaKey || e.ctrlKey) && e.code === 'KeyK') {
-        e.preventDefault()
-        // never replace an open dialog: it may hold a typed password
-        setDialog((current) => current ?? { kind: 'switch' })
-      }
+      if (!(e.metaKey || e.ctrlKey)) return
+      const next =
+        e.code === 'KeyK'
+          ? { kind: 'switch' as const }
+          : e.code === 'KeyO' && e.shiftKey && projectOpen
+            ? { kind: 'outline' as const }
+            : null
+      if (!next) return
+      e.preventDefault()
+      // never replace an open dialog: it may hold a typed password
+      setDialog((current) => current ?? next)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [projectOpen])
 
   const show = (next: View): void => {
     flush().catch(() => {})
@@ -137,6 +150,7 @@ export function Workspace({
     show({ kind: 'project', id: ref.projectId, line: ref.line, nonce: Date.now() })
 
   const project = view.kind === 'project' ? data.projects.find((p) => p.id === view.id) : undefined
+  const outline = project ? headings(project.content) : []
 
   return (
     <div className="workspace">
@@ -178,6 +192,17 @@ export function Workspace({
                 {saveStatus === 'saved' ? <SavedIcon /> : <DraftIcon />}
                 <span className="visually-hidden">{statusText}</span>
               </span>
+              {outline.length > 0 && (
+                <button
+                  type="button"
+                  className="header-tool"
+                  title={t('outline.title')}
+                  aria-label={t('outline.title')}
+                  onClick={() => setDialog({ kind: 'outline' })}
+                >
+                  <OutlineIcon />
+                </button>
+              )}
               <button
                 type="button"
                 className="header-tool"
@@ -262,6 +287,19 @@ export function Workspace({
           onOpen={(id) => {
             setDialog(null)
             show({ kind: 'project', id })
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'outline' && project && (
+        <Picker
+          title={t('outline.title')}
+          placeholder={t('outline.placeholder')}
+          items={outline.map((h) => ({ key: String(h.line), label: h.text, level: h.level }))}
+          empty={t('outline.empty')}
+          onPick={(line) => {
+            setDialog(null)
+            show({ kind: 'project', id: project.id, line: Number(line), nonce: Date.now() })
           }}
           onClose={() => setDialog(null)}
         />

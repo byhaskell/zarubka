@@ -35,6 +35,12 @@ export const ExportIcon = (): React.JSX.Element => (
   </svg>
 )
 
+export const OutlineIcon = (): React.JSX.Element => (
+  <svg {...base} aria-hidden="true">
+    <path d="M4 6h16M8 12h12M8 18h12" />
+  </svg>
+)
+
 export const SavedIcon = (): React.JSX.Element => (
   <svg {...base} className="saved-icon" aria-hidden="true">
     <path d="M5 12.5l4.5 4.5L19 7" />

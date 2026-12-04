@@ -175,6 +175,11 @@ export const en: Translation = {
     next: 'Next #{{tag}}',
     password: 'Insert password'
   },
+  outline: {
+    title: 'Contents',
+    placeholder: 'Heading',
+    empty: 'This project has no headings: lines that start with “# ”'
+  },
   quickSwitch: {
     title: 'Go to project',
     placeholder: 'Project name'

@@ -140,6 +140,8 @@ A task is a line starting with `- [ ] ` (or `* [ ] `, `[ ] `). A completed one i
 
 Search in the sidebar looks for text in all projects, case-insensitively. Clicking a result, a task or a tagged line opens the project at that line.
 
+**Cmd+Shift+O** (Ctrl+Shift+O) or the ≡ icon above the text lists the headings of the current project (lines starting with `# `, `## ` and so on; comments in fenced code don't count). Type to filter, pick one with the arrows and Enter or with a click, and the project scrolls to it.
+
 ## Import and export
 
 **Import** (the "Import" button at the bottom of the sidebar):

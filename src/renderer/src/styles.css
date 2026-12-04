@@ -829,6 +829,17 @@ button.image-overlay {
   padding: 7px 10px;
 }
 
+.switch-list button[data-level="2"] {
+  padding-left: 26px;
+}
+
+.switch-list button[data-level="3"],
+.switch-list button[data-level="4"],
+.switch-list button[data-level="5"],
+.switch-list button[data-level="6"] {
+  padding-left: 42px;
+}
+
 .switch-list button.active,
 .switch-list button:hover {
   background: var(--panel);

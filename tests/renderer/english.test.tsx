@@ -168,6 +168,14 @@ test('the workspace, its lists, menus and settings are in English', async () => 
   fireEvent.change(screen.getByPlaceholderText('Project name'), { target: { value: 'zzz' } })
   expect(screen.getByText('Nothing found')).toBeTruthy()
   expectEnglish()
+  fireEvent.keyDown(document, { key: 'Escape' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mobile app' }))
+  fireEvent.keyDown(window, { code: 'KeyO', metaKey: true, shiftKey: true })
+  expect(screen.getByRole('dialog', { name: 'Contents' })).toBeTruthy()
+  expectEnglish()
+  fireEvent.change(screen.getByPlaceholderText('Heading'), { target: { value: 'zzz' } })
+  expectEnglish()
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }))

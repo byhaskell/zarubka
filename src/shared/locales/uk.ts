@@ -173,6 +173,11 @@ export const uk = {
     next: 'Наступний #{{tag}}',
     password: 'Вставити пароль'
   },
+  outline: {
+    title: 'Зміст',
+    placeholder: 'Заголовок',
+    empty: 'У проєкті немає заголовків: рядків, що починаються з «# »'
+  },
   quickSwitch: {
     title: 'Перейти до проєкту',
     placeholder: 'Назва проєкту'
