@@ -80,6 +80,11 @@ test('vault data: one nesting level; orphans allowed as the app shows them top-l
   )
 })
 
+test('vault data: a template flag is a boolean', () => {
+  expect(isVaultData(withProjects([{ ...project, template: true }]))).toBe(true)
+  expect(isVaultData(withProjects([{ ...project, template: 'yes' }]))).toBe(false)
+})
+
 test('export data: shape and limits', () => {
   expect(isExportData({ projects: [{ name: 'a', content: 'b' }] })).toBe(true)
   expect(isExportData({ projects: 'x' })).toBe(false)

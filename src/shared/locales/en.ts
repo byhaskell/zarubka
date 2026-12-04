@@ -141,6 +141,9 @@ export const en: Translation = {
     search: 'Search all projects',
     projects: 'Projects',
     newProject: 'New project',
+    emptyProject: 'Empty project',
+    templatePlaceholder: 'Template…',
+    templates: 'Templates',
     projectName: 'Project name',
     renameHint: 'Double-click to rename',
     actions: 'Project actions',
@@ -163,6 +166,8 @@ export const en: Translation = {
     rename: 'Rename',
     cannotNest: 'A project with subprojects cannot go inside another',
     move: 'Move to…',
+    makeTemplate: 'Make a template',
+    unmakeTemplate: 'No longer a template',
     export: 'Export…',
     delete: 'Delete'
   },

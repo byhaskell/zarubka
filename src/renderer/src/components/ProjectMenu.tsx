@@ -11,6 +11,7 @@ type Props = {
   onNewSubproject: () => void
   onRename: () => void
   onMove: (targetId: string | null) => void
+  onTemplate: () => void
   onExport: () => void
   onDelete: () => void
   onClose: () => void
@@ -71,7 +72,7 @@ export function ProjectMenu(props: Props): React.JSX.Element {
         </>
       ) : (
         <>
-          {!sub && (
+          {!sub && !project.template && (
             <button type="button" role="menuitem" onClick={props.onNewSubproject}>
               {t('projectMenu.newSubproject')}
             </button>
@@ -79,15 +80,22 @@ export function ProjectMenu(props: Props): React.JSX.Element {
           <button type="button" role="menuitem" onClick={props.onRename}>
             {t('projectMenu.rename')}
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={hasChildren}
-            title={hasChildren ? t('projectMenu.cannotNest') : undefined}
-            onClick={() => setMoving(true)}
-          >
-            {t('projectMenu.move')}
-          </button>
+          {!project.template && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={hasChildren}
+              title={hasChildren ? t('projectMenu.cannotNest') : undefined}
+              onClick={() => setMoving(true)}
+            >
+              {t('projectMenu.move')}
+            </button>
+          )}
+          {!sub && !hasChildren && (
+            <button type="button" role="menuitem" onClick={props.onTemplate}>
+              {project.template ? t('projectMenu.unmakeTemplate') : t('projectMenu.makeTemplate')}
+            </button>
+          )}
           <button type="button" role="menuitem" onClick={props.onExport}>
             {t('projectMenu.export')}
           </button>

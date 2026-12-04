@@ -23,6 +23,10 @@ export function orderedProjects(projects: Project[]): Project[] {
   return roots.flatMap((root) => [root, ...childrenOf(projects, root.id)])
 }
 
+export function withoutTemplates(projects: Project[]): Project[] {
+  return projects.filter((p) => !p.template)
+}
+
 export function withoutProject(projects: Project[], id: string): Project[] {
   return projects.filter((p) => p.id !== id && p.parentId !== id)
 }
@@ -114,9 +118,11 @@ export function purgeTrash(data: VaultData, now: Date, days = 30): VaultData {
 
 /** `targetId` null = move to the top level. Keeps subprojects one level deep. */
 export function canMove(projects: Project[], id: string, targetId: string | null): boolean {
-  if (targetId === null) return projects.some((p) => p.id === id)
+  const project = projects.find((p) => p.id === id)
+  if (!project || project.template) return false
+  if (targetId === null) return true
   const target = projects.find((p) => p.id === targetId)
-  if (!target || targetId === id || isSubproject(target, projects)) return false
+  if (!target || target.template || targetId === id || isSubproject(target, projects)) return false
   return childrenOf(projects, id).length === 0
 }
 

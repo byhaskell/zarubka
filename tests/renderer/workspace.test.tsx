@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Workspace } from '../../src/renderer/src/Workspace'
-import type { VaultData } from '../../src/shared/types'
+import type { Project, VaultData } from '../../src/shared/types'
 import { emptyVaultData, MAX_NAME_CHARS } from '../../src/shared/types'
 import { demoData, installApi } from './api'
 import { expectFollowsLanguage } from './language'
@@ -818,4 +818,96 @@ test('without due tasks the task count stays plain', () => {
       .getByRole('button', { name: /Задачі/ })
       .querySelector('.count.urgent')
   ).toBeNull()
+})
+
+/** Demo data where "Сайт" holds a task, a tag and a word to search for. */
+function siteWithTask(template = false): VaultData {
+  const data = demoData()
+  const site = data.projects.find((p) => p.id === 'site') as Project
+  site.content = '- [ ] купити домен @2026-01-01\nоновити портфоліо #ідея'
+  if (template) site.template = true
+  return data
+}
+const taskCount = (): string =>
+  sidebar()
+    .getByRole('button', { name: /Задачі/ })
+    .querySelector('.count')?.textContent ?? ''
+const templateNames = (): string[] =>
+  [...document.querySelectorAll('.side-list.templates .side-item')].map((b) => b.textContent ?? '')
+
+test('a project made a template is listed apart and left out of tasks, tags and search', () => {
+  const { store } = setup(siteWithTask())
+  expect(taskCount()).toBe('3')
+  expect(screen.queryByText('Шаблони')).toBeNull()
+
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Зробити шаблоном' }))
+  expect(project(store, 'site')?.template).toBe(true)
+  expect(screen.getByText('Шаблони')).toBeTruthy()
+  expect(templateNames()).toEqual(['Сайт'])
+  expect(taskCount()).toBe('2')
+  expect(
+    sidebar()
+      .getByRole('button', { name: /Задачі/ })
+      .querySelector('.urgent')
+  ).toBeNull()
+  expect(sidebar().getByRole('button', { name: /ідея/ }).textContent).toBe('💡ідея1')
+
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  expect(screen.queryByText('купити домен @2026-01-01')).toBeNull()
+  fireEvent.change(screen.getByPlaceholderText('Пошук у всіх проєктах'), {
+    target: { value: 'портфоліо' }
+  })
+  expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
+
+  openMenu('Сайт')
+  const items = screen.getAllByRole('menuitem').map((b) => b.textContent)
+  expect(items).toEqual(['Перейменувати', 'Більше не шаблон', 'Експорт…', 'Видалити'])
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Більше не шаблон' }))
+  expect(project(store, 'site')?.template).toBeUndefined()
+  expect(screen.queryByText('Шаблони')).toBeNull()
+  expect(taskCount()).toBe('3')
+})
+
+test('a subproject or a project with subprojects cannot become a template or hold one', () => {
+  setup(siteWithTask(true))
+  openMenu('Мобільний застосунок')
+  expect(screen.queryByRole('menuitem', { name: 'Зробити шаблоном' })).toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  openMenu('Дизайн')
+  expect(screen.queryByRole('menuitem', { name: 'Зробити шаблоном' })).toBeNull()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Перемістити в…' }))
+  expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['На верхній рівень'])
+})
+
+test('with templates "+" asks what to start from; a copy of a template is a new project', async () => {
+  const { store } = setup(siteWithTask(true))
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  expect(taskCount()).toBe('2')
+  const picker = within(screen.getByRole('dialog', { name: 'Новий проєкт' }))
+  expect(picker.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Порожній проєкт',
+    'Сайт'
+  ])
+  fireEvent.click(picker.getByRole('button', { name: 'Сайт' }))
+  const created = store.data.projects.at(-1) as Project
+  expect(created).toMatchObject({ name: 'Сайт 2', content: project(store, 'site')?.content })
+  expect(created.template).toBeUndefined()
+  expect(heading()).toBe('Сайт 2')
+  expect((screen.getByRole('textbox', { name: 'Назва проєкту' }) as HTMLInputElement).value).toBe(
+    'Сайт 2'
+  )
+  // the template's task is not counted, its copy's is
+  await waitFor(() => expect(taskCount()).toBe('3'))
+
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Назва проєкту' }), { key: 'Escape' })
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  fireEvent.click(screen.getByRole('button', { name: 'Порожній проєкт' }))
+  expect(store.data.projects.at(-1)).toMatchObject({ name: 'Новий проєкт', content: '' })
+
+  const count = store.data.projects.length
+  fireEvent.click(screen.getByTitle('Новий проєкт'))
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(store.data.projects).toHaveLength(count)
 })

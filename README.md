@@ -90,8 +90,9 @@ The builds are not signed with a developer certificate, so the system warns you 
 ### Projects
 
 - "+" in the sidebar creates a project and asks for its name right away (Enter saves).
-- "⋯" next to a project: new subproject, rename, move, export, delete. Double-clicking the name also renames it.
+- "⋯" next to a project: new subproject, rename, move, make a template, export, delete. Double-clicking the name also renames it.
 - **Subprojects** are projects inside a project, for example "Credentials" or "Discussion". Nesting is one level deep. "Move to…" makes a project a subproject of another one or moves a subproject back to the top.
+- **Templates**: "⋯" → "Make a template" on a top-level project without subprojects, for example "Server" with a `#secrets` block and a checklist. Templates sit in their own group in the sidebar, and their tasks, tags and text stay out of the Tasks list, tag lists and search. Once there is a template, "+" asks whether to start from an empty project or a copy of a template.
 - **Trash**: a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
 - **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
 - **Cmd+Option+]** and **Cmd+Option+[** (Ctrl+Alt+] and Ctrl+Alt+[) move to the next or previous line with a tag in the current project.

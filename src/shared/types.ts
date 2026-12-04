@@ -8,6 +8,8 @@ export type Project = {
   updatedAt: string
   /** Set on subprojects; points at a top-level project. */
   parentId?: string
+  /** A template: kept out of the task, tag and search lists; "+" offers copies of it. */
+  template?: boolean
 }
 
 export type TagStyle = { name: string; icon: string; color: string }

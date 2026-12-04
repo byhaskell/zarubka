@@ -61,7 +61,8 @@ function isProject(v: unknown): v is Project {
     isStringUpTo(MAX_CONTENT_CHARS)(v.content) &&
     isIsoDate(v.createdAt) &&
     isIsoDate(v.updatedAt) &&
-    optional(v.parentId, isStringUpTo(MAX_ID_CHARS))
+    optional(v.parentId, isStringUpTo(MAX_ID_CHARS)) &&
+    optional(v.template, isBoolean)
   )
 }
 

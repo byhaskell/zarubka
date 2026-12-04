@@ -139,6 +139,9 @@ export const uk = {
     search: 'Пошук у всіх проєктах',
     projects: 'Проєкти',
     newProject: 'Новий проєкт',
+    emptyProject: 'Порожній проєкт',
+    templatePlaceholder: 'Шаблон…',
+    templates: 'Шаблони',
     projectName: 'Назва проєкту',
     renameHint: 'Подвійний клік: перейменувати',
     actions: 'Дії з проєктом',
@@ -161,6 +164,8 @@ export const uk = {
     rename: 'Перейменувати',
     cannotNest: 'Проєкт із субпроєктами не можна вкласти в інший',
     move: 'Перемістити в…',
+    makeTemplate: 'Зробити шаблоном',
+    unmakeTemplate: 'Більше не шаблон',
     export: 'Експорт…',
     delete: 'Видалити'
   },

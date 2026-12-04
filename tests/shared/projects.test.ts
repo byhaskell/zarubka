@@ -12,7 +12,8 @@ import {
   orderedProjects,
   projectLabel,
   withImported,
-  withoutProject
+  withoutProject,
+  withoutTemplates
 } from '../../src/shared/projects'
 import { emptyVaultData, type Project, type VaultData } from '../../src/shared/types'
 
@@ -168,4 +169,13 @@ test('withImported adds new images and keeps an existing one with the same id', 
     fedcba9876543210: 'X'
   })
   expect(d.attachments).toEqual({ '0123456789abcdef': 'OLD', fedcba9876543210: 'X' })
+})
+
+test('a template stays out of the lists, is never moved and never takes subprojects', () => {
+  const tpl = { ...P('t', 'Сервер', undefined, '- [ ] бекапи'), template: true }
+  const all = [...ps, tpl]
+  expect(withoutTemplates(all).map((p) => p.id)).toEqual(['a', 'b', 'a1', 'x'])
+  expect(canMove(all, 'b', 't')).toBe(false)
+  expect(canMove(all, 't', 'b')).toBe(false)
+  expect(canMove(all, 't', null)).toBe(false)
 })

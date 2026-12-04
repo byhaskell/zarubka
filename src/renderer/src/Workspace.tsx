@@ -18,6 +18,7 @@ import {
   moveProject,
   moveToTrash,
   orderedProjects,
+  withoutTemplates,
   projectLabel,
   restoreFromTrash
 } from '../../shared/projects'
@@ -67,9 +68,11 @@ function dueLabel(ref: LineRef): React.ReactNode {
   return <span className={`due due-${tone}`}>{text}</span>
 }
 
-function nextProjectName(projects: Project[]): string {
+function nextProjectName(
+  projects: Project[],
+  base: string = i18n.t('workspace.newProject')
+): string {
   const names = new Set(projects.map((p) => p.name))
-  const base: string = i18n.t('workspace.newProject')
   let name = base
   for (let n = 2; names.has(name); n++) name = `${base} ${n}`
   return name
@@ -165,12 +168,13 @@ export function Workspace({
       return { content: lines.join('\n') }
     })
 
-  const createProject = (parentId?: string): string => {
+  const createProject = (parentId?: string, templateId?: string): string => {
     const now = new Date().toISOString()
+    const template = data.projects.find((p) => p.id === templateId)
     const project: Project = {
       id: crypto.randomUUID(),
-      name: nextProjectName(data.projects),
-      content: '',
+      name: nextProjectName(data.projects, template?.name),
+      content: template?.content ?? '',
       createdAt: now,
       updatedAt: now,
       ...(parentId ? { parentId } : {})
@@ -197,6 +201,7 @@ export function Workspace({
 
   const project = view.kind === 'project' ? data.projects.find((p) => p.id === view.id) : undefined
   const outline = project ? headings(project.content) : []
+  const working = withoutTemplates(data.projects)
   const filter = (refs: LineRef[], query: string): LineRef[] =>
     filterRefs(refs, data.projects, query)
 
@@ -220,6 +225,7 @@ export function Workspace({
             setView({ kind: 'tasks', done: false })
         }}
         onMove={(id, target) => update((d) => moveProject(d, id, target))}
+        onTemplate={(id, template) => setProject(id, () => ({ template: template || undefined }))}
         onExport={(id) => setDialog({ kind: 'export', projectId: id })}
         onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
@@ -294,9 +300,7 @@ export function Workspace({
             filter={filter}
             title={t('workspace.tasks')}
             refs={maskRefs(
-              view.done
-                ? findTasks(data.projects, true)
-                : byDueDate(findTasks(data.projects, false)),
+              view.done ? findTasks(working, true) : byDueDate(findTasks(working, false)),
               data.projects
             )}
             aside={view.done ? undefined : dueLabel}
@@ -328,7 +332,7 @@ export function Workspace({
             key={`tag:${view.tag}`}
             filter={filter}
             title={`#${view.tag}`}
-            refs={maskRefs(findTagBlocks(data.projects, view.tag), data.projects)}
+            refs={maskRefs(findTagBlocks(working, view.tag), data.projects)}
             empty={t('workspace.noTagLines', { tag: view.tag })}
             onOpen={openRef}
           />
@@ -337,7 +341,7 @@ export function Workspace({
           <ResultsList
             title={t('workspace.search', { query: view.query })}
             refs={maskRefs(
-              searchVisible(searchProjects(data.projects, view.query), data.projects, view.query),
+              searchVisible(searchProjects(working, view.query), data.projects, view.query),
               data.projects
             )}
             highlight={view.query}

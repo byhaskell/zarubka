@@ -1,13 +1,19 @@
 import { LanguageSwitch } from './LanguageSwitch'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { childrenOf, isSubproject, orderedProjects } from '../../../shared/projects'
+import {
+  childrenOf,
+  isSubproject,
+  orderedProjects,
+  withoutTemplates
+} from '../../../shared/projects'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
 import { localToday, urgentTaskCount } from '../../../shared/dates'
-import { MAX_NAME_CHARS, type VaultData } from '../../../shared/types'
+import { MAX_NAME_CHARS, type Project, type VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
 import { ProjectMenu } from './ProjectMenu'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Picker } from './Picker'
 import { focusOnMount } from '../focusOnMount'
 import { useTranslation } from 'react-i18next'
 
@@ -15,12 +21,13 @@ type Props = {
   data: VaultData
   view: View
   onView: (view: View) => void
-  /** Creates a project (a subproject when `parentId` is given) and returns its id. */
-  onCreate: (parentId?: string) => string
+  /** Creates a project (under `parentId`, as a copy of `templateId`) and returns its id. */
+  onCreate: (parentId?: string, templateId?: string) => string
   onRename: (id: string, name: string) => void
   /** Moves the project and its subprojects to the trash. */
   onDelete: (id: string) => void
   onMove: (id: string, targetId: string | null) => void
+  onTemplate: (id: string, template: boolean) => void
   onExport: (id: string) => void
   onImport: () => void
   onLock: () => void
@@ -32,7 +39,10 @@ export function Sidebar(props: Props): React.JSX.Element {
   const { data, view, onView } = props
   const [query, setQuery] = useState('')
   // counting scans every project; let typing win and recount when the editor is idle
-  const projects = useDeferredValue(data.projects)
+  const all = useDeferredValue(data.projects)
+  const projects = useMemo(() => withoutTemplates(all), [all])
+  const templates = data.projects.filter((p) => p.template)
+  const [choosing, setChoosing] = useState(false)
   const openTasks = useMemo(() => openTaskCount(projects), [projects])
   const urgent = useMemo(() => urgentTaskCount(projects, localToday()) > 0, [projects])
   const counts = useMemo(() => tagCounts(projects, data.tags), [projects, data.tags])
@@ -53,6 +63,55 @@ export function Sidebar(props: Props): React.JSX.Element {
   const isActive = (match: Partial<View> & { kind: View['kind'] }): boolean =>
     Object.entries(match).every(([k, v]) => (view as Record<string, unknown>)[k] === v)
 
+  const item = (p: Project): React.JSX.Element => {
+    const isChild = isSubproject(p, data.projects)
+    if (renaming === p.id)
+      return (
+        <li key={p.id} className={isChild ? 'child' : ''}>
+          <input
+            type="text"
+            ref={focusOnMount}
+            aria-label={t('sidebar.projectName')}
+            maxLength={MAX_NAME_CHARS}
+            defaultValue={p.name}
+            onFocus={(e) => e.target.select()}
+            onBlur={(e) => commitName(p.id, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitName(p.id, e.currentTarget.value)
+              if (e.key === 'Escape') setRenaming(null)
+            }}
+          />
+        </li>
+      )
+    return (
+      <li
+        key={p.id}
+        className={[isChild ? 'child' : '', isActive({ kind: 'project', id: p.id }) ? 'active' : '']
+          .join(' ')
+          .trim()}
+      >
+        <button
+          type="button"
+          className="side-item"
+          onClick={() => onView({ kind: 'project', id: p.id })}
+          onDoubleClick={() => setRenaming(p.id)}
+          title={t('sidebar.renameHint')}
+        >
+          {p.name}
+        </button>
+        <button
+          type="button"
+          className="icon more"
+          title={t('sidebar.actions')}
+          aria-label={t('sidebar.actionsFor', { name: p.name })}
+          onClick={(e) => setMenu({ id: p.id, x: e.clientX, y: e.clientY })}
+        >
+          ⋯
+        </button>
+      </li>
+    )
+  }
+
   return (
     <nav className="sidebar">
       <input
@@ -72,64 +131,35 @@ export function Sidebar(props: Props): React.JSX.Element {
           type="button"
           className="icon"
           title={t('sidebar.newProject')}
-          onClick={() => setRenaming(props.onCreate())}
+          onClick={() => (templates.length > 0 ? setChoosing(true) : setRenaming(props.onCreate()))}
         >
           +
         </button>
       </div>
-      <ul className="side-list">
-        {orderedProjects(data.projects).map((p) => {
-          const isChild = isSubproject(p, data.projects)
-          if (renaming === p.id)
-            return (
-              <li key={p.id} className={isChild ? 'child' : ''}>
-                <input
-                  type="text"
-                  ref={focusOnMount}
-                  aria-label={t('sidebar.projectName')}
-                  maxLength={MAX_NAME_CHARS}
-                  defaultValue={p.name}
-                  onFocus={(e) => e.target.select()}
-                  onBlur={(e) => commitName(p.id, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') commitName(p.id, e.currentTarget.value)
-                    if (e.key === 'Escape') setRenaming(null)
-                  }}
-                />
-              </li>
-            )
-          return (
-            <li
-              key={p.id}
-              className={[
-                isChild ? 'child' : '',
-                isActive({ kind: 'project', id: p.id }) ? 'active' : ''
-              ]
-                .join(' ')
-                .trim()}
-            >
-              <button
-                type="button"
-                className="side-item"
-                onClick={() => onView({ kind: 'project', id: p.id })}
-                onDoubleClick={() => setRenaming(p.id)}
-                title={t('sidebar.renameHint')}
-              >
-                {p.name}
-              </button>
-              <button
-                type="button"
-                className="icon more"
-                title={t('sidebar.actions')}
-                aria-label={t('sidebar.actionsFor', { name: p.name })}
-                onClick={(e) => setMenu({ id: p.id, x: e.clientX, y: e.clientY })}
-              >
-                ⋯
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <ul className="side-list">{orderedProjects(withoutTemplates(data.projects)).map(item)}</ul>
+      {templates.length > 0 && (
+        <>
+          <div className="side-heading">
+            <h2>{t('sidebar.templates')}</h2>
+          </div>
+          <ul className="side-list templates">{templates.map(item)}</ul>
+        </>
+      )}
+      {choosing && (
+        <Picker
+          title={t('sidebar.newProject')}
+          placeholder={t('sidebar.templatePlaceholder')}
+          items={[
+            { key: '', label: t('sidebar.emptyProject') },
+            ...templates.map((p) => ({ key: p.id, label: p.name }))
+          ]}
+          onPick={(key) => {
+            setChoosing(false)
+            setRenaming(props.onCreate(undefined, key || undefined))
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {trashCount > 0 && (
         <ul className="side-list">
           <li className={view.kind === 'trash' ? 'active' : ''}>
@@ -166,6 +196,10 @@ export function Sidebar(props: Props): React.JSX.Element {
           onExport={() => {
             setMenu(null)
             props.onExport(menuProject.id)
+          }}
+          onTemplate={() => {
+            setMenu(null)
+            props.onTemplate(menuProject.id, !menuProject.template)
           }}
           onDelete={() => {
             setMenu(null)
