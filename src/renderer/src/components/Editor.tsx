@@ -4,7 +4,7 @@ import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
-import { addTaskMarker, lineTags, toggleTagOnLine } from '../../../shared/tags'
+import { addTaskMarker, lineTags, nextTagLine, toggleTagOnLine } from '../../../shared/tags'
 import { attachmentRef } from '../../../shared/attachments'
 import type { Attachments, TagStyle } from '../../../shared/types'
 import { attachmentImages, setAttachments } from '../editor/attachments'
@@ -59,6 +59,23 @@ function pasteImage(
   return true
 }
 
+function goToLine(v: EditorView, index: number): void {
+  const line = v.state.doc.line(index + 1)
+  v.dispatch({
+    selection: { anchor: line.from },
+    effects: EditorView.scrollIntoView(line.from, { y: 'center' })
+  })
+  v.focus()
+}
+
+/** Moves the cursor to the next tagged line (or the next one with this tag), wrapping around. */
+function jumpToTag(v: EditorView, step: 1 | -1, tag?: string): boolean {
+  const from = v.state.doc.lineAt(v.state.selection.main.head).number - 1
+  const next = nextTagLine(v.state.doc.toString().split('\n'), from, step, tag)
+  if (next !== null) goToLine(v, next)
+  return true
+}
+
 export function Editor(props: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -85,6 +102,10 @@ export function Editor(props: Props): React.JSX.Element {
         search({ top: true }),
         highlightSelectionMatches(),
         keymap.of(searchKeymap),
+        keymap.of([
+          { key: 'Mod-Alt-]', run: (v) => jumpToTag(v, 1) },
+          { key: 'Mod-Alt-[', run: (v) => jumpToTag(v, -1) }
+        ]),
         phrasesCompartment.of(searchPhrases(i18n.language)),
         secretMask((value) => window.zarubka.copySecret(value)),
         attachmentImages(setOpenImage),
@@ -154,7 +175,8 @@ export function Editor(props: Props): React.JSX.Element {
     v.focus()
   }
 
-  const menuLine = menu ? (props.content.split('\n')[menu.line] ?? '') : ''
+  const lines = props.content.split('\n')
+  const menuLine = menu ? (lines[menu.line] ?? '') : ''
 
   return (
     <div className="editor">
@@ -165,9 +187,17 @@ export function Editor(props: Props): React.JSX.Element {
           y={menu.y}
           tags={props.tags}
           lineTags={lineTags(menuLine)}
+          nextTags={lineTags(menuLine).filter(
+            (tag) => menu && nextTagLine(lines, menu.line, 1, tag) !== null
+          )}
           styles={props.styles}
           onTask={() => editLine(menu.line, addTaskMarker)}
           onTag={(tag) => editLine(menu.line, (text) => toggleTagOnLine(text, tag))}
+          onNext={(tag) => {
+            setMenu(null)
+            // offered only for tags with another block, so there is a line to go to
+            goToLine(view.current as EditorView, nextTagLine(lines, menu.line, 1, tag) as number)
+          }}
           onClose={() => setMenu(null)}
         />
       )}

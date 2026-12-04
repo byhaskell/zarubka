@@ -14,7 +14,8 @@ import {
   toggleTagOnLine,
   stripTagBlocks,
   uniqueName,
-  tagBlocksOf
+  tagBlocksOf,
+  nextTagLine
 } from '../../src/shared/tags'
 
 const p = (content: string, name = 'P'): Project => ({
@@ -162,4 +163,21 @@ test('lineTags: a tag longer than MAX_TAG_CHARS is not a tag at all', () => {
   // lowercasing İ gives two code units; the stored style name still fits
   const dotted = lineTags(`#${'İ'.repeat(MAX_TAG_CHARS)}`)[0]
   expect(dotted.length).toBeLessThanOrEqual(MAX_NAME_CHARS)
+})
+
+test('the next or previous tagged line is found around the cursor, wrapping at the ends', () => {
+  const lines = ['intro', 'host #доступи', 'user: x', '', 'idea #ідея', 'db #доступи']
+  expect(nextTagLine(lines, 0, 1)).toBe(1)
+  expect(nextTagLine(lines, 1, 1)).toBe(4)
+  expect(nextTagLine(lines, 5, 1)).toBe(1)
+  expect(nextTagLine(lines, 4, -1)).toBe(1)
+  expect(nextTagLine(lines, 1, -1)).toBe(5)
+  expect(nextTagLine(lines, 1, 1, 'доступи')).toBe(5)
+  expect(nextTagLine(lines, 5, 1, 'доступи')).toBe(1)
+})
+
+test('without another tagged line there is nowhere to go', () => {
+  expect(nextTagLine(['a', 'b'], 0, 1)).toBeNull()
+  expect(nextTagLine(['only #ідея', 'b'], 0, 1)).toBeNull()
+  expect(nextTagLine(['x #ідея', 'y #доступи'], 0, 1, 'ідея')).toBeNull()
 })

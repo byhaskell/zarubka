@@ -17,6 +17,21 @@ export function lineTags(line: string): string[] {
   return [...new Set(tags)]
 }
 
+/** The nearest other line in that direction with a tag (or with this tag), wrapping around. */
+export function nextTagLine(
+  lines: string[],
+  from: number,
+  step: 1 | -1,
+  tag?: string
+): number | null {
+  for (let i = 1; i < lines.length; i++) {
+    const index = (from + step * i + lines.length) % lines.length
+    const tags = lineTags(lines[index])
+    if (tag ? tags.includes(tag) : tags.length > 0) return index
+  }
+  return null
+}
+
 export function taskState(line: string): 'open' | 'done' | null {
   const m = TASK_RE.exec(line)
   if (!m) return null

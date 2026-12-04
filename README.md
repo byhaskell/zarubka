@@ -94,6 +94,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 - **Subprojects** are projects inside a project, for example "Credentials" or "Discussion". Nesting is one level deep. "Move to…" makes a project a subproject of another one or moves a subproject back to the top.
 - **Trash**: a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
 - **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
+- **Cmd+Option+]** and **Cmd+Option+[** (Ctrl+Alt+] and Ctrl+Alt+[) move to the next or previous line with a tag in the current project.
 - Text saves itself a second after the last change. An icon next to the project name shows the state: a pencil ("Draft") means unsaved changes, a check mark ("Saved") means everything is on disk.
 - Markdown is highlighted but stays plain text. You can turn highlighting off: Settings → Editor.
 - **Screenshots**: paste an image from the clipboard (Cmd+V) and it appears under its own line, encrypted with the notes. Click it to see it full size; delete the `![](att:…)` line to remove it. When the clipboard also holds text (a copy from Word or a browser), the text is pasted.
@@ -114,7 +115,7 @@ another thought      ← not anymore
 
 These are not tags: `#` inside a word or a link (`a#b`, `site.com/#anchor`), `#123` and the heading `# Title`.
 
-You can type a tag by hand or click the gutter to the left of a line: a menu opens with all tags and "New tag…". Picking a tag again removes it.
+You can type a tag by hand or click the gutter to the left of a line: a menu opens with all tags and "New tag…". Picking a tag again removes it. On a tagged line the menu also offers "Next #tag", which goes to the next block with that tag.
 
 Lines carry markers: a tag icon on the tagged line and a colored bar along its block. You can change the icon and color of any tag in the settings.
 

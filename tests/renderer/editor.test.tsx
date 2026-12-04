@@ -554,3 +554,54 @@ test('screen reader announcements of the editor follow the interface language', 
     'replaced 3 matches'
   ])
 })
+
+const cursorLine = (): number => {
+  const v = editorView()
+  return v.state.doc.lineAt(v.state.selection.main.head).number
+}
+
+test('Ctrl+Alt+] and Ctrl+Alt+[ jump between tagged lines', () => {
+  installApi()
+  render(<Harness initial={'вступ\nhost #доступи\nuser: x\n\nідея #ідея\nкінець'} />)
+  const key = (char: ']' | '['): void => {
+    fireEvent.keyDown(editorView().contentDOM, {
+      key: char,
+      keyCode: char === ']' ? 221 : 219,
+      ctrlKey: true,
+      altKey: true
+    })
+  }
+  key(']')
+  expect(cursorLine()).toBe(2)
+  key(']')
+  expect(cursorLine()).toBe(5)
+  key(']')
+  expect(cursorLine()).toBe(2)
+  key('[')
+  expect(cursorLine()).toBe(5)
+})
+
+test('the gutter menu of a tagged line jumps to the next block with that tag', () => {
+  installApi()
+  render(<Harness initial={'host #доступи\nuser: x\n\nідея #ідея\n\ndb #доступи'} />)
+  gutterMouseDown(1)
+  fireEvent.click(screen.getByRole('menuitem', { name: '↓Наступний #доступи' }))
+  expect(cursorLine()).toBe(6)
+  expect(screen.queryByRole('menu')).toBeNull()
+  gutterMouseDown(4)
+  expect(screen.queryByRole('menuitem', { name: '↓Наступний #ідея' })).toBeNull()
+})
+
+test('without tagged lines the tag jump keeps the cursor where it is', () => {
+  installApi()
+  const onChange = vi.fn()
+  render(<Harness initial={'перший\nдругий'} onChange={onChange} />)
+  fireEvent.keyDown(editorView().contentDOM, {
+    key: ']',
+    keyCode: 221,
+    ctrlKey: true,
+    altKey: true
+  })
+  expect(cursorLine()).toBe(1)
+  expect(onChange).not.toHaveBeenCalled()
+})

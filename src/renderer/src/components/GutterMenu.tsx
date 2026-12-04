@@ -11,9 +11,12 @@ type Props = {
   y: number
   tags: string[]
   lineTags: string[]
+  /** Tags of this line that have another block further on. */
+  nextTags: string[]
   styles: TagStyle[]
   onTask: () => void
   onTag: (tag: string) => void
+  onNext: (tag: string) => void
   onClose: () => void
 }
 
@@ -73,6 +76,12 @@ export function GutterMenu(props: Props): React.JSX.Element {
           </button>
         )
       })}
+      {props.nextTags.map((tag) => (
+        <button type="button" key={`next-${tag}`} role="menuitem" onClick={() => props.onNext(tag)}>
+          <span className="tag-icon">↓</span>
+          {t('gutter.next', { tag })}
+        </button>
+      ))}
       {newTag === null ? (
         <button type="button" role="menuitem" onClick={() => setNewTag('')}>
           <span className="tag-icon">+</span>

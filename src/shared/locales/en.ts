@@ -171,7 +171,8 @@ export const en: Translation = {
     remove: 'remove',
     newTag: 'New tag…',
     tagName: 'tag name',
-    tagRule: 'Letters, digits, “_” or “-”, starting with a letter'
+    tagRule: 'Letters, digits, “_” or “-”, starting with a letter',
+    next: 'Next #{{tag}}'
   },
   quickSwitch: {
     title: 'Go to project',
