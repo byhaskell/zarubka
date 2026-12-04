@@ -34,27 +34,31 @@ export function runHelper(
     const child = spawn(command, args)
     const chunks: Buffer[] = []
     let size = 0
-    const fail = (err: Error): void => {
-      child.kill('SIGKILL')
+    let settled = false
+    // the first of close, error, timeout or overflow wins; whatever arrives later is ignored
+    const settle = (finish: () => void): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      child.stdout.off('data', onData)
+      finish()
       for (const c of chunks) c.fill(0)
-      reject(err)
+      chunks.length = 0
     }
-    const timer = setTimeout(() => fail(new Error('Touch ID helper timed out')), limits.timeoutMs)
-    child.stdout.on('data', (chunk: Buffer) => {
+    const fail = (err: Error): void =>
+      settle(() => {
+        child.kill('SIGKILL')
+        reject(err)
+      })
+    const onData = (chunk: Buffer): void => {
       size += chunk.length
       chunks.push(chunk)
       if (size > limits.maxOutput) fail(new Error('Touch ID helper printed too much'))
-    })
-    child.on('error', (err) => {
-      clearTimeout(timer)
-      reject(err)
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      const out = Buffer.concat(chunks)
-      for (const c of chunks) c.fill(0)
-      resolve({ code, out })
-    })
+    }
+    const timer = setTimeout(() => fail(new Error('Touch ID helper timed out')), limits.timeoutMs)
+    child.stdout.on('data', onData)
+    child.on('error', fail)
+    child.on('close', (code) => settle(() => resolve({ code, out: Buffer.concat(chunks) })))
     // a helper that exits before reading stdin must not crash main with EPIPE
     child.stdin.on('error', () => {})
     child.stdin.end(input)
