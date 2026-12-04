@@ -83,6 +83,7 @@ Vault and backup:
   ],
   "trash": [{ "project": { "…": "as in projects" }, "deletedAt": "2026-12-03T12:00:00.000Z" }],
   "tags": [{ "name": "доступи", "icon": "🔑", "color": "#d97706" }],
+  "attachments": { "0123456789abcdef": "UklGR…" },
   "settings": {
     "autoLockMinutes": 10,
     "markdownHighlight": true,
@@ -92,9 +93,11 @@ Vault and backup:
 }
 ```
 
-`trash`, `markdownHighlight`, `backupDir` and `contentProtection` may be absent. Tags, tasks and other markup aren't stored separately: they live in `content` as plain text.
+`trash`, `attachments`, `markdownHighlight`, `backupDir` and `contentProtection` may be absent. Tags, tasks and other markup aren't stored separately: they live in `content` as plain text.
 
-A `.zrbx` export: `{ "projects": [{ "id": "…", "parentId": "…", "name": "…", "content": "…" }] }`, where `id` and `parentId` are optional.
+`attachments` holds pasted images (since 0.6). Each key is the first 16 hex characters of the SHA-256 of the image bytes; each value is those WebP bytes in standard base64 with padding. A project's `content` refers to an image as `![](att:<key>)`. Images nothing refers to are dropped when the vault is unlocked. Older versions ignore the field.
+
+A `.zrbx` export: `{ "projects": [{ "id": "…", "parentId": "…", "name": "…", "content": "…" }], "attachments": { … } }`, where `id`, `parentId` and `attachments` are optional; `attachments` has the images the exported projects refer to.
 
 ## Test vector
 

@@ -96,6 +96,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 - **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
 - Text saves itself a second after the last change. The state is shown next to the project name: "Draft" (Чернетка) means unsaved changes, "Saved" (Збережено) means everything is on disk.
 - Markdown is highlighted but stays plain text. You can turn highlighting off: Settings (Налаштування) → Editor (Редактор).
+- **Screenshots**: paste an image from the clipboard (Cmd+V) and it appears under its own line, encrypted with the notes. Click it to see it full size; delete the `![](att:…)` line to remove it. When the clipboard also holds text (a copy from Word or a browser), the text is pasted.
 
 ### Tags
 
@@ -120,6 +121,8 @@ Lines carry markers: a tag icon on the tagged line and a colored bar along its b
 ### Credentials on screen
 
 In `#доступи` blocks, values after `:` are shown as `••••••••` (a line without `:` is hidden entirely). A value becomes visible when you hover over the line or put the cursor in it. The `⧉` button at the end of the line copies the value, marked so that clipboard history managers (and Windows clipboard history) skip it; a minute later it is removed from the clipboard.
+
+A screenshot inside a `#доступи` block is blurred the same way until you hover over its line or put the cursor in it.
 
 ### Tasks
 
@@ -146,6 +149,8 @@ Imported projects are added to the existing ones. If a name is taken, "(імпо
 - `.zrbx` is an encrypted file with a password you set during export; it opens only in Zarubka and restores the subprojects on import.
 
 Blocks with the selected tags are left out of the export. `#доступи` is selected by default.
+
+Screenshots go along: a `.zrbx` carries the images of the exported text, and Markdown embeds them in the file, so it shows them anywhere.
 
 **Auto-backup**: Settings (Налаштування) → Auto-backup (Автобекап) → choose a folder (for example in iCloud Drive). Once a day an encrypted copy of the vault is placed there; the last 14 are kept. To open a copy: Import → the encrypted file → the master password as of the backup.
 

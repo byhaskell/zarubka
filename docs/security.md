@@ -11,7 +11,7 @@ Why we consider this protection sufficient (trust boundaries, secure design prin
 | What | Where |
 |---|---|
 | AES-256-GCM, a 16-byte tag is mandatory; the vault key is wrapped with a password-derived key (scrypt N=2¹⁷, r=8, p=1) and with the recovery key | `src/main/vault/crypto.ts` |
-| scrypt parameters and the file structure are validated on read; `.zrbx` import is limited to 64 MB | `src/main/vault/file.ts`, `src/main/files.ts` |
+| scrypt parameters and the file structure are validated on read; `.zrbx` import is limited to 256 MB, like the vault, since a backup with screenshots can be that large; pasted images are checked for id format, canonical base64, size (6 MB) and count (10,000) | `src/main/vault/file.ts`, `src/main/files.ts`, `src/main/validate.ts` |
 | Writes: a `0600` temporary file (`wx`), `fsync`, atomic `rename`, `fsync` of the folder; leftover `.tmp` files after a crash are removed at startup and during backup | `src/main/vault/file.ts`, `src/main/backup.ts` |
 | IPC accepts only the main frame of its own window from `file://` (or the dev server); every channel's arguments are validated | `src/main/ipc.ts`, `src/main/validate.ts` |
 | The backup folder is only one chosen in a main-process dialog or already stored in the vault | `src/main/ipc.ts` |
