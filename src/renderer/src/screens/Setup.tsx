@@ -13,17 +13,17 @@ export function Setup({
   const { t } = useTranslation()
   const [password, setPassword] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   const submit = async (): Promise<void> => {
     setBusy(true)
-    setError('')
+    setError(null)
     try {
       // the submit button stays disabled until the new password is valid
       const { data, recoveryKey } = await window.zarubka.setup(password as string)
       onDone(data, recoveryKey)
     } catch (err) {
-      setError(failure(err))
+      setError(err)
       setBusy(false)
     }
   }
@@ -40,7 +40,7 @@ export function Setup({
         }}
       >
         <NewPassword label={t('auth.masterPassword')} onChange={setPassword} />
-        {error && <p className="error">{error}</p>}
+        {error != null && <p className="error">{failure(error)}</p>}
         <div className="row end">
           <button className="primary" type="submit" disabled={!password || busy}>
             {busy ? t('setup.creating') : t('setup.create')}

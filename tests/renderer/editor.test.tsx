@@ -8,6 +8,7 @@ import i18n from '../../src/renderer/src/i18n'
 import type { Attachments, TagStyle } from '../../src/shared/types'
 import { emptyVaultData, MAX_TAG_CHARS } from '../../src/shared/types'
 import { installApi } from './api'
+import { editorView, gutterMouseDown } from './editorDom'
 
 const styles = (): TagStyle[] => emptyVaultData().tags
 
@@ -44,28 +45,8 @@ function Harness(props: HarnessProps): React.JSX.Element {
   )
 }
 
-function editorView(): EditorView {
-  const dom = document.querySelector('.cm-editor')
-  const view = dom && EditorView.findFromDOM(dom as HTMLElement)
-  if (!view) throw new Error('no editor')
-  return view
-}
-
 const lines = (): string[] =>
   [...document.querySelectorAll('.cm-line')].map((l) => l.textContent ?? '')
-
-/** jsdom has no layout: give the gutter element the line's estimated position before clicking. */
-function gutterMouseDown(lineNo: number): void {
-  const view = editorView()
-  const from = view.state.doc.line(lineNo).from
-  // element 0 is the hidden width spacer
-  const el = document.querySelectorAll('.zr-gutter .cm-gutterElement')[lineNo] as HTMLElement
-  el.getBoundingClientRect = () => {
-    const block = view.lineBlockAt(from)
-    return new DOMRect(0, view.documentTop + block.top, 10, block.height)
-  }
-  fireEvent.mouseDown(el, { clientX: 20, clientY: 30 })
-}
 
 test('typing into the editor reports the new content', () => {
   installApi()
@@ -545,4 +526,31 @@ test('a language switch relabels the editor without losing the text or undo', as
 
   fireEvent.keyDown(view.contentDOM, { key: 'z', ctrlKey: true })
   expect(view.state.doc.toString()).toBe(`- [ ] task\nhost #доступи\npass: x\n![](att:${ID})`)
+})
+
+test('screen reader announcements of the editor follow the interface language', async () => {
+  installApi()
+  render(<Harness initial="x" />)
+  const phrases = (): string[] =>
+    [
+      'Control character',
+      'Selection deleted',
+      'replaced match on line $',
+      'replaced $ matches'
+    ].map((p) => editorView().state.phrase(p, 3))
+  expect(phrases()).toEqual([
+    'Керівний символ',
+    'Виділене видалено',
+    'замінено збіг у рядку 3',
+    'замінено збігів: 3'
+  ])
+  await act(async () => {
+    await i18n.changeLanguage('en')
+  })
+  expect(phrases()).toEqual([
+    'Control character',
+    'Selection deleted',
+    'replaced match on line 3',
+    'replaced 3 matches'
+  ])
 })

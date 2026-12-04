@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { Settings } from '../../src/renderer/src/screens/Settings'
 import { MAX_NAME_CHARS, type VaultData } from '../../src/shared/types'
 import { demoData, installApi } from './api'
+import { expectFollowsLanguage } from './language'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -77,6 +78,7 @@ test('a failed password change shows the error', async () => {
   fillNewPassword('Новий пароль', 'new-password')
   fireEvent.click(screen.getByRole('button', { name: 'Змінити пароль' }))
   expect(await screen.findByText('Не вдалося: диск недоступний')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: диск недоступний', 'Failed: диск недоступний')
 })
 
 test('the password change stays disabled until the new password is valid', async () => {
@@ -131,6 +133,7 @@ test('a failed recovery key regeneration shows the error', async () => {
   })
   fireEvent.click(screen.getByRole('button', { name: 'Створити новий ключ' }))
   expect(await screen.findByText('Не вдалося: зламано')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: зламано', 'Failed: зламано')
 })
 
 test('the biometric section is hidden when unsupported', async () => {
@@ -169,6 +172,7 @@ test('Windows Hello can be disabled and a failure is shown', async () => {
   expect(await screen.findByRole('heading', { name: 'Windows Hello' })).toBeTruthy()
   fireEvent.click(checkbox('Відкривати через Windows Hello'))
   expect(await screen.findByText('Не вдалося: немає датчика')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: немає датчика', 'Failed: немає датчика')
   expect(api.setBiometric).toHaveBeenCalledWith(false)
   expect(api.status).toHaveBeenCalledTimes(2)
 })

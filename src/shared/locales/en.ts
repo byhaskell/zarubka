@@ -234,7 +234,11 @@ export const en: Translation = {
       'current match': 'current match',
       'on line': 'on line',
       'Go to line': 'Go to line',
-      go: 'go'
+      go: 'go',
+      'replaced match on line $': 'replaced match on line $',
+      'replaced $ matches': 'replaced $ matches',
+      'Control character': 'Control character',
+      'Selection deleted': 'Selection deleted'
     }
   },
   main: {

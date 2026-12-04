@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { failure } from '../failure'
 import { focusOnMount } from '../focusOnMount'
 import { useTranslation } from 'react-i18next'
 
@@ -11,13 +12,13 @@ type Props = {
 
 export function TrashOriginals({ count, flush, onDone }: Props): React.JSX.Element {
   const { t } = useTranslation()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   return (
     <div className="stack">
       <p>{t('trashOriginals.question', { n: count })}</p>
       <p className="hint">{t('trashOriginals.hint')}</p>
-      {error && <p className="error">{error}</p>}
+      {error != null && <p className="error">{failure(error)}</p>}
       <div className="row end">
         <button
           type="button"
@@ -27,7 +28,7 @@ export function TrashOriginals({ count, flush, onDone }: Props): React.JSX.Eleme
               await window.zarubka.trashImportedFiles()
               onDone()
             } catch (err) {
-              setError(t('failure', { message: (err as Error).message }))
+              setError(err)
             }
           }}
         >

@@ -232,7 +232,11 @@ export const uk = {
       'current match': 'поточний збіг',
       'on line': 'у рядку',
       'Go to line': 'Перейти до рядка',
-      go: 'перейти'
+      go: 'перейти',
+      'replaced match on line $': 'замінено збіг у рядку $',
+      'replaced $ matches': 'замінено збігів: $',
+      'Control character': 'Керівний символ',
+      'Selection deleted': 'Виділене видалено'
     }
   },
   main: {

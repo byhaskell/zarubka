@@ -7,6 +7,7 @@ import { Workspace } from '../../src/renderer/src/Workspace'
 import type { VaultData } from '../../src/shared/types'
 import { emptyVaultData, MAX_NAME_CHARS } from '../../src/shared/types'
 import { demoData, installApi } from './api'
+import { expectFollowsLanguage } from './language'
 
 const screenshot = vi.hoisted(() => ({ toAttachment: vi.fn() }))
 vi.mock('../../src/renderer/src/screenshot', async (original) => ({
@@ -557,11 +558,13 @@ test('a too large or failed screenshot shows why, and the next good one clears i
   const { store } = setup()
   pasteImage()
   expect((await screen.findByRole('alert')).textContent).toBe('Картинка завелика')
+  await expectFollowsLanguage('Картинка завелика', 'The image is too large')
   screenshot.toAttachment.mockRejectedValueOnce(new Error('decode failed'))
   pasteImage()
   await waitFor(() =>
     expect(screen.getByRole('alert').textContent).toBe('Не вдалося: decode failed')
   )
+  await expectFollowsLanguage('Не вдалося: decode failed', 'Failed: decode failed')
   expect(project(store, 'app')?.content).not.toContain('att:')
   screenshot.toAttachment.mockResolvedValueOnce({ id: ID, base64: 'AAAA' })
   pasteImage()

@@ -59,3 +59,23 @@ test('each language shows its flag as a picture beside the label', async () => {
   expect(colors('УКР')).toEqual(['#0057b7', '#ffd700'])
   expect(colors('ENG')).toContain('#012169')
 })
+
+test('each language name is marked with its own language for screen readers', async () => {
+  installApi()
+  render(<App />)
+  await screen.findByPlaceholderText('Майстер-пароль')
+  const group = languageSwitch()
+  expect(within(group).getByRole('button', { name: 'УКР' }).getAttribute('lang')).toBe('uk')
+  expect(within(group).getByRole('button', { name: 'ENG' }).getAttribute('lang')).toBe('en')
+})
+
+test('when main cannot save the choice, the language stays as it was', async () => {
+  const { api } = installApi()
+  api.setLanguage.mockRejectedValueOnce(new Error('disk full'))
+  render(<App />)
+  await screen.findByPlaceholderText('Майстер-пароль')
+  fireEvent.click(within(languageSwitch()).getByRole('button', { name: 'ENG' }))
+  await waitFor(() => expect(api.setLanguage).toHaveBeenCalledWith('en'))
+  await new Promise((r) => setTimeout(r, 0))
+  expect(pressed(languageSwitch())).toEqual(['УКР'])
+})

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from '../../src/renderer/src/App'
 import { demoData, installApi } from './api'
+import { expectFollowsLanguage } from './language'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -68,6 +69,7 @@ test('setup validates the new password before creating the vault', async () => {
   )
   fireEvent.click(create)
   expect(await screen.findByText('Не вдалося: disk full')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: disk full', 'Failed: disk full')
   expect(create.disabled).toBe(false)
   expect(api.setup).toHaveBeenCalledWith('correct horse')
 })
@@ -97,6 +99,7 @@ test('setup shows the recovery key, offers biometrics and imports notes', async 
   api.setBiometric.mockRejectedValueOnce(new Error('no hello'))
   fireEvent.click(screen.getByRole('button', { name: 'Увімкнути' }))
   expect(await screen.findByText('Не вдалося: no hello')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: no hello', 'Failed: no hello')
   fireEvent.click(screen.getByRole('button', { name: 'Увімкнути' }))
   await screen.findByRole('heading', { name: 'Перенести наявні нотатки?' })
   expect(api.setBiometric).toHaveBeenLastCalledWith(true)
@@ -132,6 +135,7 @@ test('without biometric support setup goes straight to the import offer', async 
   api.importTextFiles.mockRejectedValueOnce(new Error('EACCES'))
   fireEvent.click(screen.getByRole('button', { name: 'Вибрати файли…' }))
   expect(await screen.findByText('Не вдалося: EACCES')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: EACCES', 'Failed: EACCES')
 
   api.importTextFiles.mockResolvedValueOnce({ projects: [], count: 0 })
   fireEvent.click(screen.getByRole('button', { name: 'Вибрати файли…' }))
@@ -149,6 +153,7 @@ test('trashing the originals can fail and the files can be kept', async () => {
   api.trashImportedFiles.mockRejectedValueOnce(new Error('busy'))
   fireEvent.click(screen.getByRole('button', { name: 'Перемістити в кошик' }))
   expect(await screen.findByText('Не вдалося: busy')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: busy', 'Failed: busy')
   fireEvent.click(keep)
   await screen.findByRole('heading', { name: 'Мобільний застосунок' })
 })
@@ -176,6 +181,7 @@ test('recovery: back to the lock screen, wrong key, failure, then a new key', as
   api.recover.mockRejectedValueOnce(new Error('io'))
   fireEvent.click(submit)
   expect(await screen.findByText('Не вдалося: io')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: io', 'Failed: io')
 
   fireEvent.click(submit)
   await screen.findByText('ZZZZ-YYYY-XXXX-WWWW-VVVV-UUUU-TTTT-SSSS')
@@ -193,6 +199,10 @@ test('an unlock error from main is shown on the lock screen', async () => {
   type('Майстер-пароль', 'right')
   fireEvent.click(screen.getByRole('button', { name: 'Відкрити' }))
   expect(await screen.findByText('Не вдалося: locked by another process')).toBeTruthy()
+  await expectFollowsLanguage(
+    'Не вдалося: locked by another process',
+    'Failed: locked by another process'
+  )
 })
 
 test('Touch ID is prompted on its own and opens the vault', async () => {
@@ -212,6 +222,7 @@ test('a cancelled prompt can be retried with the Touch ID button', async () => {
   api.unlockWithBiometric.mockRejectedValueOnce(new Error('sensor'))
   fireEvent.click(screen.getByRole('button', { name: 'Touch ID' }))
   expect(await screen.findByText('Не вдалося: sensor')).toBeTruthy()
+  await expectFollowsLanguage('Не вдалося: sensor', 'Failed: sensor')
   api.unlockWithBiometric.mockResolvedValueOnce(data)
   fireEvent.click(screen.getByRole('button', { name: 'Touch ID' }))
   await screen.findByRole('heading', { name: 'Мобільний застосунок' })

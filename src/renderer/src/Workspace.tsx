@@ -68,7 +68,7 @@ export function Workspace({
     () => tagCounts(deferredProjects, data.tags).map((t) => t.tag),
     [deferredProjects, data.tags]
   )
-  const [imageError, setImageError] = useState<string | null>(null)
+  const [imageError, setImageError] = useState<unknown>(null)
   const [dialog, setDialog] = useState<
     { kind: 'import' } | { kind: 'export'; projectId?: string } | { kind: 'switch' } | null
   >(null)
@@ -128,7 +128,7 @@ export function Workspace({
       setImageError(null)
       return id
     } catch (err) {
-      setImageError(err instanceof ImageTooLarge ? err.message : failure(err))
+      setImageError(err)
       return null
     }
   }
@@ -163,9 +163,11 @@ export function Workspace({
             {t('workspace.saveError', { error: saveError })}
           </div>
         )}
-        {imageError && (
+        {imageError != null && (
           <div className="save-error" role="alert">
-            {imageError}
+            {imageError instanceof ImageTooLarge
+              ? t('workspace.imageTooLarge')
+              : failure(imageError)}
           </div>
         )}
         {view.kind === 'project' && project && (

@@ -24,7 +24,7 @@ function ChangePassword(): React.JSX.Element {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState<string | null>(null)
   const [result, setResult] = useState<'ok' | 'wrong' | null>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState(0)
 
@@ -37,7 +37,7 @@ function ChangePassword(): React.JSX.Element {
         if (!next) return
         setBusy(true)
         setResult(null)
-        setError('')
+        setError(null)
         try {
           const ok = await window.zarubka.changePassword(current, next)
           setResult(ok ? 'ok' : 'wrong')
@@ -46,7 +46,7 @@ function ChangePassword(): React.JSX.Element {
             setForm((f) => f + 1)
           }
         } catch (err) {
-          setError(failure(err))
+          setError(err)
         } finally {
           setBusy(false)
         }
@@ -61,7 +61,7 @@ function ChangePassword(): React.JSX.Element {
       <NewPassword label={t('settings.newPassword')} onChange={setNext} />
       {result === 'ok' && <p className="hint">{t('settings.passwordChanged')}</p>}
       {result === 'wrong' && <p className="error">{t('settings.currentWrong')}</p>}
-      {error && <p className="error">{error}</p>}
+      {error != null && <p className="error">{failure(error)}</p>}
       <div className="row">
         <button type="submit" disabled={!current || !next || busy}>
           {busy ? t('settings.changingPassword') : t('settings.changePassword')}
@@ -76,7 +76,7 @@ function NewRecoveryKey(): React.JSX.Element {
   const [password, setPassword] = useState('')
   const [key, setKey] = useState<string | null>(null)
   const [wrong, setWrong] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
   if (key)
@@ -101,14 +101,14 @@ function NewRecoveryKey(): React.JSX.Element {
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true)
-        setError('')
+        setError(null)
         try {
           const k = await window.zarubka.regenerateRecoveryKey(password)
           setPassword('')
           if (k) setKey(k)
           else setWrong(true)
         } catch (err) {
-          setError(failure(err))
+          setError(err)
         } finally {
           setBusy(false)
         }
@@ -125,7 +125,7 @@ function NewRecoveryKey(): React.JSX.Element {
         }}
       />
       {wrong && <p className="error">{t('auth.wrongPassword')}</p>}
-      {error && <p className="error">{error}</p>}
+      {error != null && <p className="error">{failure(error)}</p>}
       <div className="row">
         <button type="submit" disabled={!password || busy}>
           {busy ? t('settings.creatingKey') : t('settings.newKey')}
@@ -183,7 +183,7 @@ function GlobalShortcut(): React.JSX.Element {
 function Biometric(): React.JSX.Element | null {
   const { t } = useTranslation()
   const [status, setStatus] = useState<AppStatus | null>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   useEffect(() => {
     window.zarubka.status().then(setStatus)
   }, [])
@@ -197,18 +197,18 @@ function Biometric(): React.JSX.Element | null {
           type="checkbox"
           checked={status.biometricEnabled}
           onChange={async (e) => {
-            setError('')
+            setError(null)
             try {
               await window.zarubka.setBiometric(e.target.checked)
             } catch (err) {
-              setError(failure(err))
+              setError(err)
             }
             setStatus(await window.zarubka.status())
           }}
         />
         {t('settings.openWith', { method: label })}
       </label>
-      {error && <p className="error">{error}</p>}
+      {error != null && <p className="error">{failure(error)}</p>}
     </section>
   )
 }

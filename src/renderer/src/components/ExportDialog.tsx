@@ -28,9 +28,13 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   const [error, setError] = useState('')
 
   const bundle = project ? projectBundle(data.projects, project.id) : []
-  const projectTags = tagCounts(bundle, data.tags).filter(
-    (t) => t.count > 0 || t.tag === (i18n.language === 'en' ? SECRET_TAG_EN : SECRET_TAG)
-  )
+  const secretTag = i18n.language === 'en' ? SECRET_TAG_EN : SECRET_TAG
+  const projectTags = [
+    secretTag,
+    ...tagCounts(bundle, data.tags)
+      .filter((t) => t.count > 0 && t.tag !== secretTag)
+      .map((t) => t.tag)
+  ]
 
   const run = async (): Promise<void> => {
     setBusy(true)
@@ -91,7 +95,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
           </fieldset>
           <fieldset className="stack">
             <legend>{t('export.exclude')}</legend>
-            {projectTags.map(({ tag }) => (
+            {projectTags.map((tag) => (
               <label key={tag} className="check">
                 <input
                   type="checkbox"

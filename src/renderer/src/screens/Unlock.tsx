@@ -29,12 +29,12 @@ export function Unlock({
   const [wrong, setWrong] = useState(false)
   const [stale, setStale] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
   const prompted = useRef(false)
 
   const submit = async (): Promise<void> => {
     setBusy(true)
-    setError('')
+    setError(null)
     try {
       const data = await window.zarubka.unlockWithPassword(password)
       if (!data) return setWrong(true)
@@ -42,7 +42,7 @@ export function Unlock({
         await window.zarubka.setBiometric(true)
       onUnlocked(data)
     } catch (err) {
-      setError(failure(err))
+      setError(err)
     } finally {
       setBusy(false)
     }
@@ -54,7 +54,7 @@ export function Unlock({
       if (result === 'stale') setStale(true)
       else if (result !== 'cancelled') onUnlocked(result)
     } catch (err) {
-      setError(failure(err))
+      setError(err)
     }
   }
 
@@ -91,7 +91,7 @@ export function Unlock({
           }}
         />
         {wrong && <p className="error">{t('auth.wrongPassword')}</p>}
-        {error && <p className="error">{error}</p>}
+        {error != null && <p className="error">{failure(error)}</p>}
         {stale && (
           // only a Touch ID or Windows Hello attempt makes it stale
           <p className="error">{t('unlock.stale', { method: biometric as string })}</p>

@@ -11,6 +11,7 @@ import { uniqueName } from '../../src/shared/tags'
 import { withImported } from '../../src/shared/projects'
 import { emptyVaultData, type VaultData } from '../../src/shared/types'
 import { installApi } from './api'
+import { gutterMouseDown } from './editorDom'
 
 const screenshot = vi.hoisted(() => ({ toAttachment: vi.fn() }))
 vi.mock('../../src/renderer/src/screenshot', async (original) => ({
@@ -233,4 +234,27 @@ test('in English the export always offers to leave out #secrets, even in a proje
   render(<ExportDialog data={data} project={data.projects[2]} onClose={vi.fn()} />)
   expect((screen.getByLabelText(/secrets/) as HTMLInputElement).checked).toBe(true)
   expect(screen.queryByLabelText(/доступи/)).toBeNull()
+})
+
+test('a Ukrainian vault exported in English still offers to leave out #secrets', () => {
+  installApi()
+  const data = emptyVaultData('uk')
+  data.projects.push({ id: 's', name: 'Site', content: 'x', createdAt: DATE, updatedAt: DATE })
+  render(<ExportDialog data={data} project={data.projects[0]} onClose={vi.fn()} />)
+  expect((screen.getByLabelText(/secrets/) as HTMLInputElement).checked).toBe(true)
+})
+
+test('the gutter menu and the full-size image are in English', () => {
+  installApi()
+  const data = englishData()
+  data.projects[0].content += '\n\n![](att:0123456789abcdef)'
+  data.attachments = { '0123456789abcdef': 'AAAA' }
+  render(<Harness data={data} />)
+  gutterMouseDown(1)
+  expect(screen.getByRole('menu')).toBeTruthy()
+  expectEnglish()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  fireEvent.click(document.querySelector('img.att-image') as HTMLImageElement)
+  expect(document.querySelector('.image-overlay img')).not.toBeNull()
+  expectEnglish()
 })

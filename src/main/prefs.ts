@@ -17,6 +17,13 @@ export function readPrefs(): Prefs {
   }
 }
 
-export async function writePrefs(patch: Prefs): Promise<void> {
-  await writeFile(prefsPath(), JSON.stringify({ ...readPrefs(), ...patch }))
+// one write at a time, so each merges into what the previous one wrote
+let writing: Promise<void> = Promise.resolve()
+
+export function writePrefs(patch: Prefs): Promise<void> {
+  const next = writing.then(() =>
+    writeFile(prefsPath(), JSON.stringify({ ...readPrefs(), ...patch }))
+  )
+  writing = next.catch(() => {})
+  return next
 }

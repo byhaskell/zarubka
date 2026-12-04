@@ -31,3 +31,17 @@ test('writing one choice keeps the others', async () => {
   await writePrefs({ globalShortcut: true })
   expect(JSON.parse(readFileSync(file(), 'utf8'))).toEqual({ globalShortcut: true, language: 'en' })
 })
+
+test('two choices written at once are both kept', async () => {
+  await Promise.all([writePrefs({ language: 'en' }), writePrefs({ globalShortcut: false })])
+  expect(readPrefs()).toEqual({ language: 'en', globalShortcut: false })
+})
+
+test('a failed write does not block the next one', async () => {
+  const dir = userData
+  userData = join(dir, 'missing')
+  await expect(writePrefs({ language: 'en' })).rejects.toThrow()
+  userData = dir
+  await writePrefs({ language: 'uk' })
+  expect(readPrefs()).toEqual({ language: 'uk' })
+})

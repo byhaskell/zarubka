@@ -16,10 +16,12 @@ export function LanguageSwitch(): React.JSX.Element {
           <button
             key={lang}
             type="button"
+            lang={lang}
             className="lang-option"
             aria-pressed={i18n.language === lang}
             onClick={() => {
-              if (i18n.language !== lang) switchLanguage(lang)
+              // an unsaved choice changes nothing; another click tries again
+              if (i18n.language !== lang) switchLanguage(lang).catch(() => {})
             }}
           >
             <Flag />

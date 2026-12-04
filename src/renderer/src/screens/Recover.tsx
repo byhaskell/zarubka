@@ -18,18 +18,18 @@ export function Recover({
   const [password, setPassword] = useState<string | null>(null)
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   const submit = async (): Promise<void> => {
     setBusy(true)
-    setError('')
+    setError(null)
     try {
       // the submit button stays disabled until the new password is valid
       const result = await window.zarubka.recover(key, password as string)
       if (result) onRecovered(result.data, result.recoveryKey)
       else setWrong(true)
     } catch (err) {
-      setError(failure(err))
+      setError(err)
     } finally {
       setBusy(false)
     }
@@ -57,7 +57,7 @@ export function Recover({
           }}
         />
         {wrong && <p className="error">{t('recover.wrongKey')}</p>}
-        {error && <p className="error">{error}</p>}
+        {error != null && <p className="error">{failure(error)}</p>}
         <NewPassword label={t('recover.newPassword')} onChange={setPassword} />
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <button type="button" className="link" onClick={onBack}>

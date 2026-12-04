@@ -37,8 +37,8 @@ function App(): React.JSX.Element | null {
   const [openRequest, setOpenRequest] = useState<{ id: string } | null>(null)
   const [lockedBySystem, setLockedBySystem] = useState(false)
   const [systemUnlocks, setSystemUnlocks] = useState(0)
-  const [biometricError, setBiometricError] = useState('')
-  const [importError, setImportError] = useState('')
+  const [biometricError, setBiometricError] = useState<unknown>(null)
+  const [importError, setImportError] = useState<unknown>(null)
 
   useEffect(() => {
     window.zarubka
@@ -132,7 +132,7 @@ function App(): React.JSX.Element | null {
           {/* offered only once the status said biometrics are supported */}
           <h2>{t('welcome.biometricTitle', { method: biometricLabel(status as AppStatus) })}</h2>
           <p className="hint">{t('welcome.biometricHint')}</p>
-          {biometricError && <p className="error">{biometricError}</p>}
+          {biometricError != null && <p className="error">{failure(biometricError)}</p>}
           <div className="row end">
             <button type="button" onClick={() => setPhase('welcome')}>
               {t('welcome.passwordOnly')}
@@ -145,7 +145,7 @@ function App(): React.JSX.Element | null {
                   await window.zarubka.setBiometric(true)
                   setPhase('welcome')
                 } catch (err) {
-                  setBiometricError(failure(err))
+                  setBiometricError(err)
                 }
               }}
             >
@@ -171,19 +171,19 @@ function App(): React.JSX.Element | null {
                   type="button"
                   className="primary"
                   onClick={async () => {
-                    setImportError('')
+                    setImportError(null)
                     try {
                       const count = await importTextFilesInto(update)
                       if (count > 0) setImported(count)
                     } catch (err) {
-                      setImportError(failure(err))
+                      setImportError(err)
                     }
                   }}
                 >
                   {t('welcome.chooseFiles')}
                 </button>
               </div>
-              {importError && <p className="error">{importError}</p>}
+              {importError != null && <p className="error">{failure(importError)}</p>}
             </>
           )}
         </AuthFrame>
