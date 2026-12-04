@@ -675,3 +675,41 @@ test('Cmd+Shift+O does nothing outside a project and never replaces an open dial
   fireEvent.keyDown(window, { code: 'KeyO', metaKey: true, shiftKey: true })
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+test('the filter narrows a tag list and starts empty for another tag', () => {
+  setup()
+  fireEvent.click(sidebar().getByRole('button', { name: /доступи/ }))
+  const filter = screen.getByRole('searchbox', { name: 'Фільтр' })
+  fireEvent.change(filter, { target: { value: 'мобільний user' } })
+  expect(screen.getByText('staging #доступи')).toBeTruthy()
+  fireEvent.change(filter, { target: { value: 's3cret' } })
+  expect(screen.queryByText('staging #доступи')).toBeNull()
+  expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
+
+  fireEvent.click(sidebar().getByRole('button', { name: /ідея/ }))
+  expect((screen.getByRole('searchbox', { name: 'Фільтр' }) as HTMLInputElement).value).toBe('')
+})
+
+test('the task filter stays between open and done tasks', () => {
+  setup()
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Фільтр' }), {
+    target: { value: 'дизайн' }
+  })
+  expect(screen.getAllByRole('checkbox').map((c) => c.closest('li')?.textContent)).toEqual([
+    expect.stringContaining('темна тема')
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Виконані' }))
+  expect((screen.getByRole('searchbox', { name: 'Фільтр' }) as HTMLInputElement).value).toBe(
+    'дизайн'
+  )
+  expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
+})
+
+test('search results have no filter of their own', () => {
+  setup()
+  fireEvent.change(screen.getByPlaceholderText('Пошук у всіх проєктах'), {
+    target: { value: 'тема' }
+  })
+  expect(screen.queryByRole('searchbox', { name: 'Фільтр' })).toBeNull()
+})

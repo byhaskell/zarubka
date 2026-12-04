@@ -57,3 +57,27 @@ export function maskRefs(refs: LineRef[], projects: Project[]): LineRef[] {
     return range ? { ...ref, text: ref.text.slice(0, range.from) + MASK } : ref
   })
 }
+
+/** Refs whose project name and visible text (the whole block for a tag) hold every word of the query. */
+export function filterRefs(refs: LineRef[], projects: Project[], query: string): LineRef[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return refs
+  const visible = new Map<string, string[]>()
+  const linesOf = (id: string): string[] => {
+    let lines = visible.get(id)
+    if (!lines) {
+      // refs always come from these projects
+      const { content } = projects.find((p) => p.id === id) as Project
+      lines = content.split('\n')
+      // a hidden value must not decide what is shown, or the list would hint at it
+      for (const r of secretRanges(content)) lines[r.line] = lines[r.line].slice(0, r.from)
+      visible.set(id, lines)
+    }
+    return lines
+  }
+  return refs.filter((ref) => {
+    const block = linesOf(ref.projectId).slice(ref.line, ref.line + (ref.blockLines ?? 1))
+    const text = [ref.projectName, ...block].join('\n').toLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+}

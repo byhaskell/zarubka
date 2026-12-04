@@ -185,6 +185,7 @@ export const en: Translation = {
     placeholder: 'Project name'
   },
   results: {
+    filter: 'Filter',
     done: 'Done',
     where: '{{project}}, line {{line}}',
     more: ', {{n}} more below'

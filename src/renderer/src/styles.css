@@ -592,6 +592,10 @@ button.icon {
   padding: 24px;
 }
 
+.results-filter {
+  width: 200px;
+}
+
 .segmented {
   display: flex;
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { taskState } from '../../../shared/tags'
 import type { LineRef } from '../../../shared/types'
 import { useTranslation } from 'react-i18next'
@@ -8,22 +9,38 @@ type Props = {
   empty: string
   onOpen: (ref: LineRef) => void
   onToggleTask?: (ref: LineRef) => void
+  /** Shows a filter field; returns the refs that match the typed text. */
+  filter?: (refs: LineRef[], query: string) => LineRef[]
   children?: React.ReactNode
 }
 
 export function ResultsList(props: Props): React.JSX.Element {
   const { t } = useTranslation()
+  const [query, setQuery] = useState('')
+  const refs = props.filter ? props.filter(props.refs, query) : props.refs
   return (
     <section className="results">
       <header className="pane-header">
         <h1>{props.title}</h1>
+        {props.filter && (
+          <input
+            type="search"
+            className="results-filter"
+            placeholder={t('results.filter')}
+            aria-label={t('results.filter')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        )}
         {props.children}
       </header>
-      {props.refs.length === 0 ? (
-        <p className="hint results-empty">{props.empty}</p>
+      {refs.length === 0 ? (
+        <p className="hint results-empty">
+          {props.refs.length === 0 ? props.empty : t('workspace.nothingFound')}
+        </p>
       ) : (
         <ul>
-          {props.refs.map((ref) => (
+          {refs.map((ref) => (
             <li key={`${ref.projectId}:${ref.line}`}>
               {props.onToggleTask && (
                 <input

@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import { findTagBlocks, findTasks } from '../../src/shared/tags'
+import type { LineRef, Project } from '../../src/shared/types'
 import {
+  filterRefs,
   isSecretTag,
   maskRefs,
   SECRET_TAG,
@@ -79,4 +82,48 @@ test('maskRefs hides #secrets values in result lists', () => {
   }
   const refs = [{ projectId: 'p', projectName: 'P', line: 1, text: 'pass: hunter2' }]
   expect(maskRefs(refs, [project]).map((r) => r.text)).toEqual(['pass: ••••••••'])
+})
+
+describe('filterRefs', () => {
+  const at = '2026-12-01T10:00:00.000Z'
+  const projects: Project[] = [
+    {
+      id: 'a',
+      name: 'Mobile',
+      content: 'staging #доступи #prod\nhost: db-1\npassword: s3cret\n\n- [ ] deploy prod',
+      createdAt: at,
+      updatedAt: at
+    },
+    {
+      id: 'b',
+      name: 'Site',
+      content: 'web #доступи\nhost: web-2\n\n- [ ] renew domain\n- [ ] new logo',
+      createdAt: at,
+      updatedAt: at
+    }
+  ]
+  const blocks = findTagBlocks(projects, 'доступи')
+  const names = (refs: LineRef[]): string[] => refs.map((r) => r.projectName)
+
+  test('a block stays when its project name and whole text hold every word', () => {
+    expect(names(filterRefs(blocks, projects, '#PROD host'))).toEqual(['Mobile'])
+    expect(names(filterRefs(blocks, projects, 'site web'))).toEqual(['Site'])
+    expect(names(filterRefs(blocks, projects, 'host'))).toEqual(['Mobile', 'Site'])
+    expect(filterRefs(blocks, projects, 'prod web')).toEqual([])
+  })
+
+  test('hidden values do not match, and a blank filter keeps everything', () => {
+    expect(filterRefs(blocks, projects, 's3cret')).toEqual([])
+    expect(filterRefs(blocks, projects, 'db-1')).toEqual([])
+    expect(filterRefs(blocks, projects, '  ')).toBe(blocks)
+  })
+
+  test('a task is matched by its own line and its project', () => {
+    const tasks = findTasks(projects, false)
+    expect(filterRefs(tasks, projects, 'prod').map((r) => r.text)).toEqual(['- [ ] deploy prod'])
+    expect(filterRefs(tasks, projects, 'site').map((r) => r.text)).toEqual([
+      '- [ ] renew domain',
+      '- [ ] new logo'
+    ])
+  })
 })

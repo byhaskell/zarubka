@@ -183,6 +183,7 @@ export const uk = {
     placeholder: 'Назва проєкту'
   },
   results: {
+    filter: 'Фільтр',
     done: 'Виконано',
     where: '{{project}}, рядок {{line}}',
     more: ', ще {{n}} нижче'

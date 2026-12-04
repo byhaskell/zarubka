@@ -9,7 +9,7 @@ import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import { Settings } from './screens/Settings'
 import { Trash } from './screens/Trash'
-import { maskRefs } from '../../shared/secrets'
+import { filterRefs, maskRefs } from '../../shared/secrets'
 import { failure } from './failure'
 import { ImageTooLarge, toAttachment } from './screenshot'
 import type { View } from './view'
@@ -151,6 +151,8 @@ export function Workspace({
 
   const project = view.kind === 'project' ? data.projects.find((p) => p.id === view.id) : undefined
   const outline = project ? headings(project.content) : []
+  const filter = (refs: LineRef[], query: string): LineRef[] =>
+    filterRefs(refs, data.projects, query)
 
   return (
     <div className="workspace">
@@ -229,6 +231,8 @@ export function Workspace({
         )}
         {view.kind === 'tasks' && (
           <ResultsList
+            key="tasks"
+            filter={filter}
             title={t('workspace.tasks')}
             refs={maskRefs(findTasks(data.projects, view.done), data.projects)}
             empty={view.done ? t('workspace.noDoneTasks') : t('workspace.noOpenTasks')}
@@ -255,6 +259,9 @@ export function Workspace({
         )}
         {view.kind === 'tag' && (
           <ResultsList
+            // a new tag starts with an empty filter
+            key={`tag:${view.tag}`}
+            filter={filter}
             title={`#${view.tag}`}
             refs={maskRefs(findTagBlocks(data.projects, view.tag), data.projects)}
             empty={t('workspace.noTagLines', { tag: view.tag })}
