@@ -9,6 +9,7 @@ import { attachmentRef } from '../../../shared/attachments'
 import type { Attachments, TagStyle } from '../../../shared/types'
 import { attachmentImages, setAttachments } from '../editor/attachments'
 import { generatePassword } from '../editor/generatePassword'
+import { linksChanged, projectLinks } from '../editor/projectLinks'
 import { languageChanged, secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
@@ -27,6 +28,10 @@ type Props = {
   /** The id of the stored image, or null if it could not be stored. */
   onImage: (file: File) => Promise<string | null>
   onChange: (content: string) => void
+  /** Full labels of all projects, for `[[` completion. */
+  links: string[]
+  linkExists: (name: string) => boolean
+  onOpenLink: (name: string) => void
 }
 
 const FLASH_MS = 1500
@@ -116,6 +121,11 @@ export function Editor(props: Props): React.JSX.Element {
         ]),
         phrasesCompartment.of(searchPhrases(i18n.language)),
         secretMask((value) => window.zarubka.copySecret(value)),
+        projectLinks({
+          names: () => latest.current.links,
+          exists: (name) => latest.current.linkExists(name),
+          open: (name) => latest.current.onOpenLink(name)
+        }),
         attachmentImages(setOpenImage),
         EditorView.domEventHandlers({
           paste: (event, v) => pasteImage(event, v, (file) => latest.current.onImage(file))
@@ -159,6 +169,10 @@ export function Editor(props: Props): React.JSX.Element {
   useEffect(() => {
     view.current?.dispatch({ effects: setAttachments.of(props.attachments) })
   }, [props.attachments])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: linksChanged.of(props.links) })
+  }, [props.links])
 
   useEffect(() => {
     const v = view.current

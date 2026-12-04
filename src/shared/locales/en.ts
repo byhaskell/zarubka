@@ -227,6 +227,8 @@ export const en: Translation = {
     copyValue: 'Copy value',
     toggleTask: 'Mark done / not done',
     imageMissing: 'Image not found',
+    openLink: '{{keys}}+click to open',
+    noSuchProject: 'No such project',
     search: {
       Find: 'Find',
       Replace: 'Replace',

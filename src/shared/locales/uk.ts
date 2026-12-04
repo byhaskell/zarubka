@@ -225,6 +225,8 @@ export const uk = {
     copyValue: 'Скопіювати значення',
     toggleTask: 'Позначити виконаною / невиконаною',
     imageMissing: 'Картинку не знайдено',
+    openLink: '{{keys}}+клік — відкрити',
+    noSuchProject: 'Немає такого проєкту',
     search: {
       Find: 'Знайти',
       Replace: 'Замінити на',

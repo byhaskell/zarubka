@@ -746,3 +746,28 @@ test('search marks the match and never finds a hidden value', () => {
   fireEvent.change(search, { target: { value: 's3cret' } })
   expect(screen.getByText('Нічого не знайдено.')).toBeTruthy()
 })
+
+function linkData(): VaultData {
+  const data = demoData()
+  data.projects[0] = {
+    ...data.projects[0],
+    content: 'деплой: [[Сайт]], дизайн: [[Мобільний застосунок › Дизайн]]'
+  }
+  return data
+}
+
+test('Cmd+click on a [[link]] opens that project', () => {
+  setup(linkData())
+  fireEvent.mouseDown(document.querySelector('.zr-link') as HTMLElement, { metaKey: true })
+  expect(heading()).toBe('Сайт')
+})
+
+test('renaming a project rewrites the links to it and to its subprojects', () => {
+  const { store } = setup(linkData())
+  fireEvent.doubleClick(sidebar().getByRole('button', { name: 'Мобільний застосунок' }))
+  const input = screen.getByRole('textbox', { name: 'Назва проєкту' })
+  fireEvent.change(input, { target: { value: 'Застосунок' } })
+  fireEvent.blur(input)
+  expect(project(store, 'app')?.content).toBe('деплой: [[Сайт]], дизайн: [[Застосунок › Дизайн]]')
+  expect(project(store, 'app')?.name).toBe('Застосунок')
+})

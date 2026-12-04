@@ -13,12 +13,20 @@ import { filterRefs, maskRefs, searchVisible } from '../../shared/secrets'
 import { failure } from './failure'
 import { ImageTooLarge, toAttachment } from './screenshot'
 import type { View } from './view'
-import { deleteFromTrash, moveProject, moveToTrash, restoreFromTrash } from '../../shared/projects'
+import {
+  deleteFromTrash,
+  moveProject,
+  moveToTrash,
+  orderedProjects,
+  projectLabel,
+  restoreFromTrash
+} from '../../shared/projects'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
 import { DraftIcon, ExportIcon, OutlineIcon, SavedIcon } from './components/icons'
 import { Picker } from './components/Picker'
 import { headings } from '../../shared/outline'
+import { findLinkedProject, renameWithLinks } from '../../shared/links'
 
 type Props = {
   data: VaultData
@@ -69,6 +77,10 @@ export function Workspace({
   const tagNames = useMemo(
     () => tagCounts(deferredProjects, data.tags).map((t) => t.tag),
     [deferredProjects, data.tags]
+  )
+  const linkLabels = useMemo(
+    () => orderedProjects(deferredProjects).map((p) => projectLabel(p, deferredProjects)),
+    [deferredProjects]
   )
   const [imageError, setImageError] = useState<unknown>(null)
   const [dialog, setDialog] = useState<
@@ -170,7 +182,12 @@ export function Workspace({
         view={view}
         onView={show}
         onCreate={createProject}
-        onRename={(id, name) => setProject(id, () => ({ name }))}
+        onRename={(id, name) =>
+          update((d) => ({
+            ...d,
+            projects: renameWithLinks(d.projects, id, name, new Date().toISOString())
+          }))
+        }
         onDelete={(id) => {
           const open = view.kind === 'project' && data.projects.find((p) => p.id === view.id)
           update((d) => moveToTrash(d, id, new Date().toISOString()))
@@ -236,6 +253,13 @@ export function Workspace({
               attachments={data.attachments ?? NO_ATTACHMENTS}
               onImage={storeImage}
               onChange={(content) => setProject(project.id, () => ({ content }))}
+              links={linkLabels}
+              linkExists={(name) => findLinkedProject(data.projects, name) !== undefined}
+              onOpenLink={(name) => {
+                // the editor offers to open only links that exist
+                const target = findLinkedProject(data.projects, name) as Project
+                show({ kind: 'project', id: target.id })
+              }}
             />
           </section>
         )}

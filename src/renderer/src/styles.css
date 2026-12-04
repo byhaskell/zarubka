@@ -487,6 +487,17 @@ button.icon {
   line-height: 1.2;
 }
 
+.zr-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.zr-link-missing {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
 .zr-chip {
   color: var(--tag-color);
   background: color-mix(in srgb, var(--tag-color) 14%, transparent);

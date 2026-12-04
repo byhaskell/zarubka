@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { acceptCompletion } from '@codemirror/autocomplete'
 import { EditorView } from '@codemirror/view'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
@@ -22,6 +23,8 @@ type HarnessProps = {
   nonce?: number
   attachments?: Attachments
   onImage?: (file: File) => Promise<string | null>
+  links?: string[]
+  onOpenLink?: (name: string) => void
 }
 
 /** Feeds edits back as the next `content`, like Workspace does. */
@@ -37,6 +40,11 @@ function Harness(props: HarnessProps): React.JSX.Element {
       markdown={props.markdown ?? true}
       attachments={props.attachments ?? {}}
       onImage={props.onImage ?? (async () => null)}
+      links={props.links ?? ['Сайт', 'Сервери']}
+      linkExists={(name) =>
+        (props.links ?? ['Сайт', 'Сервери']).some((l) => l.toLowerCase() === name.toLowerCase())
+      }
+      onOpenLink={props.onOpenLink ?? (() => {})}
       onChange={(next) => {
         setContent(next)
         props.onChange?.(next)
@@ -61,7 +69,15 @@ test('typing into the editor reports the new content', () => {
 test('a new content prop replaces the document without reporting a change', () => {
   installApi()
   const onChange = vi.fn()
-  const props = { styles: styles(), tags: [], markdown: true, onChange }
+  const props = {
+    styles: styles(),
+    tags: [],
+    markdown: true,
+    onChange,
+    links: [],
+    linkExists: () => false,
+    onOpenLink: () => {}
+  }
   const { rerender } = render(<Editor content="старий текст" {...props} />)
   rerender(<Editor content="новий текст" {...props} />)
   expect(lines()).toEqual(['новий текст'])
@@ -631,4 +647,105 @@ test('the gutter menu adds a password at the end of its line', () => {
   expect(first.slice('password: '.length)).toMatch(PASSWORD)
   expect(second).toMatch(PASSWORD)
   expect(third.slice('key: '.length)).toMatch(PASSWORD)
+})
+
+test('a link to a project is styled; a missing one is struck out and does not open', () => {
+  installApi()
+  const onOpenLink = vi.fn()
+  render(<Harness initial={'див. [[сайт]] і [[Нема]]'} onOpenLink={onOpenLink} />)
+  const link = document.querySelector('.zr-link') as HTMLElement
+  expect(link.textContent).toBe('[[сайт]]')
+  expect(link.title).toBe('Ctrl+клік — відкрити')
+  const missing = document.querySelector('.zr-link-missing') as HTMLElement
+  expect(missing.textContent).toBe('[[Нема]]')
+  expect(missing.title).toBe('Немає такого проєкту')
+
+  fireEvent.mouseDown(link)
+  expect(onOpenLink).not.toHaveBeenCalled()
+  fireEvent.mouseDown(missing, { ctrlKey: true })
+  expect(onOpenLink).not.toHaveBeenCalled()
+  fireEvent.mouseDown(link, { metaKey: true })
+  fireEvent.mouseDown(link, { ctrlKey: true })
+  expect(onOpenLink.mock.calls).toEqual([['сайт'], ['сайт']])
+})
+
+test('on a Mac the link hint says Cmd; blank brackets are not a link', () => {
+  installApi()
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+  render(<Harness initial={'[[Сайт]] [[ ]]'} />)
+  expect((document.querySelector('.zr-link') as HTMLElement).title).toBe('Cmd+клік — відкрити')
+  expect(document.querySelectorAll('.zr-link, .zr-link-missing')).toHaveLength(1)
+  vi.restoreAllMocks()
+})
+
+test('a link turns live once its project exists', () => {
+  installApi()
+  const { rerender } = render(<Harness initial={'[[Нема]]'} />)
+  expect(document.querySelector('.zr-link-missing')).not.toBeNull()
+  rerender(<Harness initial={'[[Нема]]'} links={['Сайт', 'Нема']} />)
+  expect(document.querySelector('.zr-link-missing')).toBeNull()
+  expect(document.querySelector('.zr-link')?.textContent).toBe('[[Нема]]')
+})
+
+test('typing [[ offers the project names, and picking one closes the link', async () => {
+  installApi()
+  render(<Harness initial={''} links={['Сайт', 'Сервери', 'Сайт › Доступи']} />)
+  const v = editorView()
+  v.focus()
+  act(() =>
+    v.dispatch({
+      changes: { from: 0, insert: '[[Са' },
+      selection: { anchor: 4 },
+      userEvent: 'input.type'
+    })
+  )
+  await waitFor(() =>
+    expect([...document.querySelectorAll('.cm-completionLabel')].map((l) => l.textContent)).toEqual(
+      ['Сайт', 'Сайт › Доступи']
+    )
+  )
+  // completion ignores an accept in its first 75 ms, so a stray Enter does not pick
+  await new Promise((r) => setTimeout(r, 100))
+  act(() => {
+    acceptCompletion(v)
+  })
+  expect(v.state.doc.toString()).toBe('[[Сайт]]')
+})
+
+test('completing inside an existing link does not double its closing brackets', async () => {
+  installApi()
+  render(<Harness initial={'[[Се]]'} />)
+  const v = editorView()
+  v.focus()
+  act(() =>
+    v.dispatch({
+      changes: { from: 4, insert: 'р' },
+      selection: { anchor: 5 },
+      userEvent: 'input.type'
+    })
+  )
+  await waitFor(() =>
+    expect(document.querySelector('.cm-completionLabel')?.textContent).toBe('Сервери')
+  )
+  await new Promise((r) => setTimeout(r, 100))
+  act(() => {
+    acceptCompletion(v)
+  })
+  expect(v.state.doc.toString()).toBe('[[Сервери]]')
+})
+
+test('outside [[ no project names are offered', async () => {
+  installApi()
+  render(<Harness initial={''} />)
+  const v = editorView()
+  v.focus()
+  act(() =>
+    v.dispatch({
+      changes: { from: 0, insert: 'Са' },
+      selection: { anchor: 2 },
+      userEvent: 'input.type'
+    })
+  )
+  await new Promise((r) => setTimeout(r, 300))
+  expect(document.querySelector('.cm-tooltip-autocomplete')).toBeNull()
 })
