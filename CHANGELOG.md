@@ -2,6 +2,19 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.9.0 — 2026-12-04
+
+- **Quick capture.** Cmd+Option+Shift+Space (Ctrl+Alt+Shift+Space on Windows and Linux), or "Quick capture…" in the icon menu, opens a small window over any app: type a line, pick a project (the last one used comes first), press Enter, and the line is added at the end of that project. The window only knows project names, never note text. While Zarubka is locked the shortcut opens the main window to unlock it.
+- **2FA codes.** A `2fa:`, `totp:` or `otp:` line with a base32 key in a `#secrets` block, or any line there whose value is an `otpauth://totp/…` link, shows the current code, the seconds it is still valid and a button that copies it. The code is hidden like the key until you hover over the line or put the cursor in it.
+- **Project templates.** "Make a template" in the project menu moves a project to a Templates group; its tasks, tags and text stay out of the lists and search. Once there is a template, "+" asks whether to start from an empty project or a copy of a template.
+- **Links between projects.** `[[Project]]` or `[[Parent › Subproject]]` opens that project with Cmd+click (Ctrl+click); typing `[[` suggests project names, and renaming a project updates the links to it.
+- **Due dates in tasks.** `@2026-12-20` or `@20.12.2026` in a task gives it a date: open tasks are listed by date with an overdue, today, tomorrow or date label, overdue dates are red, and the Tasks count turns red while something is due.
+- **Search everywhere with Cmd+Shift+F** (Ctrl+Shift+F); matches are marked in the results, and values hidden behind dots are never searched.
+- **Contents of a project.** Cmd+Shift+O (Ctrl+Shift+O), or the icon in the project header, lists its headings and jumps to one.
+- **Filter** the list of a tag and the task list by words.
+- **Password generator.** Cmd+Option+P (Ctrl+Alt+P) puts a random 20-character password in place of the selection; "Insert password" in the gutter menu adds one at the end of that line.
+- **Worth knowing when updating:** templates are stored as a flag on the project in the vault; an older version opens the vault fine but shows templates as ordinary projects.
+
 ## 0.8.0 — 2026-12-04
 
 - **Windows Hello on Windows.** Sign in with a fingerprint, face or PIN instead of the master password, the same way Touch ID works on macOS. The vault key is wrapped with a key that only a Windows Hello signature from this PC's TPM can recreate, so a copied file is useless elsewhere. After a Windows Hello reset the app asks for the password and offers to turn it on again; no notes are lost. Turn it on in the settings or when the app offers it after creating a vault.
