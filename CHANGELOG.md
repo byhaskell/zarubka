@@ -2,6 +2,15 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.6.1 — 2026-12-04
+
+- Security fixes:
+  - the vault key is wiped from memory if creating a vault or recovering with the recovery key fails before the vault opens;
+  - the vault size limit now counts every field, including ones the app doesn't know, and the backup folder path and encrypted exports have limits too;
+  - the Touch ID helper's output pipes are closed once it finishes, and the sealed key blobs it reads and writes are wiped from memory.
+- A tag in the text is at most 500 characters long, so its icon and colour can always be saved.
+- The [download page](https://byhaskell.github.io/zarubka/) has a new dark look.
+
 ## 0.6.0 — 2026-12-04
 
 - **Screenshots in notes.** Paste an image from the clipboard (Cmd+V) and it appears under its own line, compressed to WebP and encrypted with the notes. Click it to see it full size. Inside a `#доступи` block it is blurred until you hover over its line. Export and import carry screenshots: a `.zrbx` holds the images of the exported text, and Markdown embeds them. The vault format gained an `attachments` field ([docs/vault-format.md](docs/vault-format.md)).
