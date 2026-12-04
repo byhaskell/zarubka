@@ -19,9 +19,9 @@ Claim: **the contents of Zarubka notes cannot be read by anyone who doesn't know
 | Boundary | What crosses it | How it is controlled |
 |---|---|---|
 | renderer → main (IPC) | named calls with arguments | sender check (the main frame of the app's own page) and an allowlist check of every argument before running (`ipc.ts`, `validate.ts`) |
-| files → main | vault, backups, import | size limits before reading, structure and KDF parameter checks before decryption, data checks after (`vault/file.ts`, `validate.ts`, `files.ts`) |
+| files → main | vault, backups, import | a size limit checked on the open file and a read capped at that size, structure and KDF parameter checks before decryption, data checks after (`vault/file.ts`, `validate.ts`, `files.ts`) |
 | main → files | writing the vault, backups, exports | only paths from main-process system dialogs or already stored in the vault; writes via `wx`/`COPYFILE_EXCL` (no following planted symlinks), `600` permissions |
-| main ↔ Touch ID helper | the wrapped key and the result | run without a shell, a timeout, an output limit, a key length check (`biometric.ts`) |
+| main ↔ Touch ID helper | the wrapped key and the result | run without a shell, a timeout, an output limit, a key length check; the first of exit, error, timeout or overflow ends the run, and the output buffers are wiped (`biometric.ts`) |
 | OS → main | screen lock, sleep, inactivity | a forced lock even if the interface doesn't respond (`autoLock.ts`) |
 | network | — | no connections at all: CSP `connect-src 'none'`, no updates or telemetry |
 | CI → user | installers | tests and audits before building, checksums, a provenance attestation (Sigstore), an SBOM, a reproducible `app.asar` build |
