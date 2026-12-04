@@ -211,6 +211,19 @@ test('a project exports to Markdown without #доступи blocks by default', 
   expect(markdown).not.toContain('s3cret')
 })
 
+test('#secrets blocks are left out of a Markdown export by default too', async () => {
+  const { api } = installApi()
+  const data = demoData()
+  data.projects[0].content = 'prod #secrets\ntoken: t0ken\n\nopen'
+  renderExport(true, data)
+  expect((screen.getByLabelText(/secrets/) as HTMLInputElement).checked).toBe(true)
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(api.exportMarkdown).toHaveBeenCalled())
+  const markdown = api.exportMarkdown.mock.calls[0][1] as unknown as string
+  expect(markdown).not.toContain('t0ken')
+  expect(markdown).toContain('open')
+})
+
 test('the excluded tags can be changed before a Markdown export', async () => {
   const { api } = installApi()
   renderExport(true)

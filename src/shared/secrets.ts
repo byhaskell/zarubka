@@ -3,6 +3,11 @@ import { lineTags, tagBlocks } from './tags'
 import type { LineRef, Project } from './types'
 
 export const SECRET_TAG = 'доступи'
+export const SECRET_TAG_EN = 'secrets'
+
+export function isSecretTag(tag: string): boolean {
+  return tag === SECRET_TAG || tag === SECRET_TAG_EN
+}
 
 /** `line` is 0-based; `from`/`to` are columns within that line. */
 export type SecretRange = { line: number; from: number; to: number; value: string }
@@ -13,13 +18,13 @@ export function secretRanges(content: string): SecretRange[] {
   const ranges: SecretRange[] = []
   const seen = new Set<number>()
   for (const block of tagBlocks(content)) {
-    if (block.tag !== SECRET_TAG) continue
+    if (!isSecretTag(block.tag)) continue
     for (let line = block.startLine + 1; line <= block.endLine; line++) {
       if (seen.has(line)) continue
       seen.add(line)
       const text = lines[line]
       // a line carrying its own #доступи is a heading of the next block, not a secret
-      if (lineTags(text).includes(SECRET_TAG)) continue
+      if (lineTags(text).some(isSecretTag)) continue
       // an image is blurred by the editor instead; its reference is never a value to mask or copy
       const visible = blankAttachmentRefs(text)
       const start = visible.indexOf(':') + 1

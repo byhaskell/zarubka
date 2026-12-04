@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest'
-import { maskRefs, secretRanges } from '../../src/shared/secrets'
+import {
+  isSecretTag,
+  maskRefs,
+  SECRET_TAG,
+  SECRET_TAG_EN,
+  secretRanges
+} from '../../src/shared/secrets'
 
 test('masks everything after the first colon, whole line otherwise', () => {
   expect(secretRanges('x #доступи\nurl: https://a.b\npass 1\n\nno')).toEqual([
@@ -48,4 +54,29 @@ test('an image line in a #доступи block is not a secret', () => {
   expect(secretRanges(`srv #доступи\n${ref}\nvpn: ${ref}\npass: x`)).toEqual([
     { line: 3, from: 6, to: 7, value: 'x' }
   ])
+})
+
+test('#secrets marks a block of credentials like #доступи', () => {
+  const content = 'db #secrets\nuser: admin\npass: x1\nnext #secrets\nkey: k'
+  expect(secretRanges(content)).toEqual(secretRanges(content.replaceAll('#secrets', '#доступи')))
+  expect(secretRanges(content).map((r) => r.value)).toEqual(['admin', 'x1', 'k'])
+})
+
+test('isSecretTag knows both names and nothing else', () => {
+  expect(isSecretTag(SECRET_TAG)).toBe(true)
+  expect(isSecretTag(SECRET_TAG_EN)).toBe(true)
+  expect(isSecretTag('secret')).toBe(false)
+  expect(isSecretTag('ідея')).toBe(false)
+})
+
+test('maskRefs hides #secrets values in result lists', () => {
+  const project = {
+    id: 'p',
+    name: 'P',
+    content: 'srv #secrets\npass: hunter2',
+    createdAt: '',
+    updatedAt: ''
+  }
+  const refs = [{ projectId: 'p', projectName: 'P', line: 1, text: 'pass: hunter2' }]
+  expect(maskRefs(refs, [project]).map((r) => r.text)).toEqual(['pass: ••••••••'])
 })

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { inlineAttachments, pickAttachments } from '../../../shared/attachments'
 import { bundleMarkdown, projectBundle } from '../../../shared/projects'
 import { stripTagBlocks, tagCounts } from '../../../shared/tags'
+import { SECRET_TAG, SECRET_TAG_EN } from '../../../shared/secrets'
 import type { Project, ProjectText, VaultData } from '../../../shared/types'
 import { NewPassword } from '../screens/NewPassword'
 import { tagStyle } from '../view'
@@ -15,7 +16,7 @@ type Props = {
   onClose: () => void
 }
 
-const DEFAULT_EXCLUDED = ['доступи']
+const DEFAULT_EXCLUDED = [SECRET_TAG, SECRET_TAG_EN]
 
 export function ExportDialog({ data, project, onClose }: Props): React.JSX.Element {
   const [format, setFormat] = useState<'md' | 'zrbx'>(project ? 'md' : 'zrbx')
@@ -25,7 +26,9 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   const [error, setError] = useState('')
 
   const bundle = project ? projectBundle(data.projects, project.id) : []
-  const projectTags = tagCounts(bundle, data.tags).filter((t) => t.count > 0 || t.tag === 'доступи')
+  const projectTags = tagCounts(bundle, data.tags).filter(
+    (t) => t.count > 0 || t.tag === SECRET_TAG
+  )
 
   const run = async (): Promise<void> => {
     setBusy(true)

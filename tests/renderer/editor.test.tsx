@@ -455,6 +455,12 @@ test('an image in a #доступи block is blurred until its line has the curs
   expect(images().map((i) => i.classList.contains('blurred'))).toEqual([false, false])
 })
 
+test('an image in a #secrets block is blurred like in #доступи', () => {
+  installApi()
+  render(<Harness initial={`#secrets\n![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)
+  expect(images().map((i) => i.classList.contains('blurred'))).toEqual([true])
+})
+
 test('clicking an image opens it full size; Escape or a click closes it', () => {
   installApi()
   render(<Harness initial={`![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)

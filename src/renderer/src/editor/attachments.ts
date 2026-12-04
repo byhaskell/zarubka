@@ -7,7 +7,7 @@ import {
 } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view'
 import { attachmentIds } from '../../../shared/attachments'
-import { SECRET_TAG } from '../../../shared/secrets'
+import { isSecretTag } from '../../../shared/secrets'
 import { tagBlocks } from '../../../shared/tags'
 import type { Attachments } from '../../../shared/types'
 import { hoverLine } from './secretMask'
@@ -58,7 +58,7 @@ class ImageWidget extends WidgetType {
 function secretLines(content: string): Set<number> {
   const lines = new Set<number>()
   for (const b of tagBlocks(content))
-    if (b.tag === SECRET_TAG) for (let i = b.startLine; i <= b.endLine; i++) lines.add(i + 1)
+    if (isSecretTag(b.tag)) for (let i = b.startLine; i <= b.endLine; i++) lines.add(i + 1)
   return lines
 }
 
