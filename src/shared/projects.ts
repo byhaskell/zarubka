@@ -27,6 +27,18 @@ export function withoutTemplates(projects: Project[]): Project[] {
   return projects.filter((p) => !p.template)
 }
 
+/** Adds `text` as a new last line of the project, as quick capture does. */
+export function withLine(data: VaultData, id: string, text: string, now: string): VaultData {
+  const append = (content: string): string =>
+    content === '' || content.endsWith('\n') ? content + text : `${content}\n${text}`
+  return {
+    ...data,
+    projects: data.projects.map((p) =>
+      p.id === id ? { ...p, content: append(p.content), updatedAt: now } : p
+    )
+  }
+}
+
 export function withoutProject(projects: Project[], id: string): Project[] {
   return projects.filter((p) => p.id !== id && p.parentId !== id)
 }

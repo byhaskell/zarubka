@@ -41,6 +41,11 @@ const api: ZarubkaApi = {
   },
   onOpenProject: (cb) => {
     ipcRenderer.on('zarubka:open-project', (_event, id: string) => cb(id))
+  },
+  onCapture: (cb) => {
+    const listener = (_event: unknown, id: string, text: string): void => cb(id, text)
+    ipcRenderer.on('zarubka:capture', listener)
+    return () => ipcRenderer.removeListener('zarubka:capture', listener)
   }
 }
 

@@ -198,7 +198,11 @@ test('screen-capture protection is hidden on Linux', () => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux x86_64')
   renderSettings()
   expect(screen.queryByRole('heading', { name: 'Запис екрана' })).toBeNull()
-  expect(screen.getByText('Ctrl+Shift+Space', { exact: false })).toBeTruthy()
+  expect(
+    screen.getByText('Ctrl+Shift+Space показує або ховає Zarubka, Ctrl+Alt+Shift+Space', {
+      exact: false
+    })
+  ).toBeTruthy()
 })
 
 test('picking a backup folder runs a backup and shows its time', async () => {
@@ -262,7 +266,9 @@ test('the global shortcut can be toggled and a taken combination is reported', a
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
   api.getGlobalShortcut.mockResolvedValueOnce({ enabled: true, registered: false })
   renderSettings()
-  const box = checkbox('Cmd+Shift+Space показує або ховає Zarubka')
+  const box = checkbox(
+    'Cmd+Shift+Space показує або ховає Zarubka, Cmd+Option+Shift+Space відкриває швидкий запис'
+  )
   expect(await screen.findByText('Комбінація зайнята іншою програмою.')).toBeTruthy()
   expect(box.checked).toBe(true)
   fireEvent.click(box)

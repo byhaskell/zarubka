@@ -7,6 +7,7 @@ import { t } from './i18n'
 type Actions = {
   show(): void
   openProject(id: string): void
+  capture(): void
   lock(): void
   quit(): void
 }
@@ -58,6 +59,7 @@ export function refreshTray(): void {
       : [
           ...entries.map(({ id, label }) => ({ label, click: () => actions.openProject(id) })),
           ...(entries.length ? [{ type: 'separator' as const }] : []),
+          { label: t('main.tray.capture'), click: () => actions.capture() },
           { label: t('main.tray.show'), click: () => actions.show() },
           { label: t('main.tray.lock'), click: () => actions.lock() }
         ]

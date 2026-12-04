@@ -12,6 +12,7 @@ import { initGlobalShortcut } from './shortcut'
 import { initLanguage } from './i18n'
 import { installAppMenu } from './menu'
 import { createLockRequester } from './autoLock'
+import { registerCaptureIpc, showCapture, showCaptureProjects } from './capture'
 
 let mainWindow: BrowserWindow | null = null
 let session: Session
@@ -73,6 +74,7 @@ const lockSoon = createLockRequester({
   forceLock: () => {
     session.lock()
     showTrayProjects(null)
+    showCaptureProjects(null)
     clearCopiedRecoveryKey()
   },
   graceMs: FORCE_LOCK_AFTER_MS
@@ -140,14 +142,22 @@ if (!app.requestSingleInstanceLock()) {
       vaultPath,
       appWindow,
       () => {
+        showCaptureProjects(null)
         if (quitting) app.quit()
       },
       (data) => {
         autoLockMinutes = data.settings.autoLockMinutes
         contentProtection = data.settings.contentProtection !== false
         mainWindow?.setContentProtection(contentProtection)
+        showCaptureProjects(data.projects)
       }
     )
+    // the main window owns the vault data: it adds the line and saves it with everything else
+    registerCaptureIpc((id, text) => mainWindow?.webContents.send('zarubka:capture', id, text))
+    const capture = (): void => {
+      if (session.isUnlocked()) showCapture(contentProtection)
+      else showWindow()
+    }
     setInterval(lockIfSystemIdle, IDLE_CHECK_MS)
     powerMonitor.on('lock-screen', () => lockSoon('system'))
     powerMonitor.on('suspend', () => lockSoon('system'))
@@ -162,6 +172,7 @@ if (!app.requestSingleInstanceLock()) {
       openProject: (id) => {
         showWindow().webContents.send('zarubka:open-project', id)
       },
+      capture,
       lock: () => lockSoon('user'),
       quit: () => app.quit()
     })
@@ -169,7 +180,7 @@ if (!app.requestSingleInstanceLock()) {
     initGlobalShortcut(() => {
       if (mainWindow?.isVisible() && mainWindow.isFocused()) mainWindow.hide()
       else showWindow()
-    })
+    }, capture)
   })
 
   // the 60 s clipboard timer dies with the app, so clear the key on the way out

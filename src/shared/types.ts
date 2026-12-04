@@ -18,6 +18,8 @@ export type TagStyle = { name: string; icon: string; color: string }
 export const MAX_NAME_CHARS = 1000
 /** Longest tag in note text: lowercasing may double it (İ → i̇), and its style must still save. */
 export const MAX_TAG_CHARS = MAX_NAME_CHARS / 2
+/** Longest line the quick capture window may add. */
+export const MAX_CAPTURE_CHARS = 100_000
 
 /** Pasted images: WebP bytes in base64, keyed by the first 16 hex of their SHA-256. */
 export type Attachments = Record<string, string>
@@ -103,6 +105,8 @@ export interface ZarubkaApi {
   onLockRequest(cb: (reason: LockReason) => void): void
   onSystemUnlock(cb: () => void): void
   onOpenProject(cb: (id: string) => void): void
+  /** A line from the quick capture window to add to a project; returns the unsubscribe. */
+  onCapture(cb: (id: string, text: string) => void): () => void
   copyRecoveryKey(key: string): Promise<void>
   /** Copies a #доступи value; cleared from the clipboard after 60 s. */
   copySecret(value: string): Promise<void>
@@ -132,3 +136,15 @@ export interface ZarubkaApi {
 
 /** A project as it travels through import/export; `id`/`parentId` keep subproject structure. */
 export type ProjectText = { name: string; content: string; id?: string; parentId?: string }
+
+/** A project as the quick capture window sees it: never its text. */
+export type CaptureEntry = { id: string; label: string }
+
+/** All the quick capture window may do: it cannot read notes. */
+export type CaptureApi = {
+  /** Projects to write to, the last one used first; empty while locked. */
+  projects(): Promise<{ language: Language; projects: CaptureEntry[] }>
+  /** Adds `text` as the last line of the project and hides the window. */
+  save(id: string, text: string): Promise<void>
+  close(): Promise<void>
+}

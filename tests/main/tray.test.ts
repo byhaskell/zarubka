@@ -44,7 +44,13 @@ const setPlatform = (value: string): void => {
   Object.defineProperty(process, 'platform', { value })
 }
 
-const actions = { show: vi.fn(), openProject: vi.fn(), lock: vi.fn(), quit: vi.fn() }
+const actions = {
+  show: vi.fn(),
+  openProject: vi.fn(),
+  capture: vi.fn(),
+  lock: vi.fn(),
+  quit: vi.fn()
+}
 const tray = (): FakeTray => FakeTray.created[FakeTray.created.length - 1]
 const labels = (): (string | undefined)[] => tray().menu.map((i) => i.label ?? i.type)
 const click = (label: string): void =>
@@ -122,6 +128,7 @@ test('while unlocked it lists projects with subprojects indented under their par
     'Alpha',
     '   › Child',
     'separator',
+    'Швидкий запис…',
     'Показати вікно',
     'Заблокувати',
     'separator',
@@ -133,13 +140,21 @@ test('while unlocked it lists projects with subprojects indented under their par
   expect(actions.show).toHaveBeenCalledOnce()
   click('Заблокувати')
   expect(actions.lock).toHaveBeenCalledOnce()
+  click('Швидкий запис…')
+  expect(actions.capture).toHaveBeenCalledOnce()
 })
 
 test('an empty vault has no stray separator above the window items', async () => {
   const { createTray, showTrayProjects } = await import('../../src/main/tray')
   createTray(actions)
   showTrayProjects([])
-  expect(labels()).toEqual(['Показати вікно', 'Заблокувати', 'separator', 'Завершити'])
+  expect(labels()).toEqual([
+    'Швидкий запис…',
+    'Показати вікно',
+    'Заблокувати',
+    'separator',
+    'Завершити'
+  ])
 })
 
 test('the menu speaks the interface language and is rebuilt after a switch', async () => {
@@ -154,6 +169,7 @@ test('the menu speaks the interface language and is rebuilt after a switch', asy
     'Alpha',
     '   › Child',
     'separator',
+    'Quick capture…',
     'Show window',
     'Lock',
     'separator',
@@ -165,6 +181,7 @@ test('the menu speaks the interface language and is rebuilt after a switch', asy
     'Alpha',
     '   › Child',
     'separator',
+    'Швидкий запис…',
     'Показати вікно',
     'Заблокувати',
     'separator',

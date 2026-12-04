@@ -161,7 +161,9 @@ function GlobalShortcut(): React.JSX.Element {
   useEffect(() => {
     window.zarubka.getGlobalShortcut().then(setState)
   }, [])
-  const keys = navigator.platform.startsWith('Mac') ? 'Cmd+Shift+Space' : 'Ctrl+Shift+Space'
+  const mac = navigator.platform.startsWith('Mac')
+  const keys = mac ? 'Cmd+Shift+Space' : 'Ctrl+Shift+Space'
+  const capture = mac ? 'Cmd+Option+Shift+Space' : 'Ctrl+Alt+Shift+Space'
   return (
     <section>
       <h2>{t('settings.shortcut')}</h2>
@@ -171,7 +173,7 @@ function GlobalShortcut(): React.JSX.Element {
           checked={state?.enabled ?? false}
           onChange={async (e) => setState(await window.zarubka.setGlobalShortcut(e.target.checked))}
         />
-        {t('settings.shortcutHint', { keys })}
+        {t('settings.shortcutHint', { keys, capture })}
       </label>
       {state?.enabled && !state.registered && (
         <p className="error">{t('settings.shortcutTaken')}</p>

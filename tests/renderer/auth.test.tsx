@@ -333,6 +333,22 @@ test('main can ask to open a project', async () => {
   expect(await screen.findByRole('heading', { name: 'Сайт' })).toBeTruthy()
 })
 
+test('a line from quick capture is added to its project and saved; while locked it is dropped', async () => {
+  const { api, listeners } = installApi()
+  const { unmount } = render(<App />)
+  await screen.findByPlaceholderText('Майстер-пароль')
+  act(() => listeners.capture?.('site', 'загубиться'))
+  await unlockWithPassword()
+  act(() => listeners.capture?.('site', '- [ ] купити домен'))
+  await waitFor(() => expect(api.save).toHaveBeenCalled(), { timeout: 3000 })
+  const saved = api.save.mock.lastCall?.[0]
+  expect(saved?.projects.find((p) => p.id === 'site')?.content).toBe(
+    'оновити портфоліо\n- [ ] купити домен'
+  )
+  unmount()
+  expect(listeners.capture).toBeUndefined()
+})
+
 const LONG_AGO = '2020-01-01T00:00:00.000Z'
 
 function dataWithExpiredTrash() {

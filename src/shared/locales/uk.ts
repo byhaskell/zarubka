@@ -64,7 +64,8 @@ export const uk = {
     lastBackup: 'Останній бекап: {{date}}',
     noBackups: 'Бекапів у цій теці ще немає.',
     shortcut: 'Глобальна клавіша',
-    shortcutHint: '{{keys}} показує або ховає Zarubka з будь-якої програми',
+    shortcutHint:
+      '{{keys}} показує або ховає Zarubka, {{capture}} відкриває швидкий запис — з будь-якої програми',
     shortcutTaken: 'Комбінація зайнята іншою програмою.',
     openWith: 'Відкривати через {{method}}',
     screen: 'Запис екрана',
@@ -134,6 +135,13 @@ export const uk = {
     cancel: 'Скасувати',
     close: 'Закрити',
     nothingFound: 'Нічого не знайдено'
+  },
+  capture: {
+    text: 'Що записати',
+    placeholder: 'Рядок, задача «- [ ] …», дата @20.12.2026, #тег',
+    project: 'Проєкт',
+    hint: 'Enter — записати в проєкт, ↑↓ — вибрати проєкт, Esc — закрити',
+    noProjects: 'Ще немає проєктів.'
   },
   sidebar: {
     search: 'Пошук у всіх проєктах',
@@ -282,6 +290,7 @@ export const uk = {
     },
     tray: {
       unlock: 'Розблокувати…',
+      capture: 'Швидкий запис…',
       show: 'Показати вікно',
       lock: 'Заблокувати',
       quit: 'Завершити'

@@ -51,6 +51,7 @@ type Listeners = {
   lock?: (reason: LockReason) => void
   systemUnlock?: () => void
   openProject?: (id: string) => void
+  capture?: (id: string, text: string) => void
 }
 
 /** Installs a mock window.zarubka; every method is a vi.fn that tests can override. */
@@ -81,6 +82,12 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
     }),
     onOpenProject: vi.fn((cb: (id: string) => void) => {
       listeners.openProject = cb
+    }),
+    onCapture: vi.fn((cb: (id: string, text: string) => void) => {
+      listeners.capture = cb
+      return () => {
+        if (listeners.capture === cb) listeners.capture = undefined
+      }
     }),
     copyRecoveryKey: vi.fn(async () => {}),
     copySecret: vi.fn(async () => {}),

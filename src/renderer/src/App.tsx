@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppStatus, LockReason, VaultData } from '../../shared/types'
-import { purgeTrash } from '../../shared/projects'
+import { purgeTrash, withLine } from '../../shared/projects'
 import { failure } from './failure'
 import { biometricLabel } from './biometric'
 import { TrashOriginals } from './components/TrashOriginals'
@@ -91,6 +91,14 @@ function App(): React.JSX.Element | null {
   useEffect(() => window.zarubka.onSystemUnlock(() => setSystemUnlocks((n) => n + 1)), [])
   // a new object each time, so asking for the same project again still opens it
   useEffect(() => window.zarubka.onOpenProject((id) => setOpenRequest({ id })), [])
+
+  useEffect(
+    () =>
+      window.zarubka.onCapture((id, text) =>
+        update((d) => withLine(d, id, text, new Date().toISOString()))
+      ),
+    [update]
+  )
 
   useIdleLock(data ? data.settings.autoLockMinutes : null, () => lockNow())
 

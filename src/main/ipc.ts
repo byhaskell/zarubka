@@ -1,6 +1,4 @@
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { app, type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from 'electron'
+import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from 'electron'
 import type { AppStatus, Attachments, ProjectText, VaultData } from '../shared/types'
 import {
   biometricEnabled,
@@ -27,6 +25,7 @@ import { refreshAppMenu } from './menu'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 import { currentLanguage, setLanguage } from './i18n'
+import { isAppUrl } from './pages'
 import { isLanguage, type Language } from '../shared/i18n'
 import {
   isAbsolutePath,
@@ -53,21 +52,6 @@ const strings =
     args.length === limits.length && limits.every((max, i) => isStringUpTo(max)(args[i]))
 const PW = MAX_PASSWORD_CHARS
 const RK = MAX_RECOVERY_KEY_CHARS
-
-// the page index.ts loads; compared as a path so URL encoding differences don't matter
-const RENDERER_INDEX = join(__dirname, '../renderer/index.html')
-
-function isAppUrl(url: string): boolean {
-  const devUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
-  if (devUrl) return URL.canParse(url) && new URL(url).origin === new URL(devUrl).origin
-  if (!url.startsWith('file://')) return false
-  try {
-    return fileURLToPath(url) === RENDERER_INDEX
-  } catch {
-    // on Windows a file URL without a drive letter (file:///etc/x) throws
-    return false
-  }
-}
 
 export function registerIpc(
   session: Session,

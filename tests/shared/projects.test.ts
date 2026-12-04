@@ -12,6 +12,7 @@ import {
   orderedProjects,
   projectLabel,
   withImported,
+  withLine,
   withoutProject,
   withoutTemplates
 } from '../../src/shared/projects'
@@ -178,4 +179,16 @@ test('a template stays out of the lists, is never moved and never takes subproje
   expect(canMove(all, 'b', 't')).toBe(false)
   expect(canMove(all, 't', 'b')).toBe(false)
   expect(canMove(all, 't', null)).toBe(false)
+})
+
+test('withLine adds a line at the end of a project, whatever its last line ends with', () => {
+  const NOW2 = '2026-12-05T10:00:00.000Z'
+  const d = vault([P('e', 'E'), P('t', 'T', undefined, 'a'), P('n', 'N', undefined, 'a\n')])
+  const content = (id: string, text: string): string | undefined =>
+    withLine(d, id, text, NOW2).projects.find((p) => p.id === id)?.content
+  expect(content('e', 'x')).toBe('x')
+  expect(content('t', 'x')).toBe('a\nx')
+  expect(content('n', 'x')).toBe('a\nx')
+  expect(withLine(d, 't', 'x', NOW2).projects.find((p) => p.id === 't')?.updatedAt).toBe(NOW2)
+  expect(withLine(d, 'gone', 'x', NOW2).projects).toEqual(d.projects)
 })

@@ -184,6 +184,7 @@ Screenshots go along: a `.zrbx` carries the images of the exported text, and Mar
   - manually, with the "Lock" button.
 - Closing the window only hides it: the app stays in the macOS menu bar (in the tray on Windows and Linux). From the icon menu you can open any project directly, lock the app or quit it. While the app is locked the menu only has "Unlock…": project names are encrypted.
 - **Cmd+Shift+Space** (Ctrl+Shift+Space) shows or hides Zarubka from any app; it can be turned off in the settings.
+- **Cmd+Option+Shift+Space** (Ctrl+Alt+Shift+Space), or "Quick capture…" in the icon menu, opens a small window over any app: type a line, pick a project (the last one used comes first, words narrow the list), press Enter, and the line is added at the end of that project. Esc or clicking elsewhere closes it without writing. The window only knows project names, never note text. While Zarubka is locked the shortcut opens the main window to unlock it. The same setting turns both shortcuts off.
 - To quit: Cmd+Q, the app menu or "Quit" in the icon menu. Everything is saved before exit.
 - A hidden window stays unlocked until auto-lock or a screen lock.
 - **Touch ID** (macOS 13+, a Mac with Apple Silicon or a T2 chip) is requested automatically every time the sign-in screen appears. The vault key is wrapped with a Secure Enclave key that macOS lets the app use only after a fingerprint. A copied file is useless without this Mac and your fingerprint.

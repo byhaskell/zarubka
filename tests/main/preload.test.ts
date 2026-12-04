@@ -10,7 +10,10 @@ vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: (key: string, api: unknown) => exposed.set(key, api) },
   ipcRenderer: {
     invoke,
-    on: (channel: string, fn: Listener) => listeners.set(channel, fn)
+    on: (channel: string, fn: Listener) => listeners.set(channel, fn),
+    removeListener: (channel: string, fn: Listener) => {
+      if (listeners.get(channel) === fn) listeners.delete(channel)
+    }
   }
 }))
 
@@ -45,7 +48,7 @@ const INVOKED = [
   'exportMarkdown',
   'exportEncrypted'
 ] as const
-const LISTENERS = ['onLockRequest', 'onSystemUnlock', 'onOpenProject'] as const
+const LISTENERS = ['onLockRequest', 'onSystemUnlock', 'onOpenProject', 'onCapture'] as const
 
 test('only the zarubka API is exposed, with nothing beyond the known methods', () => {
   expect([...exposed.keys()]).toEqual(['zarubka'])
@@ -73,4 +76,13 @@ test('the listeners subscribe to their events and pass on only the payload', () 
   expect(lock).toHaveBeenCalledExactlyOnceWith('system')
   expect(unlocked).toHaveBeenCalledExactlyOnceWith()
   expect(open).toHaveBeenCalledExactlyOnceWith('p1')
+})
+
+test('a captured line reaches its listener until it unsubscribes', () => {
+  const capture = vi.fn()
+  const stop = api.onCapture(capture)
+  listeners.get('zarubka:capture')?.({ sender: 'renderer internals' }, 'p1', 'buy a domain')
+  expect(capture).toHaveBeenCalledExactlyOnceWith('p1', 'buy a domain')
+  stop()
+  expect(listeners.has('zarubka:capture')).toBe(false)
 })

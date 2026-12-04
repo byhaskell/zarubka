@@ -13,10 +13,7 @@ const PORT = 9350 + Math.floor(Math.random() * 500)
 const work = mkdtempSync(join(tmpdir(), 'zarubka-e2e-'))
 const userData = join(work, 'data')
 mkdirSync(userData)
-writeFileSync(
-  join(userData, 'prefs.json'),
-  JSON.stringify({ language: 'en', globalShortcut: false })
-)
+writeFileSync(join(userData, 'prefs.json'), JSON.stringify({ language: 'en' }))
 
 // the app is started through a wrapper that keeps its window invisible; app paths still resolve to the repo
 const app = join(work, 'app')
@@ -25,8 +22,19 @@ for (const dir of ['resources', 'native']) symlinkSync(join(repo, dir), join(app
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'zarubka', main: 'hidden.cjs' }))
 writeFileSync(
   join(app, 'hidden.cjs'),
-  `const { app, BrowserWindow } = require('electron')
+  `const { existsSync, rmSync } = require('node:fs')
+const { app, BrowserWindow, globalShortcut } = require('electron')
 BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive
+// shortcuts are kept here instead of taken from the system; a file stands in for the key press
+const shortcuts = new Map()
+globalShortcut.register = (keys, fn) => shortcuts.set(keys, fn) && true
+globalShortcut.unregister = (keys) => shortcuts.delete(keys)
+globalShortcut.isRegistered = (keys) => shortcuts.has(keys)
+setInterval(() => {
+  if (!existsSync(${JSON.stringify(join(work, 'press-capture'))})) return
+  rmSync(${JSON.stringify(join(work, 'press-capture'))})
+  shortcuts.get('CommandOrControl+Alt+Shift+Space')?.()
+}, 200)
 BrowserWindow.prototype.focus = () => {}
 app.on('browser-window-created', (_e, win) => win.setOpacity(0))
 if (process.platform === 'darwin') app.whenReady().then(() => app.setActivationPolicy('accessory'))
@@ -48,13 +56,23 @@ const child = spawn(
 )
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function connect() {
+const isCapture = (url) => url.endsWith('/capture.html')
+
+async function connect(match) {
   for (let i = 0; i < 120; i++) {
     await sleep(500)
     try {
       const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()
-      const page = targets.find((t) => t.type === 'page')
-      if (page) return new WebSocket(page.webSocketDebuggerUrl)
+      const page = targets.find((t) => t.type === 'page' && match(t.url))
+      if (!page) continue
+      const socket = new WebSocket(page.webSocketDebuggerUrl)
+      await new Promise((r) => socket.addEventListener('open', r))
+      socket.addEventListener('message', (e) => {
+        const m = JSON.parse(e.data)
+        pending.get(m.id)?.(m)
+        pending.delete(m.id)
+      })
+      return socket
     } catch {}
   }
   throw new Error('the app did not open a window')
@@ -127,13 +145,7 @@ function step(name) {
 }
 
 try {
-  ws = await connect()
-  await new Promise((r) => ws.addEventListener('open', r))
-  ws.addEventListener('message', (e) => {
-    const m = JSON.parse(e.data)
-    pending.get(m.id)?.(m)
-    pending.delete(m.id)
-  })
+  ws = await connect((url) => !isCapture(url))
 
   step('a new vault is created with a master password')
   await until(has('Create a master password'), 'the setup screen')
@@ -203,9 +215,28 @@ try {
   if ((await js(`document.querySelector('.cm-content').innerText`)).includes(SECRET))
     throw new Error('the secret is shown although the cursor is not on its line')
 
+  step('the quick capture shortcut opens its window; Enter adds the line to the project')
+  writeFileSync(join(work, 'press-capture'), '')
+  const main = ws
+  ws = await connect(isCapture)
+  await until(
+    `document.activeElement?.getAttribute('aria-label') === 'What to write' && ${has('Smoke')}`,
+    'the capture window'
+  )
+  if ((await pageText()).includes('server #secrets'))
+    throw new Error('the capture window shows note text')
+  // the hidden window never gets the system focus, and typing needs a focused page
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await send('Input.insertText', { text: '- [ ] captured in a hurry' })
+  await key('Enter', 'Enter', 13)
+  ws.close()
+  ws = main
+  await until(has('captured in a hurry'), 'the captured line in the project')
+  await until(`!!document.querySelector('.save-status.saved')`, 'the save')
+
   step('the vault file holds no plain text')
   const vault = readFileSync(join(userData, 'vault.zrb'))
-  for (const plain of [SECRET, 'server #secrets', 'Smoke'])
+  for (const plain of [SECRET, 'server #secrets', 'Smoke', 'captured in a hurry'])
     if (vault.includes(plain)) throw new Error(`the vault file contains "${plain}" in plain text`)
 
   step('the language switch turns the interface Ukrainian')

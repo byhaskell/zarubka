@@ -19,8 +19,13 @@ vi.mock('electron', () => ({
   }
 }))
 
-const { SHORTCUT, globalShortcutState, initGlobalShortcut, setGlobalShortcutEnabled } =
-  await import('../../src/main/shortcut')
+const {
+  CAPTURE_SHORTCUT,
+  SHORTCUT,
+  globalShortcutState,
+  initGlobalShortcut,
+  setGlobalShortcutEnabled
+} = await import('../../src/main/shortcut')
 const prefs = (): string => join(userData, 'prefs.json')
 
 beforeEach(() => {
@@ -29,12 +34,25 @@ beforeEach(() => {
   shortcuts.clear()
 })
 
-test('with no stored choice the shortcut is on and toggles the window', () => {
+test('with no stored choice both shortcuts are on: one toggles the window, one captures', () => {
   const toggle = vi.fn()
-  initGlobalShortcut(toggle)
+  const capture = vi.fn()
+  initGlobalShortcut(toggle, capture)
   expect(globalShortcutState()).toEqual({ enabled: true, registered: true })
   shortcuts.get(SHORTCUT)?.()
   expect(toggle).toHaveBeenCalledOnce()
+  shortcuts.get(CAPTURE_SHORTCUT)?.()
+  expect(capture).toHaveBeenCalledOnce()
+  expect(CAPTURE_SHORTCUT).toBe('CommandOrControl+Alt+Shift+Space')
+})
+
+test('one of the two shortcuts taken by another app counts as not registered', () => {
+  initGlobalShortcut(
+    () => {},
+    () => {}
+  )
+  shortcuts.delete(CAPTURE_SHORTCUT)
+  expect(globalShortcutState()).toEqual({ enabled: true, registered: false })
 })
 
 test('an unreadable prefs file counts as on', () => {
@@ -44,14 +62,20 @@ test('an unreadable prefs file counts as on', () => {
 
 test('a stored "off" is respected at start-up', () => {
   writeFileSync(prefs(), JSON.stringify({ globalShortcut: false }))
-  initGlobalShortcut(() => {})
+  initGlobalShortcut(
+    () => {},
+    () => {}
+  )
   expect(globalShortcutState()).toEqual({ enabled: false, registered: false })
 })
 
 test('switching off unregisters and is stored; switching on registers again', async () => {
-  initGlobalShortcut(() => {})
+  initGlobalShortcut(
+    () => {},
+    () => {}
+  )
   expect(await setGlobalShortcutEnabled(false)).toEqual({ enabled: false, registered: false })
-  expect(shortcuts.has(SHORTCUT)).toBe(false)
+  expect(shortcuts.size).toBe(0)
   expect(JSON.parse(readFileSync(prefs(), 'utf8'))).toEqual({ globalShortcut: false })
   expect(await setGlobalShortcutEnabled(true)).toEqual({ enabled: true, registered: true })
   expect(globalShortcutState()).toEqual({ enabled: true, registered: true })

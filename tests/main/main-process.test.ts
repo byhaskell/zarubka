@@ -102,11 +102,23 @@ vi.mock('electron', () => ({
   }
 }))
 
-type TrayActions = { show(): void; openProject(id: string): void; lock(): void; quit(): void }
+type TrayActions = {
+  show(): void
+  openProject(id: string): void
+  capture(): void
+  lock(): void
+  quit(): void
+}
 const tray = { createTray: vi.fn((_actions: TrayActions) => {}), showTrayProjects: vi.fn() }
 vi.mock('../../src/main/tray', () => tray)
-const shortcut = { initGlobalShortcut: vi.fn((_toggle: () => void) => {}) }
+const shortcut = { initGlobalShortcut: vi.fn((_toggle: () => void, _capture: () => void) => {}) }
 vi.mock('../../src/main/shortcut', () => shortcut)
+const capture = {
+  registerCaptureIpc: vi.fn((_onSave: (id: string, text: string) => void) => {}),
+  showCapture: vi.fn(),
+  showCaptureProjects: vi.fn()
+}
+vi.mock('../../src/main/capture', () => capture)
 const i18n = { initLanguage: vi.fn(), currentLanguage: () => 'uk' }
 vi.mock('../../src/main/i18n', () => i18n)
 const appMenu = { installAppMenu: vi.fn() }
@@ -299,6 +311,50 @@ describe('window', () => {
     win().events.emit('closed')
     registered()[2]()
     expect(win().setContentProtection).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('quick capture', () => {
+  test('the shortcut and the tray open it while unlocked, and the window to unlock otherwise', async () => {
+    await start()
+    const open = shortcut.initGlobalShortcut.mock.calls[0][1]
+    open()
+    expect(capture.showCapture).not.toHaveBeenCalled()
+    expect(win().show).toHaveBeenCalledOnce()
+    await unlock()
+    open()
+    trayActions().capture()
+    expect(capture.showCapture.mock.calls).toEqual([[true], [true]])
+    registered()[4]({
+      projects: [],
+      tags: [],
+      settings: { autoLockMinutes: 5, contentProtection: false }
+    })
+    open()
+    expect(capture.showCapture).toHaveBeenLastCalledWith(false)
+  })
+
+  test('a captured line goes to the main window, which adds and saves it', async () => {
+    await start()
+    const onSave = capture.registerCaptureIpc.mock.calls[0][0]
+    onSave('p1', 'buy a domain')
+    expect(win().webContents.send).toHaveBeenCalledWith('zarubka:capture', 'p1', 'buy a domain')
+    win().events.emit('closed')
+    expect(() => onSave('p1', 'x')).not.toThrow()
+  })
+
+  test('it learns the project names with every save and forgets them on every lock', async () => {
+    await start()
+    const data: VaultData = { projects: [], tags: [], settings: { autoLockMinutes: 5 } }
+    registered()[4](data)
+    expect(capture.showCaptureProjects).toHaveBeenLastCalledWith(data.projects)
+    registered()[3]()
+    expect(capture.showCaptureProjects).toHaveBeenLastCalledWith(null)
+    capture.showCaptureProjects.mockClear()
+    await unlock()
+    powerEvents.emit('lock-screen')
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(capture.showCaptureProjects).toHaveBeenLastCalledWith(null)
   })
 })
 

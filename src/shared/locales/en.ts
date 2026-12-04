@@ -66,7 +66,7 @@ export const en: Translation = {
     lastBackup: 'Last backup: {{date}}',
     noBackups: 'No backups in this folder yet.',
     shortcut: 'Global shortcut',
-    shortcutHint: '{{keys}} shows or hides Zarubka from any app',
+    shortcutHint: '{{keys}} shows or hides Zarubka, {{capture}} opens quick capture, from any app',
     shortcutTaken: 'Another app already uses this shortcut.',
     openWith: 'Open with {{method}}',
     screen: 'Screen recording',
@@ -136,6 +136,13 @@ export const en: Translation = {
     cancel: 'Cancel',
     close: 'Close',
     nothingFound: 'Nothing found'
+  },
+  capture: {
+    text: 'What to write',
+    placeholder: 'A line, a task "- [ ] …", a date @2026-12-20, a #tag',
+    project: 'Project',
+    hint: 'Enter adds it to the project, ↑↓ pick the project, Esc closes',
+    noProjects: 'No projects yet.'
   },
   sidebar: {
     search: 'Search all projects',
@@ -284,6 +291,7 @@ export const en: Translation = {
     },
     tray: {
       unlock: 'Unlock…',
+      capture: 'Quick capture…',
       show: 'Show window',
       lock: 'Lock',
       quit: 'Quit'
