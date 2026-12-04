@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
-import type { LineRef, Project, TrashEntry, VaultData } from '../../shared/types'
+import type { Attachments, LineRef, Project, TrashEntry, VaultData } from '../../shared/types'
 import { Editor } from './components/Editor'
 import { ExportDialog } from './components/ExportDialog'
 import { ImportDialog } from './components/ImportDialog'
@@ -10,6 +10,8 @@ import { Sidebar } from './components/Sidebar'
 import { Settings } from './screens/Settings'
 import { Trash } from './screens/Trash'
 import { maskRefs } from '../../shared/secrets'
+import { failure } from './failure'
+import { ImageTooLarge, toAttachment } from './screenshot'
 import type { View } from './view'
 import { deleteFromTrash, moveProject, moveToTrash, restoreFromTrash } from '../../shared/projects'
 
@@ -23,6 +25,9 @@ type Props = {
   openRequest: { id: string } | null
   onLock: () => void
 }
+
+// one object for every vault without images, so the editor is not told about a change each render
+const NO_ATTACHMENTS: Attachments = {}
 
 function nextProjectName(projects: Project[]): string {
   const names = new Set(projects.map((p) => p.name))
@@ -57,6 +62,7 @@ export function Workspace({
     () => tagCounts(deferredProjects, data.tags).map((t) => t.tag),
     [deferredProjects, data.tags]
   )
+  const [imageError, setImageError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<
     { kind: 'import' } | { kind: 'export'; projectId?: string } | { kind: 'switch' } | null
   >(null)
@@ -109,6 +115,18 @@ export function Workspace({
     return project.id
   }
 
+  const storeImage = async (file: File): Promise<string | null> => {
+    try {
+      const { id, base64 } = await toAttachment(file)
+      update((d) => ({ ...d, attachments: { ...d.attachments, [id]: base64 } }))
+      setImageError(null)
+      return id
+    } catch (err) {
+      setImageError(err instanceof ImageTooLarge ? err.message : failure(err))
+      return null
+    }
+  }
+
   const openRef = (ref: LineRef): void =>
     show({ kind: 'project', id: ref.projectId, line: ref.line, nonce: Date.now() })
 
@@ -140,6 +158,11 @@ export function Workspace({
             спробу при наступній зміні. Не закривайте програму, поки це повідомлення не зникне.
           </div>
         )}
+        {imageError && (
+          <div className="save-error" role="alert">
+            {imageError}
+          </div>
+        )}
         {view.kind === 'project' && project && (
           <section className="project">
             <header className="pane-header">
@@ -162,6 +185,8 @@ export function Workspace({
               styles={data.tags}
               tags={tagNames}
               markdown={data.settings.markdownHighlight !== false}
+              attachments={data.attachments ?? NO_ATTACHMENTS}
+              onImage={storeImage}
               onChange={(content) => setProject(project.id, () => ({ content }))}
             />
           </section>

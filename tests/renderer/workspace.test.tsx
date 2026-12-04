@@ -8,6 +8,12 @@ import type { VaultData } from '../../src/shared/types'
 import { emptyVaultData } from '../../src/shared/types'
 import { demoData, installApi } from './api'
 
+const screenshot = vi.hoisted(() => ({ toAttachment: vi.fn() }))
+vi.mock('../../src/renderer/src/screenshot', async (original) => ({
+  ...(await original<typeof import('../../src/renderer/src/screenshot')>()),
+  toAttachment: screenshot.toAttachment
+}))
+
 // jsdom does not implement scrolling
 Element.prototype.scrollIntoView = () => {}
 
@@ -514,4 +520,52 @@ test('Cmd+K does not replace an open dialog', async () => {
   fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
   await waitFor(() => expect(screen.getByRole('dialog', { name: 'Імпорт' })).toBeTruthy())
   expect(screen.queryByRole('dialog', { name: 'Перейти до проєкту' })).toBeNull()
+})
+
+const ID = '0123456789abcdef'
+
+function pasteImage(): void {
+  const event = new Event('paste', { bubbles: true, cancelable: true })
+  const file = new File([new Uint8Array(4)], 'shot.png', { type: 'image/png' })
+  Object.defineProperty(event, 'clipboardData', {
+    value: { types: ['Files'], files: [file], getData: () => '' }
+  })
+  act(() => {
+    document.querySelector('.cm-content')?.dispatchEvent(event)
+  })
+}
+
+test('a pasted screenshot is stored in attachments and referenced in the note', async () => {
+  screenshot.toAttachment.mockResolvedValueOnce({ id: ID, base64: 'AAAA' })
+  const { store } = setup()
+  pasteImage()
+  await waitFor(() => expect(project(store, 'app')?.content).toContain(`![](att:${ID})`))
+  expect(store.data.attachments).toEqual({ [ID]: 'AAAA' })
+  expect(document.querySelector('img.att-image')?.getAttribute('src')).toBe(
+    'data:image/webp;base64,AAAA'
+  )
+})
+
+test('a too large or failed screenshot shows why, and the next good one clears it', async () => {
+  const { ImageTooLarge } = await import('../../src/renderer/src/screenshot')
+  screenshot.toAttachment.mockRejectedValueOnce(new ImageTooLarge())
+  const { store } = setup()
+  pasteImage()
+  expect((await screen.findByRole('alert')).textContent).toBe('Картинка завелика')
+  screenshot.toAttachment.mockRejectedValueOnce(new Error('decode failed'))
+  pasteImage()
+  await waitFor(() =>
+    expect(screen.getByRole('alert').textContent).toBe('Не вдалося: decode failed')
+  )
+  expect(project(store, 'app')?.content).not.toContain('att:')
+  screenshot.toAttachment.mockResolvedValueOnce({ id: ID, base64: 'AAAA' })
+  pasteImage()
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+})
+
+test('a vault without attachments shows a missing image in place of its reference', () => {
+  const data = demoData()
+  data.projects[0].content = `![](att:${ID})`
+  setup(data)
+  expect(screen.getByText('Картинку не знайдено')).toBeTruthy()
 })

@@ -5,10 +5,13 @@ import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
 import { addTaskMarker, lineTags, toggleTagOnLine } from '../../../shared/tags'
-import type { TagStyle } from '../../../shared/types'
+import { attachmentRef } from '../../../shared/attachments'
+import type { Attachments, TagStyle } from '../../../shared/types'
+import { attachmentImages, setAttachments } from '../editor/attachments'
 import { secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
+import { ImageOverlay } from './ImageOverlay'
 
 type Props = {
   content: string
@@ -17,6 +20,9 @@ type Props = {
   styles: TagStyle[]
   tags: string[]
   markdown: boolean
+  attachments: Attachments
+  /** The id of the stored image, or null if it could not be stored. */
+  onImage: (file: File) => Promise<string | null>
   onChange: (content: string) => void
 }
 
@@ -40,12 +46,36 @@ const SEARCH_PHRASES = {
   go: 'перейти'
 }
 
+/** Text wins when both are on the clipboard: Office and browsers put a picture of copied text there too. */
+function pastedImage(data: DataTransfer | null): File | undefined {
+  if (!data || data.types.includes('text/plain')) return undefined
+  return [...data.files].find((f) => f.type.startsWith('image/'))
+}
+
+function pasteImage(
+  event: ClipboardEvent,
+  v: EditorView,
+  onImage: (file: File) => Promise<string | null>
+): boolean {
+  const file = pastedImage(event.clipboardData)
+  if (!file) return false
+  onImage(file).then((id) => {
+    if (!id) return
+    const { from, to } = v.state.selection.main
+    const ref = attachmentRef(id)
+    const insert = v.state.doc.lineAt(from).length === 0 ? ref : `\n${ref}\n`
+    v.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } })
+  })
+  return true
+}
+
 export function Editor(props: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const [markdownCompartment] = useState(() => new Compartment())
   const latest = useRef(props)
   const [menu, setMenu] = useState<{ line: number; x: number; y: number } | null>(null)
+  const [openImage, setOpenImage] = useState<string | null>(null)
 
   useEffect(() => {
     latest.current = props
@@ -65,6 +95,10 @@ export function Editor(props: Props): React.JSX.Element {
         keymap.of(searchKeymap),
         EditorState.phrases.of(SEARCH_PHRASES),
         secretMask((value) => window.zarubka.copySecret(value)),
+        attachmentImages(setOpenImage),
+        EditorView.domEventHandlers({
+          paste: (event, v) => pasteImage(event, v, (file) => latest.current.onImage(file))
+        }),
         zarubkaExtensions({
           styles: () => latest.current.styles,
           onGutterMenu: (line, x, y) => setMenu({ line, x, y })
@@ -93,6 +127,10 @@ export function Editor(props: Props): React.JSX.Element {
   useEffect(() => {
     view.current?.dispatch({ effects: refreshStyles.of(props.styles) })
   }, [props.styles])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: setAttachments.of(props.attachments) })
+  }, [props.attachments])
 
   useEffect(() => {
     const v = view.current
@@ -134,6 +172,7 @@ export function Editor(props: Props): React.JSX.Element {
           onClose={() => setMenu(null)}
         />
       )}
+      {openImage && <ImageOverlay src={openImage} onClose={() => setOpenImage(null)} />}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { Editor } from '../../src/renderer/src/components/Editor'
-import type { TagStyle } from '../../src/shared/types'
+import type { Attachments, TagStyle } from '../../src/shared/types'
 import { emptyVaultData } from '../../src/shared/types'
 import { installApi } from './api'
 
@@ -18,6 +18,8 @@ type HarnessProps = {
   markdown?: boolean
   line?: number
   nonce?: number
+  attachments?: Attachments
+  onImage?: (file: File) => Promise<string | null>
 }
 
 /** Feeds edits back as the next `content`, like Workspace does. */
@@ -31,6 +33,8 @@ function Harness(props: HarnessProps): React.JSX.Element {
       styles={props.styles ?? styles()}
       tags={props.tags ?? ['доступи', 'ідея']}
       markdown={props.markdown ?? true}
+      attachments={props.attachments ?? {}}
+      onImage={props.onImage ?? (async () => null)}
       onChange={(next) => {
         setContent(next)
         props.onChange?.(next)
@@ -348,4 +352,129 @@ test('a jump to a line past the end or without a nonce is ignored', () => {
   rerender(<Harness initial={'один\nдва'} line={1} />)
   expect(document.querySelector('.zr-flash')).toBeNull()
   expect(editorView().state.selection.main.head).toBe(0)
+})
+
+const ID = '0123456789abcdef'
+const OTHER = 'fedcba9876543210'
+const png = (): File => new File([new Uint8Array(4)], 'shot.png', { type: 'image/png' })
+const images = (): HTMLImageElement[] => [
+  ...document.querySelectorAll<HTMLImageElement>('img.att-image')
+]
+
+function paste(data: { files?: File[]; text?: string }): void {
+  const event = new Event('paste', { bubbles: true, cancelable: true })
+  const files = data.files ?? []
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      types: [
+        ...(data.text === undefined ? [] : ['text/plain']),
+        ...(files.length ? ['Files'] : [])
+      ],
+      files,
+      getData: (type: string) => (type === 'text/plain' ? (data.text ?? '') : '')
+    }
+  })
+  act(() => {
+    document.querySelector('.cm-content')?.dispatchEvent(event)
+  })
+}
+
+test('a pasted image goes in on its own line', async () => {
+  installApi()
+  const onChange = vi.fn()
+  const onImage = vi.fn(async () => ID)
+  render(<Harness initial="текст" onChange={onChange} onImage={onImage} />)
+  const view = editorView()
+  act(() => view.dispatch({ selection: { anchor: 2 } }))
+  paste({ files: [png()] })
+  await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(`те\n![](att:${ID})\nкст`))
+  expect(onImage).toHaveBeenCalledWith(expect.any(File))
+})
+
+test('on an empty line a pasted image takes that line', async () => {
+  installApi()
+  const onChange = vi.fn()
+  render(<Harness initial={'a\n\nb'} onChange={onChange} onImage={async () => ID} />)
+  const view = editorView()
+  act(() => view.dispatch({ selection: { anchor: 2 } }))
+  paste({ files: [png()] })
+  await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(`a\n![](att:${ID})\nb`))
+})
+
+test('pasting text with an image alongside inserts the text', () => {
+  installApi()
+  const onImage = vi.fn(async () => ID)
+  const onChange = vi.fn()
+  render(<Harness initial="" onChange={onChange} onImage={onImage} />)
+  paste({ files: [png()], text: 'з Word' })
+  expect(onChange).toHaveBeenLastCalledWith('з Word')
+  expect(onImage).not.toHaveBeenCalled()
+})
+
+test('a paste without an image file is left to the editor', () => {
+  installApi()
+  const onImage = vi.fn(async () => ID)
+  render(<Harness initial="" onImage={onImage} />)
+  paste({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] })
+  expect(onImage).not.toHaveBeenCalled()
+})
+
+test('onImage returning null inserts nothing', async () => {
+  installApi()
+  const onChange = vi.fn()
+  const onImage = vi.fn(async () => null)
+  render(<Harness initial="текст" onChange={onChange} onImage={onImage} />)
+  paste({ files: [png()] })
+  await waitFor(() => expect(onImage).toHaveBeenCalled())
+  await act(async () => {})
+  expect(onChange).not.toHaveBeenCalled()
+})
+
+test('a reference shows the image under its line', () => {
+  installApi()
+  const { rerender } = render(<Harness initial={`опис\n![](att:${ID})`} />)
+  expect(screen.getByText('Картинку не знайдено')).toBeTruthy()
+  rerender(<Harness initial="" attachments={{ [ID]: 'AAAA' }} />)
+  expect(images().map((i) => i.getAttribute('src'))).toEqual(['data:image/webp;base64,AAAA'])
+  expect(screen.queryByText('Картинку не знайдено')).toBeNull()
+})
+
+test('an image in a #доступи block is blurred until its line has the cursor', () => {
+  installApi()
+  render(
+    <Harness
+      initial={`#доступи\n![](att:${ID})\n\nпоза блоком ![](att:${OTHER})`}
+      attachments={{ [ID]: 'AAAA', [OTHER]: 'BBBB' }}
+    />
+  )
+  expect(images().map((i) => i.classList.contains('blurred'))).toEqual([true, false])
+  const view = editorView()
+  act(() => view.dispatch({ selection: { anchor: view.state.doc.line(2).from } }))
+  expect(images().map((i) => i.classList.contains('blurred'))).toEqual([false, false])
+})
+
+test('clicking an image opens it full size; Escape or a click closes it', () => {
+  installApi()
+  render(<Harness initial={`![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)
+  fireEvent.click(images()[0])
+  const full = (): Element | null => document.querySelector('.image-overlay img')
+  expect(full()?.getAttribute('src')).toBe('data:image/webp;base64,AAAA')
+  fireEvent.keyDown(document, { key: 'a' })
+  expect(full()).not.toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(full()).toBeNull()
+  fireEvent.click(images()[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Закрити картинку' }))
+  expect(full()).toBeNull()
+})
+
+test('undo after deleting the reference line shows the image again', () => {
+  installApi()
+  render(<Harness initial={`a\n![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)
+  const view = editorView()
+  act(() => view.dispatch({ changes: { from: 1, to: view.state.doc.length } }))
+  expect(images()).toHaveLength(0)
+  // jsdom reports no platform, so the undo key is Ctrl+Z
+  fireEvent.keyDown(view.contentDOM, { key: 'z', ctrlKey: true })
+  expect(images()).toHaveLength(1)
 })

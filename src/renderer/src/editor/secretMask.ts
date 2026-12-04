@@ -16,7 +16,7 @@ const secrets = StateField.define<SecretRange[]>({
   update: (value, tr) => (tr.docChanged ? secretRanges(tr.state.doc.toString()) : value)
 })
 
-const hoverLine = StateField.define<number | null>({
+export const hoverLine = StateField.define<number | null>({
   create: () => null,
   update: (value, tr) => {
     for (const e of tr.effects) if (e.is(setHoverLine)) return e.value
