@@ -287,7 +287,8 @@ export const en: Translation = {
     touchId: {
       // macOS shows it as “Zarubka is trying to open your notes”
       reason: 'open your notes',
-      sealFailed: 'Touch ID: the Secure Enclave key was not created'
+      sealFailed: 'Touch ID: the Secure Enclave key was not created',
+      helloFailed: 'Windows Hello: the key was not created'
     }
   }
 }

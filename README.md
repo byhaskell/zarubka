@@ -82,7 +82,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 
 1. Set a master password (at least 8 characters). The app warns you if it looks easy to guess.
 2. Save the **recovery key**, a string like `ABCD-EFGH-…`. Without the password and without this key nobody can open the notes, neither you nor anyone else.
-3. On macOS the app offers to sign in with Touch ID.
+3. The app offers to sign in with Touch ID on macOS or Windows Hello on Windows.
 4. You can import existing md/txt files right away: each file becomes a project with the same name.
 
 ## Notes
@@ -177,7 +177,8 @@ Screenshots go along: a `.zrbx` carries the images of the exported text, and Mar
 - A hidden window stays unlocked until auto-lock or a screen lock.
 - **Touch ID** (macOS 13+, a Mac with Apple Silicon or a T2 chip) is requested automatically every time the sign-in screen appears. The vault key is wrapped with a Secure Enclave key that macOS lets the app use only after a fingerprint. A copied file is useless without this Mac and your fingerprint.
 - If you add or remove a fingerprint in the system, the Touch ID key becomes invalid: the app asks for the password and offers to turn Touch ID on again. No notes are lost.
-- On Windows and Linux sign-in is password-only for now.
+- **Windows Hello** (fingerprint, face or PIN) works the same way on Windows: a Windows Hello key in the TPM signs a random challenge, and the vault key is wrapped with a key derived from that signature. A copied file is useless without this PC and Windows Hello. After a Windows Hello reset or a new key, the app asks for the password and offers to turn it on again.
+- On Linux sign-in is password-only.
 
 ### What else is under the hood
 
@@ -186,9 +187,9 @@ Screenshots go along: a `.zrbx` carries the images of the exported text, and Mar
 - **A hardened binary.** Electron Fuses disable running as Node.js, `NODE_OPTIONS` and the debugger. Code loads only from the app's own archive (`app.asar`), and its hash is embedded in the app: a tampered archive won't start.
 - **Hidden from screen capture.** The window is marked as excluded from capture (Settings → Screen recording). On Windows this works reliably; on macOS 15 and later some recording apps still see the window, because Apple provides no way to forbid it.
 - **Keys don't linger in memory.** After locking, the vault key and intermediate keys are overwritten with zeros, and a clipboard holding the recovery key is cleared.
-- **Only you can see the files.** The data folder has `700` permissions; the vault, the Touch ID key, exports and the recovery key file have `600`.
+- **Only you can see the files.** The data folder has `700` permissions; the vault, the Touch ID or Windows Hello key, exports and the recovery key file have `600`.
 - **Writes without loss.** The vault is written atomically through a temporary file with `fsync`, and leftovers after a crash are cleaned up at startup. A damaged or forged file won't open: every field is checked before decryption, and the data after it.
-- **Covered by tests:** the crypto container, the session, IPC validation, import, the Touch ID helper and auto-lock are covered by tests. Tests, lint and typecheck run on every commit and PR.
+- **Covered by tests:** the crypto container, the session, IPC validation, import, the Touch ID and Windows Hello helpers and auto-lock are covered by tests. Tests, lint and typecheck run on every commit and PR.
 - **Checked by independent tools.** Every commit is analyzed by CodeQL (code and workflows), zizmor (GitHub Actions security), gitleaks (secrets) and `npm audit`. OpenSSF Scorecard rates the security of the repository and the build process every week and publishes the score on [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka).
 - **No lock-in.** The vault format is openly documented in [docs/vault-format.md](docs/vault-format.md), and a [~120-line Python decryptor](tools/zarubka-decrypt.py) opens a vault, backup or export without Zarubka. Anyone can verify that the file contains nothing beyond what is described.
 

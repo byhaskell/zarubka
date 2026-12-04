@@ -31,7 +31,7 @@ Zarubka is an Electron app made of three parts that run in different processes w
 | `backup.ts` | a daily copy of `vault.zrb` to the chosen folder, the last 14 kept |
 | `files.ts` | system dialogs, md/txt and `.zrbx` import, export, the recovery key to a file and to the clipboard with auto-clear |
 | `textImport.ts` | encoding detection (UTF-8 / Windows-1251) |
-| `biometric.ts` | running the Touch ID helper and storing the key it wraps (`biometric.key`) |
+| `biometric.ts` | running the Touch ID or Windows Hello helper and storing the vault key wrapped with it (`biometric.key`) |
 | `autoLock.ts` | the lock request to the interface and a forced lock if it doesn't respond within 15 s |
 | `tray.ts`, `shortcut.ts` | the tray icon with projects, the global shortcut (settings in `prefs.json`, outside the vault) |
 | `menu.ts` | the app menu of a packaged build in the interface language, without the default Reload |
@@ -64,9 +64,9 @@ Pure functions without system access, used by both sides: parsing tags, tasks an
 The app data folder (`~/Library/Application Support/Zarubka`, `%APPDATA%\Zarubka`, `~/.config/Zarubka`) with `700` permissions:
 
 - `vault.zrb`: the vault, format described in [vault-format.md](vault-format.md);
-- `biometric.key`: the vault key wrapped with a Secure Enclave key (macOS only, only with Touch ID enabled);
+- `biometric.key`: the vault key wrapped with a Secure Enclave key (macOS) or with a key derived from a Windows Hello signature (Windows); only while Touch ID or Windows Hello is on;
 - `prefs.json`: settings needed before unlocking (the global shortcut and the interface language).
 
 ## Build
 
-`electron-vite` builds the three parts into `out/`, `electron-builder` packs them into `app.asar` and the installers and enables Electron Fuses, and `native/build.sh` builds the Touch ID helper. The build is reproducible: see [build.md](build.md).
+`electron-vite` builds the three parts into `out/`, `electron-builder` packs them into `app.asar` and the installers and enables Electron Fuses, `native/build.sh` builds the Touch ID helper and `native/build-hello.ps1` the Windows Hello one. The build is reproducible: see [build.md](build.md).

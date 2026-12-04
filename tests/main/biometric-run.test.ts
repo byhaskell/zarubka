@@ -108,12 +108,13 @@ test('overflow: kills once, wipes every chunk including the one that overflowed'
   expectCleanedUp()
 })
 
-test('the helper gets no stderr pipe that nobody would read', async () => {
+test('the helper gets no stderr pipe that nobody would read, and no console window on Windows', async () => {
   const run = runHelper('helper', ['seal'], Buffer.alloc(0), limits)
   child.emit('close', 0)
   await run
   expect(spawn).toHaveBeenLastCalledWith('helper', ['seal'], {
-    stdio: ['pipe', 'pipe', 'ignore']
+    stdio: ['pipe', 'pipe', 'ignore'],
+    windowsHide: true
   })
 })
 

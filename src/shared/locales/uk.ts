@@ -284,7 +284,8 @@ export const uk = {
     },
     touchId: {
       reason: 'відкрити нотатки',
-      sealFailed: 'Touch ID: ключ у Secure Enclave не створився'
+      sealFailed: 'Touch ID: ключ у Secure Enclave не створився',
+      helloFailed: 'Windows Hello: ключ не створено'
     }
   }
 } as const

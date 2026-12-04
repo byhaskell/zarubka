@@ -40,6 +40,16 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm test
+      - if: runner.os == 'Windows'
+        run: npm run build:hello
+      # the runner has no Windows Hello: "not set up" (1) is the expected answer, a crash is not
+      - if: runner.os == 'Windows'
+        name: The Windows Hello helper runs
+        shell: pwsh
+        run: |
+          native\build\zarubka-hello.exe available
+          if ($LASTEXITCODE -gt 1) { exit 1 }
+          exit 0
 
   # the real app, built and driven through its window: catches what tests with a mocked Electron cannot
   e2e:

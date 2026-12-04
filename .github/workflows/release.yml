@@ -77,6 +77,8 @@ jobs:
       - run: npx electron-vite build
       - if: runner.os == 'macOS'
         run: npm run build:touchid
+      - if: runner.os == 'Windows'
+        run: npm run build:hello
       - name: Package
         shell: bash
         # an unset secret arrives as "", which electron-builder reads as a path to the cwd

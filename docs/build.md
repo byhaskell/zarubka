@@ -87,6 +87,13 @@ Touch ID works through the [native/touchid.swift](../native/touchid.swift) helpe
 - The helper is built with `npm run build:touchid` (requires Xcode or the Command Line Tools) into a universal binary `native/build/zarubka-touchid` for macOS 13+. `npm run build:mac` and CI do this themselves; for `npm run dev` and `npm run build:unpack`, run it once by hand.
 - The key doesn't depend on the app signature, so it survives updates. It becomes invalid when the set of fingerprints in the system changes.
 
+## Windows Hello
+
+Windows Hello works through the [native/hello.cpp](../native/hello.cpp) helper (C++/WinRT). It creates a Windows Hello key named `Zarubka` in the TPM (`KeyCredentialManager`) and, after Windows Hello asks the user, signs a random 32-byte challenge with it. RSA PKCS#1 v1.5 signatures are deterministic, so the same challenge always gives the same signature. The app derives a key from it (HKDF-SHA256) and wraps the vault key with AES-256-GCM. `biometric.key` keeps the challenge and the wrapped key, never the signature.
+
+- The helper is built with `npm run build:hello` (Visual Studio with the C++ tools and a Windows 10 SDK) into `native/build/zarubka-hello.exe`. `npm run build:win` and CI do this themselves; for `npm run dev`, run it once by hand.
+- A reset Windows Hello or a new key signs differently: the app asks for the password and offers to turn Windows Hello on again.
+
 ## First launch of a build without a Developer ID
 
 - **macOS:** try to open the app, click "Done" in the warning window, then System Settings → Privacy & Security → "Open Anyway". Or in Terminal: `xattr -dr com.apple.quarantine /Applications/Zarubka.app`.

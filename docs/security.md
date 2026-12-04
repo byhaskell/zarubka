@@ -19,6 +19,7 @@ Why we consider this protection sufficient (trust boundaries, secure design prin
 | Copied secrets carry the concealed markers that clipboard history managers skip; the clipboard is cleared after 60 s, on lock and on exit (if it still holds our text) | `src/main/files.ts` |
 | Auto-lock: an inactivity timer in the renderer; main also locks on its own if the system has been idle longer than the configured time and the renderer hasn't responded | `src/main/index.ts` |
 | Touch ID: a Secure Enclave key with `biometryCurrentSet` | `native/touchid.swift`, `src/main/biometric.ts` |
+| Windows Hello: a TPM key signs a random challenge; HKDF of the signature wraps the vault key with AES-256-GCM | `native/hello.cpp`, `src/main/biometric.ts` |
 | The window is hidden from screen recording and sharing (`setContentProtection`); can be turned off in the settings | `src/main/index.ts` |
 | Electron Fuses: no `RunAsNode`, `NODE_OPTIONS` or `--inspect`; code only from `app.asar`, whose header hash is embedded in the app and checked at launch | `electron-builder.yml` |
 

@@ -35,6 +35,9 @@ mac:
 dmg:
   artifactName: Zarubka-mac-${arch}.${ext}
 win:
+  extraResources:
+    - from: native/build/zarubka-hello.exe
+      to: hello/zarubka-hello.exe
   target: nsis
   executableName: Zarubka
 nsis:
