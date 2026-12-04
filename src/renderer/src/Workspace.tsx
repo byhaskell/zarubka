@@ -16,6 +16,7 @@ import type { View } from './view'
 import { deleteFromTrash, moveProject, moveToTrash, restoreFromTrash } from '../../shared/projects'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
+import { DraftIcon, ExportIcon, SavedIcon } from './components/icons'
 
 type Props = {
   data: VaultData
@@ -49,6 +50,7 @@ export function Workspace({
   onLock
 }: Props): React.JSX.Element {
   const { t } = useTranslation()
+  const statusText = saveStatus === 'saved' ? t('workspace.saved') : t('workspace.draft')
   const [view, setView] = useState<View>(() => {
     const first = openRequest?.id ?? data.projects[0]?.id
     return first && data.projects.some((p) => p.id === first)
@@ -170,14 +172,18 @@ export function Workspace({
           <section className="project">
             <header className="pane-header">
               <h1>{project.name}</h1>
-              <span className={`save-status ${saveStatus}`} aria-live="polite">
-                {saveStatus === 'saved' ? t('workspace.saved') : t('workspace.draft')}
+              <span className={`save-status ${saveStatus}`} aria-live="polite" title={statusText}>
+                {saveStatus === 'saved' ? <SavedIcon /> : <DraftIcon />}
+                <span className="visually-hidden">{statusText}</span>
               </span>
               <button
                 type="button"
+                className="header-tool"
+                title={t('workspace.export')}
+                aria-label={t('workspace.export')}
                 onClick={() => setDialog({ kind: 'export', projectId: project.id })}
               >
-                {t('workspace.export')}
+                <ExportIcon />
               </button>
             </header>
             <Editor

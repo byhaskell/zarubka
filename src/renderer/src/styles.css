@@ -393,6 +393,24 @@ button.icon {
   border-bottom: 1px solid var(--border);
 }
 
+.header-tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  border-radius: 6px;
+}
+
+.header-tool:hover,
+.header-tool:focus-visible {
+  background: var(--surface);
+  color: var(--text);
+}
+
 .pane-header h1 {
   font-size: 18px;
   font-weight: 600;
@@ -709,9 +727,8 @@ legend {
 }
 
 .save-status {
-  font-size: 12px;
+  display: inline-flex;
   color: var(--muted);
-  white-space: nowrap;
 }
 
 .save-status.draft {
@@ -842,4 +859,14 @@ button.image-overlay {
 .cm-panel.cm-search button {
   font: inherit;
   font-size: 13px;
+}
+
+/* text for screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

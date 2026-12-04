@@ -574,3 +574,23 @@ test('a vault without attachments shows a missing image in place of its referenc
   setup(data)
   expect(screen.getByText('Картинку не знайдено')).toBeTruthy()
 })
+
+test('the project header shows export and save status as icons with their names kept', () => {
+  setup(demoData(), { saveStatus: 'draft' })
+  const exportButton = screen.getByRole('button', { name: 'Експорт…' })
+  expect(exportButton.textContent).toBe('')
+  expect(exportButton.getAttribute('title')).toBe('Експорт…')
+  expect(exportButton.querySelector('svg')).not.toBeNull()
+  const status = document.querySelector('.save-status') as HTMLElement
+  expect(status.getAttribute('title')).toBe('Чернетка')
+  expect(status.getAttribute('aria-live')).toBe('polite')
+  expect(status.querySelector('svg')).not.toBeNull()
+  expect(status.querySelector('.visually-hidden')?.textContent).toBe('Чернетка')
+})
+
+test('the saved status has its own icon', () => {
+  setup()
+  const status = document.querySelector('.save-status') as HTMLElement
+  expect(status.getAttribute('title')).toBe('Збережено')
+  expect(status.querySelector('svg.saved-icon')).not.toBeNull()
+})

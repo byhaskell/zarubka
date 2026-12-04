@@ -28,3 +28,21 @@ export const LockIcon = (): React.JSX.Element => (
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
   </svg>
 )
+
+export const ExportIcon = (): React.JSX.Element => (
+  <svg {...base} aria-hidden="true">
+    <path d="M12 15V3M7 8l5-5 5 5M4 17v3h16v-3" />
+  </svg>
+)
+
+export const SavedIcon = (): React.JSX.Element => (
+  <svg {...base} className="saved-icon" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7" />
+  </svg>
+)
+
+export const DraftIcon = (): React.JSX.Element => (
+  <svg {...base} className="draft-icon" aria-hidden="true">
+    <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+  </svg>
+)
