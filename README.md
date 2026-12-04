@@ -95,6 +95,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 - **Trash**: a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
 - **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
 - **Cmd+Option+]** and **Cmd+Option+[** (Ctrl+Alt+] and Ctrl+Alt+[) move to the next or previous line with a tag in the current project.
+- **Cmd+Option+P** (Ctrl+Alt+P) puts a new random password in place of the selection: 20 letters, digits and the symbols `!#%+-=?@^_`, with at least one of each kind. "Insert password" in the gutter menu adds one at the end of that line.
 - Text saves itself a second after the last change. An icon next to the project name shows the state: a pencil ("Draft") means unsaved changes, a check mark ("Saved") means everything is on disk.
 - Markdown is highlighted but stays plain text. You can turn highlighting off: Settings → Editor.
 - **Screenshots**: paste an image from the clipboard (Cmd+V) and it appears under its own line, encrypted with the notes. Click it to see it full size; delete the `![](att:…)` line to remove it. When the clipboard also holds text (a copy from Word or a browser), the text is pasted.

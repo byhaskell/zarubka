@@ -8,6 +8,7 @@ import { addTaskMarker, lineTags, nextTagLine, toggleTagOnLine } from '../../../
 import { attachmentRef } from '../../../shared/attachments'
 import type { Attachments, TagStyle } from '../../../shared/types'
 import { attachmentImages, setAttachments } from '../editor/attachments'
+import { generatePassword } from '../editor/generatePassword'
 import { languageChanged, secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
@@ -104,7 +105,14 @@ export function Editor(props: Props): React.JSX.Element {
         keymap.of(searchKeymap),
         keymap.of([
           { key: 'Mod-Alt-]', run: (v) => jumpToTag(v, 1) },
-          { key: 'Mod-Alt-[', run: (v) => jumpToTag(v, -1) }
+          { key: 'Mod-Alt-[', run: (v) => jumpToTag(v, -1) },
+          {
+            key: 'Mod-Alt-p',
+            run: (v) => {
+              v.dispatch(v.state.replaceSelection(generatePassword()))
+              return true
+            }
+          }
         ]),
         phrasesCompartment.of(searchPhrases(i18n.language)),
         secretMask((value) => window.zarubka.copySecret(value)),
@@ -193,6 +201,13 @@ export function Editor(props: Props): React.JSX.Element {
           styles={props.styles}
           onTask={() => editLine(menu.line, addTaskMarker)}
           onTag={(tag) => editLine(menu.line, (text) => toggleTagOnLine(text, tag))}
+          onPassword={() =>
+            editLine(
+              menu.line,
+              (text) =>
+                `${text}${text === '' || text.endsWith(' ') ? '' : ' '}${generatePassword()}`
+            )
+          }
           onNext={(tag) => {
             setMenu(null)
             // offered only for tags with another block, so there is a line to go to

@@ -172,7 +172,8 @@ export const en: Translation = {
     newTag: 'New tag…',
     tagName: 'tag name',
     tagRule: 'Letters, digits, “_” or “-”, starting with a letter',
-    next: 'Next #{{tag}}'
+    next: 'Next #{{tag}}',
+    password: 'Insert password'
   },
   quickSwitch: {
     title: 'Go to project',

@@ -605,3 +605,30 @@ test('without tagged lines the tag jump keeps the cursor where it is', () => {
   expect(cursorLine()).toBe(1)
   expect(onChange).not.toHaveBeenCalled()
 })
+
+const PASSWORD = /^[A-Za-z0-9!#%+\-=?@^_]{20}$/
+
+test('Ctrl+Alt+P puts a new password in place of the selection', () => {
+  installApi()
+  render(<Harness initial={'password: old'} />)
+  const v = editorView()
+  act(() => v.dispatch({ selection: { anchor: 10, head: 13 } }))
+  fireEvent.keyDown(v.contentDOM, { key: 'p', keyCode: 80, ctrlKey: true, altKey: true })
+  const [, value] = lines()[0].split('password: ')
+  expect(value).toMatch(PASSWORD)
+  expect(v.state.selection.main.head).toBe(30)
+})
+
+test('the gutter menu adds a password at the end of its line', () => {
+  installApi()
+  render(<Harness initial={'password:\n\nkey: '} />)
+  for (const line of [1, 2, 3]) {
+    gutterMouseDown(line)
+    fireEvent.click(screen.getByRole('menuitem', { name: '🔑Вставити пароль' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+  }
+  const [first, second, third] = editorView().state.doc.toString().split('\n')
+  expect(first.slice('password: '.length)).toMatch(PASSWORD)
+  expect(second).toMatch(PASSWORD)
+  expect(third.slice('key: '.length)).toMatch(PASSWORD)
+})

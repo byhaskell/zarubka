@@ -109,10 +109,18 @@ const pageText = () => js('document.body.innerText')
 // the first checks can run before the page has a body
 const has = (text) => `document.body?.innerText.includes(${JSON.stringify(text)})`
 
-async function key(name, code, keyCode) {
+async function key(name, code, keyCode, modifiers = 0) {
   for (const type of ['rawKeyDown', 'keyUp'])
-    await send('Input.dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: keyCode })
+    await send('Input.dispatchKeyEvent', {
+      type,
+      key: name,
+      code,
+      windowsVirtualKeyCode: keyCode,
+      modifiers
+    })
 }
+// CDP modifier bits: Alt 1, Ctrl 2, Meta 4; Mod is Cmd on macOS and Ctrl elsewhere
+const MOD_ALT = process.platform === 'darwin' ? 4 | 1 : 2 | 1
 
 function step(name) {
   console.log(`- ${name}`)
@@ -160,6 +168,18 @@ try {
   await key('Enter', 'Enter', 13)
   await send('Input.insertText', { text: `password: ${SECRET}` })
   await until(`!!document.querySelector('.save-status.saved')`, 'the save')
+
+  step('Cmd+Option+P puts a generated password into the line')
+  // an empty line first: outside the #secrets block the value is not masked
+  await key('Enter', 'Enter', 13)
+  await key('Enter', 'Enter', 13)
+  await send('Input.insertText', { text: 'db: ' })
+  // with Option held macOS reports the key as π; the editor must still see P
+  await key(process.platform === 'darwin' ? 'π' : 'p', 'KeyP', 80, MOD_ALT)
+  await until(
+    `[...document.querySelectorAll('.cm-line')].some((l) => /^db: [A-Za-z0-9!#%+\\-=?@^_]{20}$/.test(l.textContent))`,
+    'the generated password'
+  )
 
   step('locking hides everything; a wrong password is refused')
   await click('Lock')

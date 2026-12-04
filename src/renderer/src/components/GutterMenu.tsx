@@ -17,6 +17,7 @@ type Props = {
   onTask: () => void
   onTag: (tag: string) => void
   onNext: (tag: string) => void
+  onPassword: () => void
   onClose: () => void
 }
 
@@ -82,6 +83,10 @@ export function GutterMenu(props: Props): React.JSX.Element {
           {t('gutter.next', { tag })}
         </button>
       ))}
+      <button type="button" role="menuitem" onClick={props.onPassword}>
+        <span className="tag-icon">🔑</span>
+        {t('gutter.password')}
+      </button>
       {newTag === null ? (
         <button type="button" role="menuitem" onClick={() => setNewTag('')}>
           <span className="tag-icon">+</span>
