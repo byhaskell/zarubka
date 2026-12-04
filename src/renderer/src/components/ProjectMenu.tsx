@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { canMove, childrenOf, isSubproject } from '../../../shared/projects'
 import type { Project } from '../../../shared/types'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   project: Project
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export function ProjectMenu(props: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const { project, projects, onClose } = props
   const ref = useRef<HTMLDivElement>(null)
   const [moving, setMoving] = useState(false)
@@ -52,10 +54,10 @@ export function ProjectMenu(props: Props): React.JSX.Element {
     >
       {moving ? (
         <>
-          <p className="hint menu-title">Перемістити «{project.name}» в…</p>
+          <p className="hint menu-title">{t('projectMenu.moveTitle', { name: project.name })}</p>
           {sub && (
             <button type="button" role="menuitem" onClick={() => props.onMove(null)}>
-              На верхній рівень
+              {t('projectMenu.topLevel')}
             </button>
           )}
           {targets.map((t) => (
@@ -64,33 +66,33 @@ export function ProjectMenu(props: Props): React.JSX.Element {
             </button>
           ))}
           {!sub && targets.length === 0 && (
-            <p className="hint menu-title">Немає куди перемістити</p>
+            <p className="hint menu-title">{t('projectMenu.nowhere')}</p>
           )}
         </>
       ) : (
         <>
           {!sub && (
             <button type="button" role="menuitem" onClick={props.onNewSubproject}>
-              Новий субпроєкт
+              {t('projectMenu.newSubproject')}
             </button>
           )}
           <button type="button" role="menuitem" onClick={props.onRename}>
-            Перейменувати
+            {t('projectMenu.rename')}
           </button>
           <button
             type="button"
             role="menuitem"
             disabled={hasChildren}
-            title={hasChildren ? 'Проєкт із субпроєктами не можна вкласти в інший' : undefined}
+            title={hasChildren ? t('projectMenu.cannotNest') : undefined}
             onClick={() => setMoving(true)}
           >
-            Перемістити в…
+            {t('projectMenu.move')}
           </button>
           <button type="button" role="menuitem" onClick={props.onExport}>
-            Експорт…
+            {t('projectMenu.export')}
           </button>
           <button type="button" role="menuitem" className="danger" onClick={props.onDelete}>
-            Видалити
+            {t('projectMenu.delete')}
           </button>
         </>
       )}

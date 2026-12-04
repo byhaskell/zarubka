@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export function Modal({
   title,
@@ -9,6 +10,7 @@ export function Modal({
   onClose: () => void
   children: ReactNode
 }): React.JSX.Element {
+  const { t } = useTranslation()
   useEffect(() => {
     const onEscapeKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
@@ -22,7 +24,7 @@ export function Modal({
       <button
         type="button"
         className="modal-dismiss"
-        aria-label="Закрити"
+        aria-label={t('common.close')}
         tabIndex={-1}
         onMouseDown={onClose}
       />

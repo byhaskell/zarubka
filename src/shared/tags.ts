@@ -132,10 +132,11 @@ export function stripTagBlocks(content: string, tags: string[]): string {
     .join('\n')
 }
 
-export function uniqueName(name: string, existing: string[]): string {
+/** `word` marks the copy, in the interface language. */
+export function uniqueName(name: string, existing: string[], word = 'імпорт'): string {
   const taken = new Set(existing)
   if (!taken.has(name)) return name
-  let candidate = `${name} (імпорт)`
-  for (let n = 2; taken.has(candidate); n++) candidate = `${name} (імпорт ${n})`
+  let candidate = `${name} (${word})`
+  for (let n = 2; taken.has(candidate); n++) candidate = `${name} (${word} ${n})`
   return candidate
 }

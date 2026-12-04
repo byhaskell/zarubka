@@ -14,6 +14,8 @@ import { failure } from './failure'
 import { ImageTooLarge, toAttachment } from './screenshot'
 import type { View } from './view'
 import { deleteFromTrash, moveProject, moveToTrash, restoreFromTrash } from '../../shared/projects'
+import { useTranslation } from 'react-i18next'
+import i18n from './i18n'
 
 type Props = {
   data: VaultData
@@ -31,8 +33,9 @@ const NO_ATTACHMENTS: Attachments = {}
 
 function nextProjectName(projects: Project[]): string {
   const names = new Set(projects.map((p) => p.name))
-  let name = 'Новий проєкт'
-  for (let n = 2; names.has(name); n++) name = `Новий проєкт ${n}`
+  const base: string = i18n.t('workspace.newProject')
+  let name = base
+  for (let n = 2; names.has(name); n++) name = `${base} ${n}`
   return name
 }
 
@@ -45,6 +48,7 @@ export function Workspace({
   openRequest,
   onLock
 }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [view, setView] = useState<View>(() => {
     const first = openRequest?.id ?? data.projects[0]?.id
     return first && data.projects.some((p) => p.id === first)
@@ -154,8 +158,7 @@ export function Workspace({
       <div className="pane">
         {saveError && (
           <div className="save-error" role="alert">
-            Не вдалося зберегти зміни: {saveError}. Текст лишається у вікні, програма повторить
-            спробу при наступній зміні. Не закривайте програму, поки це повідомлення не зникне.
+            {t('workspace.saveError', { error: saveError })}
           </div>
         )}
         {imageError && (
@@ -168,13 +171,13 @@ export function Workspace({
             <header className="pane-header">
               <h1>{project.name}</h1>
               <span className={`save-status ${saveStatus}`} aria-live="polite">
-                {saveStatus === 'saved' ? 'Збережено' : 'Чернетка'}
+                {saveStatus === 'saved' ? t('workspace.saved') : t('workspace.draft')}
               </span>
               <button
                 type="button"
                 onClick={() => setDialog({ kind: 'export', projectId: project.id })}
               >
-                Експорт…
+                {t('workspace.export')}
               </button>
             </header>
             <Editor
@@ -193,13 +196,9 @@ export function Workspace({
         )}
         {view.kind === 'tasks' && (
           <ResultsList
-            title="Задачі"
+            title={t('workspace.tasks')}
             refs={maskRefs(findTasks(data.projects, view.done), data.projects)}
-            empty={
-              view.done
-                ? 'Виконаних задач ще немає.'
-                : 'Невиконаних задач немає. Задача — рядок, що починається з «- [ ]».'
-            }
+            empty={view.done ? t('workspace.noDoneTasks') : t('workspace.noOpenTasks')}
             onOpen={openRef}
             onToggleTask={(ref) => editLine(ref, toggleTask)}
           >
@@ -209,14 +208,14 @@ export function Workspace({
                 className={view.done ? '' : 'active'}
                 onClick={() => setView({ kind: 'tasks', done: false })}
               >
-                Невиконані
+                {t('workspace.open')}
               </button>
               <button
                 type="button"
                 className={view.done ? 'active' : ''}
                 onClick={() => setView({ kind: 'tasks', done: true })}
               >
-                Виконані
+                {t('workspace.done')}
               </button>
             </div>
           </ResultsList>
@@ -225,15 +224,15 @@ export function Workspace({
           <ResultsList
             title={`#${view.tag}`}
             refs={maskRefs(findTagBlocks(data.projects, view.tag), data.projects)}
-            empty={`Рядків з тегом #${view.tag} поки немає.`}
+            empty={t('workspace.noTagLines', { tag: view.tag })}
             onOpen={openRef}
           />
         )}
         {view.kind === 'search' && (
           <ResultsList
-            title={`Пошук: ${view.query}`}
+            title={t('workspace.search', { query: view.query })}
             refs={maskRefs(searchProjects(data.projects, view.query), data.projects)}
-            empty="Нічого не знайдено."
+            empty={t('workspace.nothingFound')}
             onOpen={openRef}
           />
         )}

@@ -7,6 +7,7 @@ import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
 import { ProjectMenu } from './ProjectMenu'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   data: VaultData
@@ -24,6 +25,7 @@ type Props = {
 }
 
 export function Sidebar(props: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const { data, view, onView } = props
   const [query, setQuery] = useState('')
   // counting scans every project; let typing win and recount when the editor is idle
@@ -48,7 +50,7 @@ export function Sidebar(props: Props): React.JSX.Element {
     <nav className="sidebar">
       <input
         type="search"
-        placeholder="Пошук у всіх проєктах"
+        placeholder={t('sidebar.search')}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -57,11 +59,11 @@ export function Sidebar(props: Props): React.JSX.Element {
       />
 
       <div className="side-heading">
-        <h2>Проєкти</h2>
+        <h2>{t('sidebar.projects')}</h2>
         <button
           type="button"
           className="icon"
-          title="Новий проєкт"
+          title={t('sidebar.newProject')}
           onClick={() => setRenaming(props.onCreate())}
         >
           +
@@ -76,7 +78,7 @@ export function Sidebar(props: Props): React.JSX.Element {
                 <input
                   type="text"
                   ref={focusOnMount}
-                  aria-label="Назва проєкту"
+                  aria-label={t('sidebar.projectName')}
                   maxLength={MAX_NAME_CHARS}
                   defaultValue={p.name}
                   onFocus={(e) => e.target.select()}
@@ -103,15 +105,15 @@ export function Sidebar(props: Props): React.JSX.Element {
                 className="side-item"
                 onClick={() => onView({ kind: 'project', id: p.id })}
                 onDoubleClick={() => setRenaming(p.id)}
-                title="Подвійний клік: перейменувати"
+                title={t('sidebar.renameHint')}
               >
                 {p.name}
               </button>
               <button
                 type="button"
                 className="icon more"
-                title="Дії з проєктом"
-                aria-label={`Дії з проєктом ${p.name}`}
+                title={t('sidebar.actions')}
+                aria-label={t('sidebar.actionsFor', { name: p.name })}
                 onClick={(e) => setMenu({ id: p.id, x: e.clientX, y: e.clientY })}
               >
                 ⋯
@@ -128,7 +130,7 @@ export function Sidebar(props: Props): React.JSX.Element {
               className="side-item muted"
               onClick={() => onView({ kind: 'trash' })}
             >
-              Кошик
+              {t('sidebar.trash')}
               <span className="count">{trashCount}</span>
             </button>
           </li>
@@ -160,22 +162,16 @@ export function Sidebar(props: Props): React.JSX.Element {
           onDelete={() => {
             setMenu(null)
             const children = childrenOf(data.projects, menuProject.id).length
-            const extra = children ? ` разом із субпроєктами (${children})` : ''
-            if (
-              confirm(
-                `Видалити «${menuProject.name}»${extra}? Його можна відновити з кошика протягом 30 днів.`
-              )
-            )
+            const extra = children ? t('sidebar.withChildren', { n: children }) : ''
+            if (confirm(t('sidebar.confirmDelete', { name: menuProject.name, extra })))
               props.onDelete(menuProject.id)
           }}
         />
       )}
-      {data.projects.length === 0 && (
-        <p className="hint side-empty">Створіть перший проєкт або імпортуйте наявні файли.</p>
-      )}
+      {data.projects.length === 0 && <p className="hint side-empty">{t('sidebar.empty')}</p>}
 
       <div className="side-heading">
-        <h2>Теги</h2>
+        <h2>{t('sidebar.tags')}</h2>
       </div>
       <ul className="side-list">
         <li className={view.kind === 'tasks' ? 'active' : ''}>
@@ -184,7 +180,8 @@ export function Sidebar(props: Props): React.JSX.Element {
             className="side-item"
             onClick={() => onView({ kind: 'tasks', done: false })}
           >
-            <span className="tag-icon">☐</span>Задачі
+            <span className="tag-icon">☐</span>
+            {t('sidebar.tasks')}
             <span className="count">{openTasks}</span>
           </button>
         </li>
@@ -212,8 +209,8 @@ export function Sidebar(props: Props): React.JSX.Element {
         <button
           type="button"
           className="tool"
-          title="Імпорт"
-          aria-label="Імпорт"
+          title={t('sidebar.import')}
+          aria-label={t('sidebar.import')}
           onClick={props.onImport}
         >
           <ImportIcon />
@@ -221,8 +218,8 @@ export function Sidebar(props: Props): React.JSX.Element {
         <button
           type="button"
           className={`tool ${view.kind === 'settings' ? 'active' : ''}`}
-          title="Налаштування"
-          aria-label="Налаштування"
+          title={t('sidebar.settings')}
+          aria-label={t('sidebar.settings')}
           onClick={() => onView({ kind: 'settings' })}
         >
           <SettingsIcon />
@@ -230,8 +227,8 @@ export function Sidebar(props: Props): React.JSX.Element {
         <button
           type="button"
           className="tool"
-          title="Заблокувати"
-          aria-label="Заблокувати"
+          title={t('sidebar.lock')}
+          aria-label={t('sidebar.lock')}
           onClick={props.onLock}
         >
           <LockIcon />

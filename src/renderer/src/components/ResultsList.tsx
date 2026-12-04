@@ -1,5 +1,6 @@
 import { taskState } from '../../../shared/tags'
 import type { LineRef } from '../../../shared/types'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   title: string
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function ResultsList(props: Props): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <section className="results">
       <header className="pane-header">
@@ -26,15 +28,17 @@ export function ResultsList(props: Props): React.JSX.Element {
               {props.onToggleTask && (
                 <input
                   type="checkbox"
-                  aria-label="Виконано"
+                  aria-label={t('results.done')}
                   checked={taskState(ref.text) === 'done'}
                   onChange={() => props.onToggleTask?.(ref)}
                 />
               )}
               <button type="button" className="result" onClick={() => props.onOpen(ref)}>
                 <span className="result-where">
-                  {ref.projectName}, рядок {ref.line + 1}
-                  {ref.blockLines && ref.blockLines > 1 ? `, ще ${ref.blockLines - 1} нижче` : ''}
+                  {t('results.where', { project: ref.projectName, line: ref.line + 1 })}
+                  {ref.blockLines && ref.blockLines > 1
+                    ? t('results.more', { n: ref.blockLines - 1 })
+                    : ''}
                 </span>
                 <span className="result-text">{ref.text}</span>
               </button>

@@ -8,6 +8,7 @@ import { NewPassword } from '../screens/NewPassword'
 import { tagStyle } from '../view'
 import { failure } from '../failure'
 import { Modal } from './Modal'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   data: VaultData
@@ -19,6 +20,7 @@ type Props = {
 const DEFAULT_EXCLUDED = [SECRET_TAG, SECRET_TAG_EN]
 
 export function ExportDialog({ data, project, onClose }: Props): React.JSX.Element {
+  const { t, i18n } = useTranslation()
   const [format, setFormat] = useState<'md' | 'zrbx'>(project ? 'md' : 'zrbx')
   const [excluded, setExcluded] = useState<string[]>(DEFAULT_EXCLUDED)
   const [password, setPassword] = useState<string | null>(null)
@@ -27,7 +29,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
 
   const bundle = project ? projectBundle(data.projects, project.id) : []
   const projectTags = tagCounts(bundle, data.tags).filter(
-    (t) => t.count > 0 || t.tag === SECRET_TAG
+    (t) => t.count > 0 || t.tag === (i18n.language === 'en' ? SECRET_TAG_EN : SECRET_TAG)
   )
 
   const run = async (): Promise<void> => {
@@ -70,22 +72,25 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   const needsPassword = format === 'zrbx'
 
   return (
-    <Modal title={project ? `Експорт «${project.name}»` : 'Бекап усіх проєктів'} onClose={onClose}>
+    <Modal
+      title={project ? t('export.title', { name: project.name }) : t('export.backupTitle')}
+      onClose={onClose}
+    >
       {project ? (
         <>
           <fieldset className="stack">
-            <legend>Формат</legend>
+            <legend>{t('export.format')}</legend>
             <label className="check">
               <input type="radio" checked={format === 'md'} onChange={() => setFormat('md')} />
-              Markdown (.md): відкривається будь-де, без захисту
+              {t('export.markdown')}
             </label>
             <label className="check">
               <input type="radio" checked={format === 'zrbx'} onChange={() => setFormat('zrbx')} />
-              Зашифрований файл (.zrbx): відкривається лише в Zarubka з паролем
+              {t('export.encrypted')}
             </label>
           </fieldset>
           <fieldset className="stack">
-            <legend>Не включати блоки з тегами</legend>
+            <legend>{t('export.exclude')}</legend>
             {projectTags.map(({ tag }) => (
               <label key={tag} className="check">
                 <input
@@ -103,15 +108,13 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
           </fieldset>
         </>
       ) : (
-        <p className="hint">
-          Зашифрований файл з усіма проєктами без винятків. Відкривається в Zarubka через «Імпорт».
-        </p>
+        <p className="hint">{t('export.backupHint')}</p>
       )}
-      {needsPassword && <NewPassword label="Пароль для файлу" onChange={setPassword} />}
+      {needsPassword && <NewPassword label={t('export.password')} onChange={setPassword} />}
       {error && <p className="error">{error}</p>}
       <div className="row end">
         <button type="button" onClick={onClose}>
-          Скасувати
+          {t('common.cancel')}
         </button>
         <button
           type="button"
@@ -119,7 +122,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
           disabled={busy || (needsPassword && !password)}
           onClick={run}
         >
-          {busy ? 'Зберігаю…' : 'Зберегти файл…'}
+          {busy ? t('export.saving') : t('export.save')}
         </button>
       </div>
     </Modal>

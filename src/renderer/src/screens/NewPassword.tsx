@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isWeakPassword, passwordProblem } from './password'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 export function NewPassword({
   label,
@@ -9,6 +10,7 @@ export function NewPassword({
   label: string
   onChange: (password: string | null) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const problem = passwordProblem(password, repeat)
@@ -30,16 +32,12 @@ export function NewPassword({
       />
       <input
         type="password"
-        placeholder="Повторіть пароль"
+        placeholder={t('auth.repeatPassword')}
         value={repeat}
         onChange={(e) => update(password, e.target.value)}
       />
       {password && repeat && problem && <p className="error">{problem}</p>}
-      {!problem && isWeakPassword(password) && (
-        <p className="hint">
-          Слабкий пароль: його можна підібрати. Надійніше 12+ символів або кілька випадкових слів.
-        </p>
-      )}
+      {!problem && isWeakPassword(password) && <p className="hint">{t('auth.weak')}</p>}
     </>
   )
 }

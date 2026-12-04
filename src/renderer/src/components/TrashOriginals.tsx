@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   count: number
@@ -9,12 +10,13 @@ type Props = {
 }
 
 export function TrashOriginals({ count, flush, onDone }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [error, setError] = useState('')
 
   return (
     <div className="stack">
-      <p>Імпортовано файлів: {count}. Перемістити оригінали в кошик?</p>
-      <p className="hint">Їх можна буде повернути з кошика.</p>
+      <p>{t('trashOriginals.question', { n: count })}</p>
+      <p className="hint">{t('trashOriginals.hint')}</p>
       {error && <p className="error">{error}</p>}
       <div className="row end">
         <button
@@ -25,14 +27,14 @@ export function TrashOriginals({ count, flush, onDone }: Props): React.JSX.Eleme
               await window.zarubka.trashImportedFiles()
               onDone()
             } catch (err) {
-              setError(`Не вдалося: ${(err as Error).message}`)
+              setError(t('failure', { message: (err as Error).message }))
             }
           }}
         >
-          Перемістити в кошик
+          {t('trashOriginals.move')}
         </button>
         <button type="button" className="primary" ref={focusOnMount} onClick={onDone}>
-          Залишити файли
+          {t('trashOriginals.keep')}
         </button>
       </div>
     </div>

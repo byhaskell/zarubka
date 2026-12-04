@@ -13,6 +13,7 @@ import { Unlock } from './screens/Unlock'
 import { useAutosave } from './useAutosave'
 import { useIdleLock } from './useIdleLock'
 import { Workspace } from './Workspace'
+import { useTranslation } from 'react-i18next'
 
 type Phase =
   | 'loading'
@@ -26,6 +27,7 @@ type Phase =
   | 'unlocked'
 
 function App(): React.JSX.Element | null {
+  const { t } = useTranslation()
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState('')
   const [recoveryKey, setRecoveryKey] = useState('')
@@ -105,8 +107,8 @@ function App(): React.JSX.Element | null {
     case 'error':
       return (
         <AuthFrame>
-          <p className="error">Файл сховища пошкоджено або не читається.</p>
-          <p className="hint">Програма нічого в ньому не змінювала.</p>
+          <p className="error">{t('welcome.damaged')}</p>
+          <p className="hint">{t('welcome.untouched')}</p>
           <p className="error-details">{error}</p>
         </AuthFrame>
       )
@@ -127,14 +129,13 @@ function App(): React.JSX.Element | null {
     case 'offerBiometric':
       return (
         <AuthFrame>
-          <h2>Входити через {status && biometricLabel(status)}?</h2>
-          <p className="hint">
-            Пароль лишається запасним способом. Вимкнути можна будь-коли в налаштуваннях.
-          </p>
+          {/* offered only once the status said biometrics are supported */}
+          <h2>{t('welcome.biometricTitle', { method: biometricLabel(status as AppStatus) })}</h2>
+          <p className="hint">{t('welcome.biometricHint')}</p>
           {biometricError && <p className="error">{biometricError}</p>}
           <div className="row end">
             <button type="button" onClick={() => setPhase('welcome')}>
-              Ні, лише пароль
+              {t('welcome.passwordOnly')}
             </button>
             <button
               type="button"
@@ -148,7 +149,7 @@ function App(): React.JSX.Element | null {
                 }
               }}
             >
-              Увімкнути
+              {t('welcome.enable')}
             </button>
           </div>
         </AuthFrame>
@@ -160,11 +161,11 @@ function App(): React.JSX.Element | null {
             <TrashOriginals count={imported} flush={flush} onDone={() => setPhase('unlocked')} />
           ) : (
             <>
-              <h2>Перенести наявні нотатки?</h2>
-              <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
+              <h2>{t('welcome.importTitle')}</h2>
+              <p className="hint">{t('welcome.importHint')}</p>
               <div className="row end">
                 <button type="button" onClick={() => setPhase('unlocked')}>
-                  Пропустити
+                  {t('welcome.skip')}
                 </button>
                 <button
                   type="button"
@@ -179,7 +180,7 @@ function App(): React.JSX.Element | null {
                     }
                   }}
                 >
-                  Вибрати файли…
+                  {t('welcome.chooseFiles')}
                 </button>
               </div>
               {importError && <p className="error">{importError}</p>}

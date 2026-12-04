@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MAX_TAG_CHARS, type TagStyle } from '../../../shared/types'
 import { tagStyle } from '../view'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 const TAG_NAME = /^\p{L}[\p{L}\p{N}_-]*$/u
 
@@ -17,6 +18,7 @@ type Props = {
 }
 
 export function GutterMenu(props: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const [newTag, setNewTag] = useState<string | null>(null)
   const { onClose } = props
@@ -48,7 +50,8 @@ export function GutterMenu(props: Props): React.JSX.Element {
       style={{ left: props.x, top: Math.min(props.y, window.innerHeight - 320) }}
     >
       <button type="button" role="menuitem" onClick={props.onTask}>
-        <span className="tag-icon">☐</span>Задача
+        <span className="tag-icon">☐</span>
+        {t('gutter.task')}
       </button>
       {props.tags.map((tag) => {
         const style = tagStyle(props.styles, tag)
@@ -66,13 +69,14 @@ export function GutterMenu(props: Props): React.JSX.Element {
               {style.icon}
             </span>
             {tag}
-            {on && <span className="count">прибрати</span>}
+            {on && <span className="count">{t('gutter.remove')}</span>}
           </button>
         )
       })}
       {newTag === null ? (
         <button type="button" role="menuitem" onClick={() => setNewTag('')}>
-          <span className="tag-icon">+</span>Новий тег…
+          <span className="tag-icon">+</span>
+          {t('gutter.newTag')}
         </button>
       ) : (
         <form
@@ -84,14 +88,12 @@ export function GutterMenu(props: Props): React.JSX.Element {
           <input
             type="text"
             ref={focusOnMount}
-            placeholder="назва тегу"
+            placeholder={t('gutter.tagName')}
             maxLength={MAX_TAG_CHARS}
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
           />
-          {newTag && !valid && (
-            <p className="hint">Літери, цифри, «_» або «-», починається з літери</p>
-          )}
+          {newTag && !valid && <p className="hint">{t('gutter.tagRule')}</p>}
         </form>
       )}
     </div>

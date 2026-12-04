@@ -7,6 +7,236 @@ export const en: Translation = {
     en: 'ENG'
   },
   failure: 'Failed: {{message}}',
+  auth: {
+    masterPassword: 'Master password',
+    wrongPassword: 'Wrong password',
+    repeatPassword: 'Repeat password',
+    weak: 'Weak password: it can be guessed. 12+ characters or a few random words are safer.',
+    tooShort: 'The password must have at least {{min}} characters',
+    mismatch: 'The passwords do not match'
+  },
+  setup: {
+    title: 'Create a master password',
+    hint: 'It opens all your notes. Without it nobody can read the file.',
+    create: 'Create vault',
+    creating: 'Creating vault…'
+  },
+  unlock: {
+    open: 'Open',
+    opening: 'Opening…',
+    forgot: 'Forgot password',
+    stale:
+      '{{method}} no longer opens the vault. Sign in with the password, then you can turn it on again.',
+    enableAgain: 'Turn {{method}} on again?'
+  },
+  recover: {
+    title: 'Restore access',
+    key: 'Recovery key',
+    wrongKey: 'This recovery key does not fit',
+    newPassword: 'New master password',
+    back: 'Back to sign-in',
+    submit: 'Set new password',
+    busy: 'Restoring…'
+  },
+  recoveryKey: {
+    title: 'Recovery key',
+    hint: 'You will need it if you forget the password. Keep it off this computer: in a password manager or on paper.',
+    saveToFile: 'Save to file…',
+    copy: 'Copy',
+    copied: 'Copied. In a minute the key leaves the clipboard.',
+    noWayBack: 'Without the password and this key the data cannot be recovered.',
+    saved: 'I saved the key',
+    next: 'Next'
+  },
+  settings: {
+    title: 'Settings',
+    masterPassword: 'Master password',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    passwordChanged: 'Password changed.',
+    currentWrong: 'The current password is wrong',
+    changePassword: 'Change password',
+    changingPassword: 'Changing password…',
+    recoveryKey: 'Recovery key',
+    oldKeyGone: 'The old key no longer works. Save this one.',
+    newKeyReplaces: 'The new key replaces the old one.',
+    newKey: 'Create a new key',
+    creatingKey: 'Creating key…',
+    backupFailed: 'The last backup failed: {{error}}',
+    lastBackup: 'Last backup: {{date}}',
+    noBackups: 'No backups in this folder yet.',
+    shortcut: 'Global shortcut',
+    shortcutHint: '{{keys}} shows or hides Zarubka from any app',
+    shortcutTaken: 'Another app already uses this shortcut.',
+    openWith: 'Open with {{method}}',
+    screen: 'Screen recording',
+    screenHide: 'Hide the window from screen recording, sharing and screenshots',
+    screenHint:
+      'On Windows, screen recordings and Zoom or Meet sharing see an empty window instead of Zarubka. On macOS 15 and later some apps still see the window: Apple does not allow blocking it. Turn this off to show your notes on a call or take a screenshot.',
+    editor: 'Editor',
+    markdown: 'Highlight Markdown: # headings, **bold**, lists',
+    markdownHint: 'Turn this off if pasted text looks formatted.',
+    autoBackup: 'Auto-backup',
+    autoBackupHint:
+      'Once a day an encrypted copy of the vault goes to the chosen folder; the last 14 are kept. It opens via “Import” with the master password.',
+    noFolder: 'No folder chosen: backup is off',
+    changeFolder: 'Change folder…',
+    chooseFolder: 'Choose folder…',
+    turnOff: 'Turn off',
+    autoLock: 'Auto-lock',
+    lockAfter: 'Lock after',
+    minutesIdle: 'min idle',
+    tagStyle: 'Tag style',
+    tagIcon: 'Icon of tag {{tag}}',
+    tagColor: 'Color of tag {{tag}}',
+    backup: 'Backup',
+    backupHint: 'An encrypted file with all projects. Keep it off this disk.',
+    backupAll: 'Back up all projects…'
+  },
+  trash: {
+    title: 'Trash',
+    empty: 'The trash is empty.',
+    deleted: 'Deleted {{date}}',
+    withChildren: ', with subprojects: {{n}}',
+    expires: '. It disappears 30 days after deletion.',
+    restore: 'Restore',
+    confirmDelete: 'Delete “{{name}}” for good? It cannot be restored.',
+    deleteForever: 'Delete for good'
+  },
+  welcome: {
+    damaged: 'The vault file is damaged or unreadable.',
+    untouched: 'The app has not changed anything in it.',
+    biometricTitle: 'Sign in with {{method}}?',
+    biometricHint: 'The password stays as a fallback. You can turn this off any time in Settings.',
+    passwordOnly: 'No, password only',
+    enable: 'Turn on',
+    importTitle: 'Bring in existing notes?',
+    importHint: 'Each md or txt file becomes its own project.',
+    skip: 'Skip',
+    chooseFiles: 'Choose files…'
+  },
+  workspace: {
+    newProject: 'New project',
+    saveError:
+      'Could not save the changes: {{error}}. The text stays in the window, and the app tries again on the next change. Do not close the app until this message is gone.',
+    saved: 'Saved',
+    draft: 'Draft',
+    export: 'Export…',
+    tasks: 'Tasks',
+    noDoneTasks: 'No done tasks yet.',
+    noOpenTasks: 'No open tasks. A task is a line that starts with “- [ ]”.',
+    open: 'Open',
+    done: 'Done',
+    noTagLines: 'No lines tagged #{{tag}} yet.',
+    search: 'Search: {{query}}',
+    nothingFound: 'Nothing found.',
+    imageTooLarge: 'The image is too large'
+  },
+  common: {
+    cancel: 'Cancel',
+    close: 'Close',
+    nothingFound: 'Nothing found'
+  },
+  sidebar: {
+    search: 'Search all projects',
+    projects: 'Projects',
+    newProject: 'New project',
+    projectName: 'Project name',
+    renameHint: 'Double-click to rename',
+    actions: 'Project actions',
+    actionsFor: 'Actions for {{name}}',
+    trash: 'Trash',
+    withChildren: ' with its subprojects ({{n}})',
+    confirmDelete: 'Delete “{{name}}”{{extra}}? You can restore it from the trash within 30 days.',
+    empty: 'Create your first project or import existing files.',
+    tags: 'Tags',
+    tasks: 'Tasks',
+    import: 'Import',
+    settings: 'Settings',
+    lock: 'Lock'
+  },
+  projectMenu: {
+    moveTitle: 'Move “{{name}}” to…',
+    topLevel: 'Top level',
+    nowhere: 'Nowhere to move it',
+    newSubproject: 'New subproject',
+    rename: 'Rename',
+    cannotNest: 'A project with subprojects cannot go inside another',
+    move: 'Move to…',
+    export: 'Export…',
+    delete: 'Delete'
+  },
+  gutter: {
+    task: 'Task',
+    remove: 'remove',
+    newTag: 'New tag…',
+    tagName: 'tag name',
+    tagRule: 'Letters, digits, “_” or “-”, starting with a letter'
+  },
+  quickSwitch: {
+    title: 'Go to project',
+    placeholder: 'Project name'
+  },
+  results: {
+    done: 'Done',
+    where: '{{project}}, line {{line}}',
+    more: ', {{n}} more below'
+  },
+  trashOriginals: {
+    question: 'Files imported: {{n}}. Move the originals to the trash?',
+    hint: 'You can get them back from the trash.',
+    move: 'Move to trash',
+    keep: 'Keep files'
+  },
+  export: {
+    title: 'Export “{{name}}”',
+    backupTitle: 'Backup of all projects',
+    format: 'Format',
+    markdown: 'Markdown (.md): opens anywhere, unprotected',
+    encrypted: 'Encrypted file (.zrbx): opens only in Zarubka, with the password',
+    exclude: 'Leave out blocks tagged',
+    backupHint:
+      'An encrypted file with every project, nothing left out. It opens in Zarubka via “Import”.',
+    password: 'File password',
+    save: 'Save file…',
+    saving: 'Saving…'
+  },
+  import: {
+    title: 'Import',
+    damaged: 'The file is damaged or is not a Zarubka export',
+    textFiles: 'md/txt files…',
+    encrypted: 'Encrypted file (.zrbx)…',
+    password: 'Password of this file',
+    submit: 'Import',
+    opening: 'Opening…',
+    hint: 'Projects are added to the ones you have. If a name is taken, “(import)” is added.',
+    suffix: 'import'
+  },
+  image: {
+    close: 'Close image'
+  },
+  editor: {
+    copyValue: 'Copy value',
+    toggleTask: 'Mark done / not done',
+    imageMissing: 'Image not found',
+    search: {
+      Find: 'Find',
+      Replace: 'Replace',
+      next: 'next',
+      previous: 'previous',
+      all: 'all',
+      'match case': 'match case',
+      regexp: 'regexp',
+      'by word': 'by word',
+      replace: 'replace',
+      'replace all': 'replace all',
+      close: 'close',
+      'current match': 'current match',
+      'on line': 'on line',
+      'Go to line': 'Go to line',
+      go: 'go'
+    }
+  },
   main: {
     tray: {
       unlock: 'Unlock…',

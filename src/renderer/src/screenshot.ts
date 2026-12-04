@@ -1,3 +1,5 @@
+import i18n from './i18n'
+
 export const MAX_INPUT_BYTES = 20 * 1024 * 1024
 export const MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 // a Retina screenshot of a config stays readable at this width
@@ -5,7 +7,8 @@ export const MAX_WIDTH = 2560
 
 export class ImageTooLarge extends Error {
   constructor() {
-    super('Картинка завелика')
+    // the banner shows this message, so it is made in the language of the moment of the paste
+    super(i18n.t('workspace.imageTooLarge'))
   }
 }
 

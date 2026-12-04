@@ -17,6 +17,7 @@ import {
 } from '@codemirror/view'
 import { lineTags, TAG_RE, taskState, toggleTask } from '../../../shared/tags'
 import type { TagStyle } from '../../../shared/types'
+import i18n from '../i18n'
 
 type Options = {
   styles: () => TagStyle[]
@@ -67,7 +68,7 @@ class NotchMarker extends GutterMarker {
     el.className = `zr-mark zr-mark-${this.kind}`
     el.style.setProperty('--tag-color', this.color)
     el.textContent = this.icon
-    if (this.kind === 'open' || this.kind === 'done') el.title = 'Позначити виконаною / невиконаною'
+    if (this.kind === 'open' || this.kind === 'done') el.title = i18n.t('editor.toggleTask')
     return el
   }
 }

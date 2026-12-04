@@ -4,6 +4,7 @@ import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 import { NewPassword } from './NewPassword'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 export function Recover({
   onRecovered,
@@ -12,6 +13,7 @@ export function Recover({
   onRecovered: (data: VaultData, recoveryKey: string) => void
   onBack: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [key, setKey] = useState('')
   const [password, setPassword] = useState<string | null>(null)
   const [wrong, setWrong] = useState(false)
@@ -35,7 +37,7 @@ export function Recover({
 
   return (
     <AuthFrame>
-      <h2>Відновлення доступу</h2>
+      <h2>{t('recover.title')}</h2>
       <form
         className="auth-card"
         onSubmit={(e) => {
@@ -45,7 +47,7 @@ export function Recover({
       >
         <input
           type="text"
-          placeholder="Ключ відновлення"
+          placeholder={t('recover.key')}
           ref={focusOnMount}
           spellCheck={false}
           value={key}
@@ -54,15 +56,15 @@ export function Recover({
             setWrong(false)
           }}
         />
-        {wrong && <p className="error">Ключ відновлення не підходить</p>}
+        {wrong && <p className="error">{t('recover.wrongKey')}</p>}
         {error && <p className="error">{error}</p>}
-        <NewPassword label="Новий майстер-пароль" onChange={setPassword} />
+        <NewPassword label={t('recover.newPassword')} onChange={setPassword} />
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <button type="button" className="link" onClick={onBack}>
-            Назад до входу
+            {t('recover.back')}
           </button>
           <button className="primary" type="submit" disabled={!key || !password || busy}>
-            {busy ? 'Відновлюю…' : 'Задати новий пароль'}
+            {busy ? t('recover.busy') : t('recover.submit')}
           </button>
         </div>
       </form>

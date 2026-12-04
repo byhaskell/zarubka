@@ -3,6 +3,7 @@ import { orderedProjects, projectLabel } from '../../../shared/projects'
 import type { Project } from '../../../shared/types'
 import { Modal } from './Modal'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   projects: Project[]
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function QuickSwitch({ projects, onOpen, onClose }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const needle = query.trim().toLowerCase()
@@ -20,11 +22,11 @@ export function QuickSwitch({ projects, onOpen, onClose }: Props): React.JSX.Ele
   const current = Math.min(active, items.length - 1)
 
   return (
-    <Modal title="Перейти до проєкту" onClose={onClose}>
+    <Modal title={t('quickSwitch.title')} onClose={onClose}>
       <input
         type="search"
         ref={focusOnMount}
-        placeholder="Назва проєкту"
+        placeholder={t('quickSwitch.placeholder')}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -53,7 +55,7 @@ export function QuickSwitch({ projects, onOpen, onClose }: Props): React.JSX.Ele
             </button>
           </li>
         ))}
-        {items.length === 0 && <li className="hint">Нічого не знайдено</li>}
+        {items.length === 0 && <li className="hint">{t('common.nothingFound')}</li>}
       </ul>
     </Modal>
   )

@@ -6,6 +6,7 @@ import { Modal } from './Modal'
 import { TrashOriginals } from './TrashOriginals'
 import { focusOnMount } from '../focusOnMount'
 import { failure } from '../failure'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   update: (fn: (data: VaultData) => VaultData) => void
@@ -14,6 +15,7 @@ type Props = {
 }
 
 export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [file, setFile] = useState<string | null>(null)
   const [imported, setImported] = useState(0)
   const [password, setPassword] = useState('')
@@ -28,23 +30,23 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
       result = await window.zarubka.importEncrypted(password)
     } catch {
       setBusy(false)
-      setError('Файл пошкоджено або це не експорт Zarubka')
+      setError(t('import.damaged'))
       return
     }
     setBusy(false)
-    if (!result) return setError('Невірний пароль')
+    if (!result) return setError(t('auth.wrongPassword'))
     const { projects, attachments } = result
-    update((d) => withImported(d, projects, attachments))
+    update((d) => withImported(d, projects, attachments, t('import.suffix')))
     onClose()
   }
 
   return (
-    <Modal title="Імпорт" onClose={onClose}>
+    <Modal title={t('import.title')} onClose={onClose}>
       {imported > 0 ? (
         <TrashOriginals count={imported} flush={flush} onDone={onClose} />
       ) : file === null ? (
         <>
-          <p className="hint">Кожен md або txt файл стане окремим проєктом.</p>
+          <p className="hint">{t('welcome.importHint')}</p>
           <div className="row">
             <button
               type="button"
@@ -58,7 +60,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
                 }
               }}
             >
-              Файли md/txt…
+              {t('import.textFiles')}
             </button>
             <button
               type="button"
@@ -67,7 +69,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
                 if (name) setFile(name)
               }}
             >
-              Зашифрований файл (.zrbx)…
+              {t('import.encrypted')}
             </button>
           </div>
           {error && <p className="error">{error}</p>}
@@ -83,7 +85,7 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
           <p className="hint">{file}</p>
           <input
             type="password"
-            placeholder="Пароль цього файлу"
+            placeholder={t('import.password')}
             ref={focusOnMount}
             value={password}
             onChange={(e) => {
@@ -94,15 +96,15 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
           {error && <p className="error">{error}</p>}
           <div className="row end">
             <button type="button" onClick={onClose}>
-              Скасувати
+              {t('common.cancel')}
             </button>
             <button className="primary" type="submit" disabled={!password || busy}>
-              {busy ? 'Відкриваю…' : 'Імпортувати'}
+              {busy ? t('import.opening') : t('import.submit')}
             </button>
           </div>
         </form>
       )}
-      <p className="hint">Проєкти додаються до наявних. Якщо назва вже є, додається «(імпорт)».</p>
+      <p className="hint">{t('import.hint')}</p>
     </Modal>
   )
 }

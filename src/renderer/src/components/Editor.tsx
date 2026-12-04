@@ -12,6 +12,7 @@ import { secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
 import { ImageOverlay } from './ImageOverlay'
+import i18n from '../i18n'
 
 type Props = {
   content: string
@@ -27,24 +28,6 @@ type Props = {
 }
 
 const FLASH_MS = 1500
-
-const SEARCH_PHRASES = {
-  Find: 'Знайти',
-  Replace: 'Замінити на',
-  next: 'далі',
-  previous: 'назад',
-  all: 'усі',
-  'match case': 'регістр',
-  regexp: 'регулярний вираз',
-  'by word': 'ціле слово',
-  replace: 'замінити',
-  'replace all': 'замінити всі',
-  close: 'закрити',
-  'current match': 'поточний збіг',
-  'on line': 'у рядку',
-  'Go to line': 'Перейти до рядка',
-  go: 'перейти'
-}
 
 /** Text wins when both are on the clipboard: Office and browsers put a picture of copied text there too. */
 function pastedImage(data: DataTransfer | null): File | undefined {
@@ -96,7 +79,7 @@ export function Editor(props: Props): React.JSX.Element {
         search({ top: true }),
         highlightSelectionMatches(),
         keymap.of(searchKeymap),
-        EditorState.phrases.of(SEARCH_PHRASES),
+        EditorState.phrases.of(i18n.t('editor.search', { returnObjects: true })),
         secretMask((value) => window.zarubka.copySecret(value)),
         attachmentImages(setOpenImage),
         EditorView.domEventHandlers({

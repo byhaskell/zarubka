@@ -3,6 +3,7 @@ import type { VaultData } from '../../../shared/types'
 import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 import { focusOnMount } from '../focusOnMount'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   /** Locked by a screen lock or sleep: Touch ID waits until the Mac is unlocked. */
@@ -22,6 +23,7 @@ export function Unlock({
   onUnlocked,
   onForgot
 }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [unlocksAtMount] = useState(systemUnlocks)
   const [password, setPassword] = useState('')
   const [wrong, setWrong] = useState(false)
@@ -36,7 +38,8 @@ export function Unlock({
     try {
       const data = await window.zarubka.unlockWithPassword(password)
       if (!data) return setWrong(true)
-      if (stale && confirm(`Увімкнути ${biometric} знову?`)) await window.zarubka.setBiometric(true)
+      if (stale && confirm(t('unlock.enableAgain', { method: biometric as string })))
+        await window.zarubka.setBiometric(true)
       onUnlocked(data)
     } catch (err) {
       setError(failure(err))
@@ -79,7 +82,7 @@ export function Unlock({
       >
         <input
           type="password"
-          placeholder="Майстер-пароль"
+          placeholder={t('auth.masterPassword')}
           ref={focusOnMount}
           value={password}
           onChange={(e) => {
@@ -87,17 +90,15 @@ export function Unlock({
             setWrong(false)
           }}
         />
-        {wrong && <p className="error">Невірний пароль</p>}
+        {wrong && <p className="error">{t('auth.wrongPassword')}</p>}
         {error && <p className="error">{error}</p>}
         {stale && (
-          <p className="error">
-            {biometric} більше не відкриває сховище. Увійдіть паролем, і його можна буде увімкнути
-            знову.
-          </p>
+          // only a Touch ID or Windows Hello attempt makes it stale
+          <p className="error">{t('unlock.stale', { method: biometric as string })}</p>
         )}
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <button type="button" className="link" onClick={onForgot}>
-            Забув пароль
+            {t('unlock.forgot')}
           </button>
           {biometric && !stale && (
             <button type="button" onClick={tryBiometric}>
@@ -105,7 +106,7 @@ export function Unlock({
             </button>
           )}
           <button className="primary" type="submit" disabled={!password || busy}>
-            {busy ? 'Відкриваю…' : 'Відкрити'}
+            {busy ? t('unlock.opening') : t('unlock.open')}
           </button>
         </div>
       </form>

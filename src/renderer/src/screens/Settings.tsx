@@ -10,6 +10,8 @@ import { biometricLabel } from '../biometric'
 import { failure } from '../failure'
 import { tagStyle } from '../view'
 import { NewPassword } from './NewPassword'
+import { useTranslation } from 'react-i18next'
+import { LOCALE, type Language } from '../../../shared/i18n'
 
 type Props = {
   data: VaultData
@@ -18,6 +20,7 @@ type Props = {
 }
 
 function ChangePassword(): React.JSX.Element {
+  const { t } = useTranslation()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState<string | null>(null)
   const [result, setResult] = useState<'ok' | 'wrong' | null>(null)
@@ -51,17 +54,17 @@ function ChangePassword(): React.JSX.Element {
     >
       <input
         type="password"
-        placeholder="Поточний пароль"
+        placeholder={t('settings.currentPassword')}
         value={current}
         onChange={(e) => setCurrent(e.target.value)}
       />
-      <NewPassword label="Новий пароль" onChange={setNext} />
-      {result === 'ok' && <p className="hint">Пароль змінено.</p>}
-      {result === 'wrong' && <p className="error">Поточний пароль невірний</p>}
+      <NewPassword label={t('settings.newPassword')} onChange={setNext} />
+      {result === 'ok' && <p className="hint">{t('settings.passwordChanged')}</p>}
+      {result === 'wrong' && <p className="error">{t('settings.currentWrong')}</p>}
       {error && <p className="error">{error}</p>}
       <div className="row">
         <button type="submit" disabled={!current || !next || busy}>
-          {busy ? 'Змінюю пароль…' : 'Змінити пароль'}
+          {busy ? t('settings.changingPassword') : t('settings.changePassword')}
         </button>
       </div>
     </form>
@@ -69,6 +72,7 @@ function ChangePassword(): React.JSX.Element {
 }
 
 function NewRecoveryKey(): React.JSX.Element {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [key, setKey] = useState<string | null>(null)
   const [wrong, setWrong] = useState(false)
@@ -81,13 +85,13 @@ function NewRecoveryKey(): React.JSX.Element {
         <div className="recovery-key">{key}</div>
         <div className="row">
           <button type="button" onClick={() => window.zarubka.saveRecoveryKeyFile(key)}>
-            Зберегти у файл…
+            {t('recoveryKey.saveToFile')}
           </button>
           <button type="button" onClick={() => window.zarubka.copyRecoveryKey(key)}>
-            Скопіювати
+            {t('recoveryKey.copy')}
           </button>
         </div>
-        <p className="error">Старий ключ більше не діє. Збережіть цей.</p>
+        <p className="error">{t('settings.oldKeyGone')}</p>
       </div>
     )
 
@@ -110,21 +114,21 @@ function NewRecoveryKey(): React.JSX.Element {
         }
       }}
     >
-      <p className="hint">Новий ключ замінить старий.</p>
+      <p className="hint">{t('settings.newKeyReplaces')}</p>
       <input
         type="password"
-        placeholder="Поточний пароль"
+        placeholder={t('settings.currentPassword')}
         value={password}
         onChange={(e) => {
           setPassword(e.target.value)
           setWrong(false)
         }}
       />
-      {wrong && <p className="error">Невірний пароль</p>}
+      {wrong && <p className="error">{t('auth.wrongPassword')}</p>}
       {error && <p className="error">{error}</p>}
       <div className="row">
         <button type="submit" disabled={!password || busy}>
-          {busy ? 'Створюю ключ…' : 'Створити новий ключ'}
+          {busy ? t('settings.creatingKey') : t('settings.newKey')}
         </button>
       </div>
     </form>
@@ -136,18 +140,23 @@ function BackupStatus({
 }: {
   status: { at?: string; error?: string } | null
 }): React.JSX.Element | null {
+  const { t, i18n } = useTranslation()
   if (!status) return null
-  if (status.error) return <p className="error">Останній бекап не вдався: {status.error}</p>
+  if (status.error)
+    return <p className="error">{t('settings.backupFailed', { error: status.error })}</p>
   return (
     <p className="hint">
       {status.at
-        ? `Останній бекап: ${new Date(status.at).toLocaleString('uk-UA')}`
-        : 'Бекапів у цій теці ще немає.'}
+        ? t('settings.lastBackup', {
+            date: new Date(status.at).toLocaleString(LOCALE[i18n.language as Language])
+          })
+        : t('settings.noBackups')}
     </p>
   )
 }
 
 function GlobalShortcut(): React.JSX.Element {
+  const { t } = useTranslation()
   const [state, setState] = useState<{ enabled: boolean; registered: boolean } | null>(null)
   useEffect(() => {
     window.zarubka.getGlobalShortcut().then(setState)
@@ -155,23 +164,24 @@ function GlobalShortcut(): React.JSX.Element {
   const keys = navigator.platform.startsWith('Mac') ? 'Cmd+Shift+Space' : 'Ctrl+Shift+Space'
   return (
     <section>
-      <h2>Глобальна клавіша</h2>
+      <h2>{t('settings.shortcut')}</h2>
       <label className="check">
         <input
           type="checkbox"
           checked={state?.enabled ?? false}
           onChange={async (e) => setState(await window.zarubka.setGlobalShortcut(e.target.checked))}
         />
-        {keys} показує або ховає Zarubka з будь-якої програми
+        {t('settings.shortcutHint', { keys })}
       </label>
       {state?.enabled && !state.registered && (
-        <p className="error">Комбінація зайнята іншою програмою.</p>
+        <p className="error">{t('settings.shortcutTaken')}</p>
       )}
     </section>
   )
 }
 
 function Biometric(): React.JSX.Element | null {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -196,7 +206,7 @@ function Biometric(): React.JSX.Element | null {
             setStatus(await window.zarubka.status())
           }}
         />
-        Відкривати через {label}
+        {t('settings.openWith', { method: label })}
       </label>
       {error && <p className="error">{error}</p>}
     </section>
@@ -204,6 +214,7 @@ function Biometric(): React.JSX.Element | null {
 }
 
 export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
+  const { t } = useTranslation()
   const [backup, setBackup] = useState<{ at?: string; error?: string } | null>(null)
   useEffect(() => {
     window.zarubka.backupStatus().then(setBackup)
@@ -222,16 +233,16 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
   return (
     <section className="results settings">
       <header className="pane-header">
-        <h1>Налаштування</h1>
+        <h1>{t('settings.title')}</h1>
       </header>
       <div className="settings-body">
         <section>
-          <h2>Майстер-пароль</h2>
+          <h2>{t('settings.masterPassword')}</h2>
           <ChangePassword />
         </section>
 
         <section>
-          <h2>Ключ відновлення</h2>
+          <h2>{t('settings.recoveryKey')}</h2>
           <NewRecoveryKey />
         </section>
 
@@ -239,7 +250,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
 
         {!navigator.platform.startsWith('Linux') && (
           <section>
-            <h2>Запис екрана</h2>
+            <h2>{t('settings.screen')}</h2>
             <label className="check">
               <input
                 type="checkbox"
@@ -249,18 +260,14 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                   update((d) => ({ ...d, settings: { ...d.settings, contentProtection } }))
                 }}
               />
-              Ховати вікно від запису екрана, демонстрації й скриншотів
+              {t('settings.screenHide')}
             </label>
-            <p className="hint">
-              На Windows записи екрана й демонстрація в Zoom чи Meet бачать замість Zarubka порожнє
-              вікно. На macOS 15 і новіших частина програм усе одно бачить вікно: Apple не дає це
-              заборонити. Вимкніть, якщо треба показати нотатки на дзвінку чи зробити скриншот.
-            </p>
+            <p className="hint">{t('settings.screenHint')}</p>
           </section>
         )}
 
         <section>
-          <h2>Редактор</h2>
+          <h2>{t('settings.editor')}</h2>
           <label className="check">
             <input
               type="checkbox"
@@ -270,20 +277,15 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                 update((d) => ({ ...d, settings: { ...d.settings, markdownHighlight } }))
               }}
             />
-            Підсвічувати Markdown: заголовки #, **жирний**, списки
+            {t('settings.markdown')}
           </label>
-          <p className="hint">Вимкніть, якщо вставлений текст виглядає як форматований.</p>
+          <p className="hint">{t('settings.markdownHint')}</p>
         </section>
 
         <section>
-          <h2>Автобекап</h2>
-          <p className="hint">
-            Раз на день зашифрована копія сховища кладеться в обрану теку; зберігаються останні 14.
-            Відкривається через «Імпорт» майстер-паролем.
-          </p>
-          <p className="backup-dir">
-            {data.settings.backupDir ?? 'Тека не вибрана: бекап вимкнено'}
-          </p>
+          <h2>{t('settings.autoBackup')}</h2>
+          <p className="hint">{t('settings.autoBackupHint')}</p>
+          <p className="backup-dir">{data.settings.backupDir ?? t('settings.noFolder')}</p>
           {data.settings.backupDir && <BackupStatus status={backup} />}
           <div className="row">
             <button
@@ -295,7 +297,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                 setBackup(await window.zarubka.backupNow(backupDir))
               }}
             >
-              {data.settings.backupDir ? 'Змінити теку…' : 'Вибрати теку…'}
+              {data.settings.backupDir ? t('settings.changeFolder') : t('settings.chooseFolder')}
             </button>
             {data.settings.backupDir && (
               <button
@@ -305,7 +307,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                   update((d) => ({ ...d, settings: { ...d.settings, backupDir: undefined } }))
                 }
               >
-                Вимкнути
+                {t('settings.turnOff')}
               </button>
             )}
           </div>
@@ -314,9 +316,9 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
         <GlobalShortcut />
 
         <section>
-          <h2>Автоблокування</h2>
+          <h2>{t('settings.autoLock')}</h2>
           <label className="check">
-            Блокувати після
+            {t('settings.lockAfter')}
             <input
               type="number"
               min={1}
@@ -328,12 +330,12 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                 update((d) => ({ ...d, settings: { ...d.settings, autoLockMinutes: minutes } }))
               }}
             />
-            хв без дій
+            {t('settings.minutesIdle')}
           </label>
         </section>
 
         <section>
-          <h2>Вигляд тегів</h2>
+          <h2>{t('settings.tagStyle')}</h2>
           <ul className="tag-styles">
             {tagCounts(data.projects, data.tags).map(({ tag }) => {
               const style = tagStyle(data.tags, tag)
@@ -341,7 +343,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                 <li key={tag}>
                   <input
                     type="text"
-                    aria-label={`Іконка тегу ${tag}`}
+                    aria-label={t('settings.tagIcon', { tag })}
                     className="tag-icon-input"
                     maxLength={MAX_NAME_CHARS}
                     value={style.icon}
@@ -349,7 +351,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                   />
                   <input
                     type="color"
-                    aria-label={`Колір тегу ${tag}`}
+                    aria-label={t('settings.tagColor', { tag })}
                     value={style.color || '#7a8794'}
                     onChange={(e) => setTagStyle(tag, { color: e.target.value })}
                   />
@@ -361,13 +363,11 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
         </section>
 
         <section>
-          <h2>Бекап</h2>
-          <p className="hint">
-            Зашифрований файл з усіма проєктами. Зберігайте його поза цим диском.
-          </p>
+          <h2>{t('settings.backup')}</h2>
+          <p className="hint">{t('settings.backupHint')}</p>
           <div className="row">
             <button type="button" onClick={onBackup}>
-              Бекап усіх проєктів…
+              {t('settings.backupAll')}
             </button>
           </div>
         </section>

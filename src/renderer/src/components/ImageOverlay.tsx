@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export function ImageOverlay({
   src,
@@ -7,6 +8,7 @@ export function ImageOverlay({
   src: string
   onClose: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   useEffect(() => {
     const onEscapeKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
@@ -16,7 +18,7 @@ export function ImageOverlay({
   }, [onClose])
 
   return (
-    <button type="button" className="image-overlay" aria-label="Закрити картинку" onClick={onClose}>
+    <button type="button" className="image-overlay" aria-label={t('image.close')} onClick={onClose}>
       <img src={src} alt="" />
     </button>
   )

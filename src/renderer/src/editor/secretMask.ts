@@ -8,6 +8,7 @@ import {
   WidgetType
 } from '@codemirror/view'
 import { type SecretRange, secretRanges } from '../../../shared/secrets'
+import i18n from '../i18n'
 
 const setHoverLine = StateEffect.define<number | null>()
 
@@ -51,8 +52,8 @@ class CopyButton extends WidgetType {
     const el = document.createElement('button')
     el.className = 'zr-copy'
     el.type = 'button'
-    el.title = 'Скопіювати значення'
-    el.setAttribute('aria-label', 'Скопіювати значення')
+    el.title = i18n.t('editor.copyValue')
+    el.setAttribute('aria-label', el.title)
     el.textContent = '⧉'
     el.addEventListener('mousedown', (e) => {
       e.preventDefault()

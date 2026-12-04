@@ -1,3 +1,5 @@
+import i18n from '../i18n'
+
 export const MIN_PASSWORD = 8
 // below this an offline attacker with a GPU farm gets through scrypt in reasonable time
 const MIN_STRONG_BITS = 50
@@ -26,9 +28,8 @@ const COMMON = new Set([
 ])
 
 export function passwordProblem(password: string, repeat: string): string | null {
-  if (password.length < MIN_PASSWORD)
-    return `Пароль має містити щонайменше ${MIN_PASSWORD} символів`
-  if (password !== repeat) return 'Паролі не збігаються'
+  if (password.length < MIN_PASSWORD) return i18n.t('auth.tooShort', { min: MIN_PASSWORD })
+  if (password !== repeat) return i18n.t('auth.mismatch')
   return null
 }
 

@@ -11,6 +11,7 @@ import { isSecretTag } from '../../../shared/secrets'
 import { tagBlocks } from '../../../shared/tags'
 import type { Attachments } from '../../../shared/types'
 import { hoverLine } from './secretMask'
+import i18n from '../i18n'
 
 export const setAttachments = StateEffect.define<Attachments>()
 
@@ -38,7 +39,7 @@ class ImageWidget extends WidgetType {
     if (src === null) {
       const el = document.createElement('div')
       el.className = 'att-missing'
-      el.textContent = 'Картинку не знайдено'
+      el.textContent = i18n.t('editor.imageMissing')
       return el
     }
     const el = document.createElement('img')

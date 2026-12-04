@@ -3,12 +3,14 @@ import type { VaultData } from '../../../shared/types'
 import { failure } from '../failure'
 import { AuthFrame } from './AuthFrame'
 import { NewPassword } from './NewPassword'
+import { useTranslation } from 'react-i18next'
 
 export function Setup({
   onDone
 }: {
   onDone: (data: VaultData, recoveryKey: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [password, setPassword] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -28,10 +30,8 @@ export function Setup({
 
   return (
     <AuthFrame>
-      <h2>Створіть майстер-пароль</h2>
-      <p className="hint">
-        Ним відкриваються всі нотатки. Без нього вміст файлу прочитати не вийде.
-      </p>
+      <h2>{t('setup.title')}</h2>
+      <p className="hint">{t('setup.hint')}</p>
       <form
         className="auth-card"
         onSubmit={(e) => {
@@ -39,11 +39,11 @@ export function Setup({
           submit()
         }}
       >
-        <NewPassword label="Майстер-пароль" onChange={setPassword} />
+        <NewPassword label={t('auth.masterPassword')} onChange={setPassword} />
         {error && <p className="error">{error}</p>}
         <div className="row end">
           <button className="primary" type="submit" disabled={!password || busy}>
-            {busy ? 'Створюю сховище…' : 'Створити сховище'}
+            {busy ? t('setup.creating') : t('setup.create')}
           </button>
         </div>
       </form>

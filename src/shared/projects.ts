@@ -42,7 +42,8 @@ export function bundleMarkdown(bundle: Project[], excludedTags: string[]): strin
 export function withImported(
   data: VaultData,
   imported: ProjectText[],
-  attachments: Attachments = {}
+  attachments: Attachments = {},
+  word = 'імпорт'
 ): VaultData {
   const names = data.projects.map((p) => p.name)
   const now = new Date().toISOString()
@@ -52,7 +53,7 @@ export function withImported(
   const added: Project[] = imported.map(({ id, name, parentId, content }) => {
     // a subproject whose parent comes in the same file lives under a new parent: no clash
     const underNewParent = Boolean(parentId && topLevel.has(parentId))
-    const finalName = underNewParent ? name : uniqueName(name, names)
+    const finalName = underNewParent ? name : uniqueName(name, names, word)
     if (!underNewParent) names.push(finalName)
     const project: Project = {
       id: crypto.randomUUID(),

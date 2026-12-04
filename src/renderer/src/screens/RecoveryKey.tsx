@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AuthFrame } from './AuthFrame'
+import { useTranslation } from 'react-i18next'
 
 export function RecoveryKey({
   recoveryKey,
@@ -8,20 +9,18 @@ export function RecoveryKey({
   recoveryKey: string
   onContinue: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
 
   return (
     <AuthFrame>
-      <h2>Ключ відновлення</h2>
-      <p className="hint">
-        Він знадобиться, якщо ви забудете пароль. Збережіть його поза цим комп&apos;ютером: у
-        менеджері паролів або на папері.
-      </p>
+      <h2>{t('recoveryKey.title')}</h2>
+      <p className="hint">{t('recoveryKey.hint')}</p>
       <div className="recovery-key">{recoveryKey}</div>
       <div className="row">
         <button type="button" onClick={() => window.zarubka.saveRecoveryKeyFile(recoveryKey)}>
-          Зберегти у файл…
+          {t('recoveryKey.saveToFile')}
         </button>
         <button
           type="button"
@@ -30,18 +29,18 @@ export function RecoveryKey({
             setCopied(true)
           }}
         >
-          Скопіювати
+          {t('recoveryKey.copy')}
         </button>
       </div>
-      {copied && <p className="hint">Скопійовано. Через хвилину ключ зникне з буфера обміну.</p>}
-      <p className="error">Без пароля й цього ключа дані не відновити.</p>
+      {copied && <p className="hint">{t('recoveryKey.copied')}</p>}
+      <p className="error">{t('recoveryKey.noWayBack')}</p>
       <label className="check">
-        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />Я
-        зберіг ключ
+        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+        {t('recoveryKey.saved')}
       </label>
       <div className="row end">
         <button type="button" className="primary" disabled={!saved} onClick={onContinue}>
-          Далі
+          {t('recoveryKey.next')}
         </button>
       </div>
     </AuthFrame>
