@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import fc from 'fast-check'
 import { beforeAll, expect, test } from 'vitest'
 import { decodeText } from '../../src/main/textImport'
-import { isExportData, isVaultData } from '../../src/main/validate'
+import { isAttachments, isExportData, isVaultData } from '../../src/main/validate'
 import {
   type Container,
   createContainer,
@@ -43,6 +43,8 @@ test('shape checks never throw on arbitrary JSON', () => {
       expect(typeof isVaultData(v)).toBe('boolean')
       expect(typeof isExportData(v)).toBe('boolean')
       expect(typeof isContainer(v)).toBe('boolean')
+      expect(typeof isAttachments(v)).toBe('boolean')
+      expect(typeof isExportData({ projects: [], attachments: v })).toBe('boolean')
     }),
     { numRuns: 2000 }
   )

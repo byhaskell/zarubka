@@ -31,6 +31,21 @@ test('setup → locked → unlock → save persists', async () => {
   expect((await new Session(path).unlockWithPassword('pass1234'))?.projects[0].name).toBe('A')
 })
 
+test('unlock drops images nothing points to', async () => {
+  const s = new Session(path)
+  const { data } = await s.setup('pass1234')
+  const used = '0123456789abcdef'
+  const project = { ...proj('A'), content: `![](att:${used})` }
+  await s.save({
+    ...data,
+    projects: [project],
+    attachments: { [used]: 'AAAA', fedcba9876543210: 'BBBB' }
+  })
+  s.lock()
+  const reopened = await s.unlockWithPassword('pass1234')
+  expect(reopened?.attachments).toEqual({ [used]: 'AAAA' })
+})
+
 test('wrong password → null, stays locked', async () => {
   const s = new Session(path)
   await s.setup('pass1234')

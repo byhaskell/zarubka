@@ -101,9 +101,16 @@ export interface ZarubkaApi {
   importTextFiles(): Promise<{ projects: ProjectText[]; count: number }>
   trashImportedFiles(): Promise<void>
   pickEncryptedFile(): Promise<string | null>
-  importEncrypted(password: string): Promise<ProjectText[] | null>
+  importEncrypted(
+    password: string
+  ): Promise<{ projects: ProjectText[]; attachments: Attachments } | null>
   exportMarkdown(name: string, content: string): Promise<boolean>
-  exportEncrypted(name: string, projects: ProjectText[], password: string): Promise<boolean>
+  exportEncrypted(
+    name: string,
+    projects: ProjectText[],
+    attachments: Attachments,
+    password: string
+  ): Promise<boolean>
 }
 
 /** A project as it travels through import/export; `id`/`parentId` keep subproject structure. */

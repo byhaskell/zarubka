@@ -63,20 +63,21 @@ test('markdown export suggests a file name without path characters', async () =>
   expect(readFileSync(path, 'utf8')).toBe('# hi')
 })
 
-test('an encrypted export opens again with its password and keeps the subproject links', async () => {
+test('an encrypted export opens again with its password and keeps the subproject links and images', async () => {
   const projects = [
     { id: 'a', name: 'A', content: 'one' },
     { id: 'b', parentId: 'a', name: 'B', content: 'two' }
   ]
+  const attachments = { '0123456789abcdef': 'AAAA' }
   result = cancelled
-  expect(await files.exportEncrypted(win, 'A', projects, 'export12')).toBe(false)
+  expect(await files.exportEncrypted(win, 'A', projects, attachments, 'export12')).toBe(false)
   const path = join(dir, 'a.zrbx')
   result = saveAs(path)
-  expect(await files.exportEncrypted(win, 'A', projects, 'export12')).toBe(true)
+  expect(await files.exportEncrypted(win, 'A', projects, attachments, 'export12')).toBe(true)
   expect(dialogOptions.at(-1)?.defaultPath).toBe('A.zrbx')
   result = open(path)
   expect(await files.pickEncryptedFile(win)).toBe('a.zrbx')
-  expect(await files.importEncrypted('export12')).toEqual(projects)
+  expect(await files.importEncrypted('export12')).toEqual({ projects, attachments })
   // a successful import forgets the file
   expect(await files.importEncrypted('export12')).toBeNull()
 })

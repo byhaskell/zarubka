@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from 'electron'
-import type { AppStatus, ProjectText, VaultData } from '../shared/types'
+import type { AppStatus, Attachments, ProjectText, VaultData } from '../shared/types'
 import {
   biometricEnabled,
   biometricSupported,
@@ -27,6 +27,7 @@ import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 import {
   isAbsolutePath,
+  isAttachments,
   isBoolean,
   isProjectTexts,
   isStringUpTo,
@@ -203,9 +204,12 @@ export function registerIpc(
   )
   handle(
     'exportEncrypted',
-    ([name, projects, password]) =>
-      isStringUpTo(MAX_NAME_CHARS)(name) && isProjectTexts(projects) && isStringUpTo(PW)(password),
-    (name: string, projects: ProjectText[], password: string) =>
-      exportEncrypted(window(), name, projects, password)
+    ([name, projects, attachments, password]) =>
+      isStringUpTo(MAX_NAME_CHARS)(name) &&
+      isProjectTexts(projects) &&
+      isAttachments(attachments) &&
+      isStringUpTo(PW)(password),
+    (name: string, projects: ProjectText[], attachments: Attachments, password: string) =>
+      exportEncrypted(window(), name, projects, attachments, password)
   )
 }

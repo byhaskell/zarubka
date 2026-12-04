@@ -1,5 +1,14 @@
 import { isAbsolute } from 'node:path'
-import type { Project, ProjectText, TagStyle, TrashEntry, VaultData } from '../shared/types'
+import { ATTACHMENT_ID } from '../shared/attachments'
+import type {
+  Attachments,
+  Project,
+  ProjectText,
+  TagStyle,
+  TrashEntry,
+  VaultData
+} from '../shared/types'
+import { decodeBase64 } from './vault/crypto'
 
 type Obj = Record<string, unknown>
 
@@ -11,6 +20,8 @@ export const MAX_SECRET_CHARS = 64 * 1024
 export const MAX_CONTENT_CHARS = 64 * 1024 * 1024
 export const MAX_IMPORT_PROJECTS = 10_000
 export const MAX_IMPORT_PROJECT_CHARS = 16 * 1024 * 1024
+export const MAX_ATTACHMENT_CHARS = 6 * 1024 * 1024
+export const MAX_ATTACHMENTS = 10_000
 
 export const isString = (v: unknown): v is string => typeof v === 'string'
 export const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
@@ -50,6 +61,20 @@ const isTrashEntry = (v: unknown): v is TrashEntry =>
 const isTagStyle = (v: unknown): v is TagStyle =>
   isObject(v) && isString(v.name) && isString(v.icon) && isString(v.color)
 
+export function isAttachments(v: unknown): v is Attachments {
+  if (!isObject(v)) return false
+  const entries = Object.entries(v)
+  return (
+    entries.length <= MAX_ATTACHMENTS &&
+    entries.every(
+      ([id, data]) =>
+        ATTACHMENT_ID.test(id) &&
+        isStringUpTo(MAX_ATTACHMENT_CHARS)(data) &&
+        decodeBase64(data) !== null
+    )
+  )
+}
+
 const isAutoLockMinutes = (v: unknown): boolean =>
   Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 240
 
@@ -74,6 +99,7 @@ export function isVaultData(v: unknown): v is VaultData {
   if (
     !arrayOf(v.projects, isProject) ||
     !optional(v.trash, (t) => arrayOf(t, isTrashEntry)) ||
+    !optional(v.attachments, isAttachments) ||
     !arrayOf(v.tags, isTagStyle) ||
     !isAutoLockMinutes(s.autoLockMinutes) ||
     !optional(s.markdownHighlight, isBoolean) ||
@@ -96,5 +122,7 @@ export const isProjectTexts = (v: unknown): v is ProjectText[] =>
   Array.isArray(v) && v.length <= MAX_IMPORT_PROJECTS && arrayOf(v, isProjectText)
 
 /** What an encrypted export (.zrbx) decrypts to. */
-export const isExportData = (v: unknown): v is { projects: ProjectText[] } =>
-  isObject(v) && isProjectTexts(v.projects)
+export const isExportData = (
+  v: unknown
+): v is { projects: ProjectText[]; attachments?: Attachments } =>
+  isObject(v) && isProjectTexts(v.projects) && optional(v.attachments, isAttachments)

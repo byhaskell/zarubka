@@ -11,7 +11,10 @@ test('unlock with the password opens the first project in the editor', async () 
   fireEvent.change(input, { target: { value: 'right' } })
   fireEvent.click(screen.getByRole('button', { name: 'Відкрити' }))
   expect(await screen.findByRole('heading', { name: 'Мобільний застосунок' })).toBeTruthy()
-  expect(document.querySelector('.cm-content')?.textContent).toContain('зібрати збірку')
+  // the editor mounts in an effect, which under load can run after the heading shows
+  await waitFor(() =>
+    expect(document.querySelector('.cm-content')?.textContent).toContain('зібрати збірку')
+  )
   expect(api.unlockWithPassword).toHaveBeenCalledWith('right')
 })
 

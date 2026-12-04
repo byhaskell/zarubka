@@ -31,7 +31,7 @@ vi.mock('electron', () => ({
 
 const files = await import('../../src/main/files')
 const { createExportContainer } = await import('../../src/main/vault/container')
-const { writeContainer } = await import('../../src/main/vault/file')
+const { MAX_VAULT_BYTES, writeContainer } = await import('../../src/main/vault/file')
 const win = {} as never
 const dir = (): string => mkdtempSync(join(tmpdir(), 'zarubka-files-'))
 
@@ -118,7 +118,17 @@ test('encrypted import: wrong password keeps the file for a retry', async () => 
   openPaths = [path]
   await files.pickEncryptedFile(win)
   expect(await files.importEncrypted('wrong123')).toBeNull()
-  expect(await files.importEncrypted('right123')).toEqual([])
+  // an export from before images has no attachments field
+  expect(await files.importEncrypted('right123')).toEqual({ projects: [], attachments: {} })
+})
+
+test('encrypted import: a file larger than 64 MB is not refused for its size', async () => {
+  const path = join(dir(), 'big.zrbx')
+  writeFileSync(path, '')
+  truncateSync(path, 64 * 1024 * 1024 + 1)
+  openPaths = [path]
+  await files.pickEncryptedFile(win)
+  await expect(files.importEncrypted('x')).rejects.toThrow('Corrupted vault file')
 })
 
 test('encrypted import: data that is not an export is refused and the file forgotten', async () => {
@@ -133,7 +143,7 @@ test('encrypted import: data that is not an export is refused and the file forgo
 test('encrypted import: a file over the size limit is refused before parsing', async () => {
   const path = join(dir(), 'huge.zrbx')
   writeFileSync(path, '')
-  truncateSync(path, 64 * 1024 * 1024 + 1)
+  truncateSync(path, MAX_VAULT_BYTES + 1)
   openPaths = [path]
   await files.pickEncryptedFile(win)
   await expect(files.importEncrypted('x')).rejects.toThrow('too large')

@@ -51,7 +51,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
         name,
         content
       }))
-      return window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, filePassword)
+      return window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, {}, filePassword)
     }
     return window.zarubka.exportEncrypted(
       project.name,
@@ -61,6 +61,7 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
         name,
         content: stripTagBlocks(content, excluded)
       })),
+      {},
       filePassword
     )
   }

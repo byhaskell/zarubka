@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest'
 import {
+  isAttachments,
   isExportData,
   isProjectTexts,
   isVaultData,
+  MAX_ATTACHMENT_CHARS,
+  MAX_ATTACHMENTS,
   MAX_IMPORT_PROJECT_CHARS,
   MAX_IMPORT_PROJECTS,
   MAX_NAME_CHARS
@@ -81,4 +84,34 @@ test('export data: shape and limits', () => {
   expect(isExportData({ projects: [{ name: 'x'.repeat(MAX_NAME_CHARS + 1), content: '' }] })).toBe(
     false
   )
+})
+
+const ID = '0123456789abcdef'
+
+test('attachments: accept WebP base64 keyed by a 16-hex id', () => {
+  expect(isAttachments({ [ID]: 'AAAA' })).toBe(true)
+  expect(isAttachments({})).toBe(true)
+})
+
+test('attachments: reject bad ids, non-canonical base64, oversized or too many entries', () => {
+  expect(isAttachments({ XYZ: 'AAAA' })).toBe(false)
+  expect(isAttachments({ [ID]: 'AAA' })).toBe(false)
+  expect(isAttachments({ [ID]: 1 })).toBe(false)
+  expect(isAttachments({ [ID]: 'A'.repeat(MAX_ATTACHMENT_CHARS + 4) })).toBe(false)
+  const many = Object.fromEntries(
+    Array.from({ length: MAX_ATTACHMENTS + 1 }, (_, i) => [
+      i.toString(16).padStart(16, '0'),
+      'AAAA'
+    ])
+  )
+  expect(isAttachments(many)).toBe(false)
+  expect(isAttachments([])).toBe(false)
+  expect(isAttachments(null)).toBe(false)
+})
+
+test('vault data and exports: attachments are optional but checked', () => {
+  expect(isVaultData({ ...emptyVaultData(), attachments: { [ID]: 'AAAA' } })).toBe(true)
+  expect(isVaultData({ ...emptyVaultData(), attachments: { bad: 1 } })).toBe(false)
+  expect(isExportData({ projects: [], attachments: { [ID]: 'AAAA' } })).toBe(true)
+  expect(isExportData({ projects: [], attachments: { bad: 1 } })).toBe(false)
 })

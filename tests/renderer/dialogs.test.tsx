@@ -217,7 +217,7 @@ test('an encrypted project export needs matching passwords', async () => {
   })
   fireEvent.click(saveButton())
   await waitFor(() => expect(view.onClose).toHaveBeenCalled())
-  const [name, projects, password] = api.exportEncrypted.mock.calls[0]
+  const [name, projects, , password] = api.exportEncrypted.mock.calls[0]
   expect(name).toBe('Мобільний застосунок')
   expect(password).toBe('file-password')
   expect(projects.map((p) => p.name)).toEqual(['Мобільний застосунок', 'Дизайн'])
@@ -243,7 +243,7 @@ test('a full backup exports every project encrypted', async () => {
   fillPassword('Пароль для файлу', 'backup-password')
   fireEvent.click(saveButton())
   await waitFor(() => expect(view.onClose).toHaveBeenCalled())
-  const [name, projects, password] = api.exportEncrypted.mock.calls[0]
+  const [name, projects, , password] = api.exportEncrypted.mock.calls[0]
   expect(name).toMatch(/^zarubka-backup-\d{4}-\d{2}-\d{2}$/)
   expect(password).toBe('backup-password')
   expect(projects).toHaveLength(3)

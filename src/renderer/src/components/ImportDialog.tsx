@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ProjectText, VaultData } from '../../../shared/types'
+import type { Attachments, ProjectText, VaultData } from '../../../shared/types'
 import { withImported } from '../../../shared/projects'
 import { importTextFilesInto } from '../importProjects'
 import { Modal } from './Modal'
@@ -23,16 +23,17 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
   const importEncrypted = async (): Promise<void> => {
     setBusy(true)
     setError('')
-    let projects: ProjectText[] | null
+    let result: { projects: ProjectText[]; attachments: Attachments } | null
     try {
-      projects = await window.zarubka.importEncrypted(password)
+      result = await window.zarubka.importEncrypted(password)
     } catch {
       setBusy(false)
       setError('Файл пошкоджено або це не експорт Zarubka')
       return
     }
     setBusy(false)
-    if (!projects) return setError('Невірний пароль')
+    if (!result) return setError('Невірний пароль')
+    const { projects } = result
     update((d) => withImported(d, projects))
     onClose()
   }

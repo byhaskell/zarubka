@@ -1,3 +1,4 @@
+import { pruneAttachments } from '../shared/attachments'
 import { emptyVaultData, type VaultData, type VaultStatus } from '../shared/types'
 import {
   type Container,
@@ -130,7 +131,7 @@ export class Session {
   }
 
   private open(c: Container, dek: Buffer): VaultData {
-    const data = checkedData(c, dek)
+    const data = pruneAttachments(checkedData(c, dek))
     this.container = c
     this.key = dek
     return data

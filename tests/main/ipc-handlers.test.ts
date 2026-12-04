@@ -296,11 +296,12 @@ describe('import and export', () => {
   test('an encrypted export can be picked and imported back with its password', async () => {
     saveTo = join(dir, 'alpha.zrbx')
     const projects = [{ id: 'p1', name: 'Alpha', content: 'x' }]
-    expect(await call('exportEncrypted', 'Alpha', projects, 'export12')).toBe(true)
+    const attachments = { '0123456789abcdef': 'AAAA' }
+    expect(await call('exportEncrypted', 'Alpha', projects, attachments, 'export12')).toBe(true)
     openPaths = [saveTo]
     expect(await call('pickEncryptedFile')).toBe('alpha.zrbx')
     expect(await call('importEncrypted', 'wrong-pw')).toBeNull()
-    expect(await call('importEncrypted', 'export12')).toEqual(projects)
+    expect(await call('importEncrypted', 'export12')).toEqual({ projects, attachments })
   })
 
   test('text files are imported and only those files are moved to the trash', async () => {

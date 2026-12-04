@@ -96,7 +96,9 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
     trashImportedFiles: vi.fn(async () => {}),
     pickEncryptedFile: vi.fn(async () => 'backup.zrbx'),
     importEncrypted: vi.fn(async (password: string) =>
-      password === 'right' ? [{ name: 'Імпорт', content: 'текст' }] : null
+      password === 'right'
+        ? { projects: [{ name: 'Імпорт', content: 'текст' }], attachments: {} }
+        : null
     ),
     exportMarkdown: vi.fn(async () => true),
     exportEncrypted: vi.fn(async () => true)
