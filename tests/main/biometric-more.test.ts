@@ -93,8 +93,8 @@ describe('support', () => {
     expect(await biometric.biometricSupported()).toBe(false)
   })
 
-  test('is never offered outside macOS', async () => {
-    setPlatform('win32')
+  test('is never offered on Linux', async () => {
+    setPlatform('linux')
     expect(await biometric.biometricSupported()).toBe(false)
   })
 })

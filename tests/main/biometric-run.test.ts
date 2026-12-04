@@ -32,13 +32,17 @@ vi.mock('node:fs/promises', async (importOriginal) => ({
 const { enableBiometric, runHelper, unlockDek } = await import('../../src/main/biometric')
 const limits = { timeoutMs: 1_000, maxOutput: 8 }
 
+const platform = process.platform
 beforeEach(() => {
+  // the Touch ID path; Windows Hello has its own tests
+  Object.defineProperty(process, 'platform', { value: 'darwin' })
   vi.useFakeTimers()
   child = new FakeChild()
   written.length = 0
   sealedFile = Buffer.from('{"key":"sealed"}')
 })
 afterEach(() => {
+  Object.defineProperty(process, 'platform', { value: platform })
   vi.useRealTimers()
 })
 

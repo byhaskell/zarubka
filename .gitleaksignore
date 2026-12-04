@@ -2,3 +2,7 @@
 ec71c0304aa0299812033a3913ae8598a41855bc:tests/main/example-vault.test.ts:generic-api-key:7
 # the same published key under its English label
 5cd87943635f33a6c2b9880e8cb836ee43384373:docs/vault-format.md:generic-api-key:104
+# the public fingerprint of the release tag signing key
+490bb58c71cd2612ea95b7eebbc99eea78f90b50:docs/build.md:generic-api-key:102
+# the made-up secret the end-to-end test types and then looks for in the vault file
+bc811b5085f815f700bea37c7e143592af201524:tests/e2e/smoke.mjs:generic-api-key:10
