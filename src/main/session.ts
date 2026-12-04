@@ -84,9 +84,9 @@ export class Session {
   }
 
   async changePassword(oldPassword: string, newPassword: string): Promise<boolean> {
-    if (!(await dekFromPassword(this.unlocked(), oldPassword))) return false
-    // copy: lock() zeroes the live key while scrypt runs
-    const dek = Buffer.from(this.dek())
+    // its own buffer, not this.key: lock() zeroes the live key while scrypt runs
+    const dek = await dekFromPassword(this.unlocked(), oldPassword)
+    if (!dek) return false
     try {
       const part = await passwordPart(dek, newPassword)
       // merge into the container as it is now, saves may have landed meanwhile
@@ -98,10 +98,15 @@ export class Session {
   }
 
   async regenerateRecoveryKey(password: string): Promise<string | null> {
-    if (!(await dekFromPassword(this.unlocked(), password))) return null
-    const { container, recoveryKey } = withNewRecovery(this.unlocked(), this.dek())
-    await this.persist(container)
-    return recoveryKey
+    const dek = await dekFromPassword(this.unlocked(), password)
+    if (!dek) return null
+    try {
+      const { container, recoveryKey } = withNewRecovery(this.unlocked(), dek)
+      await this.persist(container)
+      return recoveryKey
+    } finally {
+      dek.fill(0)
+    }
   }
 
   dek(): Buffer {
