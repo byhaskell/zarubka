@@ -2,6 +2,13 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.6.2 — 2026-12-04
+
+- Releases are built only from a commit that is on `main` and passed CI, Security and CodeQL there; a tag pointing anywhere else fails before anything is built.
+- The release SBOM (`zarubka-sbom.cdx.json`) now lists every package from the lockfile with its exact version and hash; the SBOMs of 0.6.0 and 0.6.1 listed none.
+- [docs/build.md](docs/build.md) has the reproducible `app.asar` hash of 0.6.1 and commands to check the SBOM against the lockfile.
+- The app works the same as in 0.6.1: updating is optional.
+
 ## 0.6.1 — 2026-12-04
 
 - Security fixes:
