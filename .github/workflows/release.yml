@@ -34,6 +34,16 @@ jobs:
               exit 1
             fi
           done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag is signed with the release key
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # checkout turns an annotated tag into a lightweight one: fetch the tag object itself
+          git fetch --no-tags --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag "$TAG"
 
   build:
     needs: verify-commit

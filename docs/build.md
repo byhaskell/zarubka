@@ -84,11 +84,22 @@ Touch ID works through the [native/touchid.swift](../native/touchid.swift) helpe
 
 1. Add a `## X.Y.Z — YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md) describing what changed for users. The workflow publishes it as the release description, and the `tests/changelog.test.ts` test fails for a version without such a section.
 2. `npm version X.Y.Z --no-git-tag-version`, commit it and push `main`.
-3. Wait until **CI**, **Security** and **CodeQL** pass on that commit, then `git tag -a vX.Y.Z -m vX.Y.Z` and `git push origin vX.Y.Z`.
-4. The **Release** workflow first checks that the tagged commit is part of `main` and that CI, Security and CodeQL passed on it; otherwise it stops before building. A tag pushed too early only needs "Re-run all jobs" once the checks are green.
+3. Wait until **CI**, **Security** and **CodeQL** pass on that commit, then `git tag -s vX.Y.Z -m vX.Y.Z` and `git push origin vX.Y.Z`. The tag is signed with the release SSH key (see below).
+4. The **Release** workflow first checks that the tagged commit is part of `main`, that CI, Security and CodeQL passed on it and that the tag is signed by a key in [.github/allowed_signers](../.github/allowed_signers); otherwise it stops before building. A tag pushed too early only needs "Re-run all jobs" once the checks are green.
 5. It then builds installers on macOS, Windows and Linux and publishes a GitHub Release with the files:
    `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg`, `Zarubka-windows-setup.exe`, `Zarubka-linux.AppImage`, `Zarubka-linux.deb`.
    File names contain no version, so the `releases/latest/download/<file>` links on the download page always point to the latest version.
+
+### Signed tags
+
+Release tags from v0.7.1 on are signed with an SSH key used only for that; its public half is in [.github/allowed_signers](../.github/allowed_signers). To check a tag:
+
+```sh
+git fetch --tags
+git -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag v0.7.1
+```
+
+`Good "git" signature for by.haskell@gmail.com with ED25519 key SHA256:voN0lDh8wbHDehutdbc1mI6ghfQcv5651QvM/4y8lUg` means the tag was made by the maintainer's key. A maintainer signs with `git config gpg.format ssh`, `git config user.signingkey <private key>` and `git config tag.gpgSign true` in their clone.
 
 ## Reproducible build
 

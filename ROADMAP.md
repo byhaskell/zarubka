@@ -9,7 +9,6 @@ This plan describes what the project intends to do from December 2026 to the end
 - Find a second maintainer or a designated successor, so the project doesn't depend on one person.
 - Reach the silver level in [OpenSSF Best Practices](https://www.bestpractices.dev/projects/17452).
 - Sign Windows builds with a free SignPath Foundation certificate, so SmartScreen doesn't warn during installation.
-- Sign release tags.
 
 **Features**
 
@@ -18,6 +17,7 @@ This plan describes what the project intends to do from December 2026 to the end
 
 ## Done
 
+- Release tags are signed, and the release workflow refuses an unsigned one.
 - An English interface: every screen, dialog and menu in English or Ukrainian (0.7.0).
 
 ## Not planned
