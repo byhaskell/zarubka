@@ -43,9 +43,11 @@
     "electron-builder": "^26.15.3",
     "electron-vite": "^6.0.0",
     "fast-check": "^4.11.0",
+    "i18next": "^27.2.10",
     "jsdom": "^29.1.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-i18next": "^18.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitest": "^5.1.2"
