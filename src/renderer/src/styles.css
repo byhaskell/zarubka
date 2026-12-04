@@ -609,6 +609,28 @@ button.icon {
   padding: 24px;
 }
 
+.due {
+  margin-left: 10px;
+  white-space: nowrap;
+}
+
+.due-today {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.due-overdue,
+.count.urgent,
+.zr-date-overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.zr-date {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
 .results-filter {
   width: 200px;
 }

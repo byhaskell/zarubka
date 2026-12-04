@@ -183,6 +183,9 @@ export const uk = {
     placeholder: 'Назва проєкту'
   },
   results: {
+    overdue: 'прострочено {{count}} дн.',
+    today: 'сьогодні',
+    tomorrow: 'завтра',
     filter: 'Фільтр',
     done: 'Виконано',
     where: '{{project}}, рядок {{line}}',

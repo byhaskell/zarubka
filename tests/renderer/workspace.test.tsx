@@ -771,3 +771,51 @@ test('renaming a project rewrites the links to it and to its subprojects', () =>
   expect(project(store, 'app')?.content).toBe('деплой: [[Сайт]], дизайн: [[Застосунок › Дизайн]]')
   expect(project(store, 'app')?.name).toBe('Застосунок')
 })
+
+function datedData(): VaultData {
+  const data = demoData()
+  data.projects[2] = {
+    ...data.projects[2],
+    content:
+      'оновити портфоліо\n- [ ] зустріч @2026-12-20\n- [ ] продовжити домен @01.12.2026\n- [ ] звіт @2026-12-05\n- [ ] оплатити хостинг @2026-12-04\n- [ ] план @2027-01-10\n- [x] старе @2026-11-01'
+  }
+  return data
+}
+
+test('open tasks go by date with a due label, and due ones turn the task count red', () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 4, 12))
+  setup(datedData())
+  expect(
+    sidebar()
+      .getByRole('button', { name: /Задачі/ })
+      .querySelector('.count.urgent')
+  ).not.toBeNull()
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  const rows = [...document.querySelectorAll('.results li')].map((li) => [
+    li.querySelector('.result-text')?.textContent,
+    li.querySelector('.due')?.textContent ?? null,
+    li.querySelector('.due')?.className ?? null
+  ])
+  expect(rows).toEqual([
+    ['- [ ] продовжити домен @01.12.2026', 'прострочено 3 дн.', 'due due-overdue'],
+    ['- [ ] оплатити хостинг @2026-12-04', 'сьогодні', 'due due-today'],
+    ['- [ ] звіт @2026-12-05', 'завтра', 'due due-later'],
+    ['- [ ] зустріч @2026-12-20', '20 груд.', 'due due-later'],
+    ['- [ ] план @2027-01-10', '10 січ. 2027 р.', 'due due-later'],
+    ['- [ ] зібрати збірку', null, null],
+    ['- [ ] темна тема', null, null]
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Виконані' }))
+  expect(document.querySelector('.due')).toBeNull()
+  vi.useRealTimers()
+})
+
+test('without due tasks the task count stays plain', () => {
+  setup()
+  expect(
+    sidebar()
+      .getByRole('button', { name: /Задачі/ })
+      .querySelector('.count.urgent')
+  ).toBeNull()
+})

@@ -11,6 +11,8 @@ type Props = {
   onToggleTask?: (ref: LineRef) => void
   /** Shows a filter field; returns the refs that match the typed text. */
   filter?: (refs: LineRef[], query: string) => LineRef[]
+  /** Shown after where a result is, like the due label of a task. */
+  aside?: (ref: LineRef) => React.ReactNode
   /** Marks this text (any case) in the results. */
   highlight?: string
   children?: React.ReactNode
@@ -72,6 +74,7 @@ export function ResultsList(props: Props): React.JSX.Element {
                   {ref.blockLines && ref.blockLines > 1
                     ? t('results.more', { n: ref.blockLines - 1 })
                     : ''}
+                  {props.aside?.(ref)}
                 </span>
                 <span className="result-text">{marked(ref.text, props.highlight)}</span>
               </button>

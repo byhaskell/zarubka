@@ -185,6 +185,9 @@ export const en: Translation = {
     placeholder: 'Project name'
   },
   results: {
+    overdue: '{{count}}d overdue',
+    today: 'today',
+    tomorrow: 'tomorrow',
     filter: 'Filter',
     done: 'Done',
     where: '{{project}}, line {{line}}',

@@ -135,6 +135,7 @@ A task is a line starting with `- [ ] ` (or `* [ ] `, `[ ] `). A completed one i
 - Clicking the checkbox next to the line marks the task as done: the line is struck through and stays in the text.
 - The Tasks item in the sidebar shows open tasks from all projects; a toggle shows completed ones.
 - You can check off a task right in that list.
+- **Due dates:** add `@2026-12-20` or `@20.12.2026` to a task. Open tasks with a date come first in the list, earliest on top, labelled "3d overdue", "today", "tomorrow" or with the date; overdue dates are red in the text too, and the Tasks count in the sidebar turns red while something is due today or overdue. There are no system notifications: their text would stay in the notification centre while the app is locked.
 
 ### Search and navigation
 

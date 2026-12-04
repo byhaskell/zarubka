@@ -749,3 +749,22 @@ test('outside [[ no project names are offered', async () => {
   await new Promise((r) => setTimeout(r, 300))
   expect(document.querySelector('.cm-tooltip-autocomplete')).toBeNull()
 })
+
+test('a date in an open task is marked, in red once it is past', () => {
+  installApi()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 4, 12))
+  render(
+    <Harness
+      initial={'- [ ] a @01.12.2026\n- [ ] b @2026-12-04\n- [x] c @01.12.2026\nтекст @01.12.2026'}
+    />
+  )
+  expect(
+    [...document.querySelectorAll('.zr-date')].map((d) => [d.textContent, d.className])
+  ).toEqual([
+    ['@01.12.2026', 'zr-date zr-date-overdue'],
+    ['@2026-12-04', 'zr-date'],
+    ['@01.12.2026', 'zr-date']
+  ])
+  vi.useRealTimers()
+})

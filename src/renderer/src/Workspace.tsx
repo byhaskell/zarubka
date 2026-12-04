@@ -27,6 +27,7 @@ import { DraftIcon, ExportIcon, OutlineIcon, SavedIcon } from './components/icon
 import { Picker } from './components/Picker'
 import { headings } from '../../shared/outline'
 import { findLinkedProject, renameWithLinks } from '../../shared/links'
+import { byDueDate, daysUntil, localToday, taskDate } from '../../shared/dates'
 
 type Props = {
   data: VaultData
@@ -41,6 +42,30 @@ type Props = {
 
 // one object for every vault without images, so the editor is not told about a change each render
 const NO_ATTACHMENTS: Attachments = {}
+
+/** "3d overdue", "today", "tomorrow" or the date, for an open task that has one. */
+function dueLabel(ref: LineRef): React.ReactNode {
+  const date = taskDate(ref.text)
+  if (!date) return null
+  const today = localToday()
+  const days = daysUntil(date, today)
+  const [tone, text] =
+    days < 0
+      ? ['overdue', i18n.t('results.overdue', { count: -days })]
+      : days === 0
+        ? ['today', i18n.t('results.today')]
+        : days === 1
+          ? ['later', i18n.t('results.tomorrow')]
+          : [
+              'later',
+              new Intl.DateTimeFormat(i18n.language, {
+                day: 'numeric',
+                month: 'short',
+                ...(date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' })
+              }).format(new Date(`${date}T00:00`))
+            ]
+  return <span className={`due due-${tone}`}>{text}</span>
+}
 
 function nextProjectName(projects: Project[]): string {
   const names = new Set(projects.map((p) => p.name))
@@ -268,7 +293,13 @@ export function Workspace({
             key="tasks"
             filter={filter}
             title={t('workspace.tasks')}
-            refs={maskRefs(findTasks(data.projects, view.done), data.projects)}
+            refs={maskRefs(
+              view.done
+                ? findTasks(data.projects, true)
+                : byDueDate(findTasks(data.projects, false)),
+              data.projects
+            )}
+            aside={view.done ? undefined : dueLabel}
             empty={view.done ? t('workspace.noDoneTasks') : t('workspace.noOpenTasks')}
             onOpen={openRef}
             onToggleTask={(ref) => editLine(ref, toggleTask)}

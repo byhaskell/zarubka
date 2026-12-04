@@ -2,6 +2,7 @@ import { LanguageSwitch } from './LanguageSwitch'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { childrenOf, isSubproject, orderedProjects } from '../../../shared/projects'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
+import { localToday, urgentTaskCount } from '../../../shared/dates'
 import { MAX_NAME_CHARS, type VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
@@ -33,6 +34,7 @@ export function Sidebar(props: Props): React.JSX.Element {
   // counting scans every project; let typing win and recount when the editor is idle
   const projects = useDeferredValue(data.projects)
   const openTasks = useMemo(() => openTaskCount(projects), [projects])
+  const urgent = useMemo(() => urgentTaskCount(projects, localToday()) > 0, [projects])
   const counts = useMemo(() => tagCounts(projects, data.tags), [projects, data.tags])
   const [renaming, setRenaming] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -199,7 +201,7 @@ export function Sidebar(props: Props): React.JSX.Element {
           >
             <span className="tag-icon">☐</span>
             {t('sidebar.tasks')}
-            <span className="count">{openTasks}</span>
+            <span className={urgent ? 'count urgent' : 'count'}>{openTasks}</span>
           </button>
         </li>
         {counts.map(({ tag, count }) => {

@@ -15,6 +15,7 @@ import {
   ViewPlugin,
   type ViewUpdate
 } from '@codemirror/view'
+import { findDates, localToday } from '../../../shared/dates'
 import { lineTags, TAG_RE, taskState, toggleTask } from '../../../shared/tags'
 import type { TagStyle } from '../../../shared/types'
 import i18n from '../i18n'
@@ -174,6 +175,41 @@ const doneTasks = ViewPlugin.fromClass(
   { decorations: (v) => v.lines }
 )
 
+const dateMark = Decoration.mark({ class: 'zr-date' })
+const overdueMark = Decoration.mark({ class: 'zr-date zr-date-overdue' })
+
+const taskDates = ViewPlugin.fromClass(
+  class {
+    dates: DecorationSet
+    constructor(view: EditorView) {
+      this.dates = this.build(view)
+    }
+    update(u: ViewUpdate): void {
+      if (u.docChanged || u.viewportChanged) this.dates = this.build(u.view)
+    }
+    build(view: EditorView): DecorationSet {
+      const today = localToday()
+      const builder = new RangeSetBuilder<Decoration>()
+      for (const { from, to } of view.visibleRanges) {
+        for (let pos = from; pos <= to; ) {
+          const line = view.state.doc.lineAt(pos)
+          const state = taskState(line.text)
+          if (state)
+            for (const d of findDates(line.text))
+              builder.add(
+                line.from + d.from,
+                line.from + d.to,
+                state === 'open' && d.iso < today ? overdueMark : dateMark
+              )
+          pos = line.to + 1
+        }
+      }
+      return builder.finish()
+    }
+  },
+  { decorations: (v) => v.dates }
+)
+
 const flashed = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(deco, tr) {
@@ -205,5 +241,5 @@ const theme = EditorView.theme({
 })
 
 export function zarubkaExtensions(opts: Options): Extension[] {
-  return [notchGutter(opts), tagChips(opts), doneTasks, flashed, theme]
+  return [notchGutter(opts), tagChips(opts), doneTasks, taskDates, flashed, theme]
 }
