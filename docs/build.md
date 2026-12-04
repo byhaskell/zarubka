@@ -83,9 +83,10 @@ Touch ID works through the [native/touchid.swift](../native/touchid.swift) helpe
 ## Releasing a version
 
 1. Add a `## X.Y.Z — YYYY-MM-DD` section to [CHANGELOG.md](../CHANGELOG.md) describing what changed for users. The workflow publishes it as the release description, and the `tests/changelog.test.ts` test fails for a version without such a section.
-2. `npm version patch` (or `minor` / `major`): updates the version in `package.json` and creates the `vX.Y.Z` tag.
-3. `git push --follow-tags`.
-4. The **Release** workflow builds installers on macOS, Windows and Linux and publishes a GitHub Release with the files:
+2. `npm version X.Y.Z --no-git-tag-version`, commit it and push `main`.
+3. Wait until **CI**, **Security** and **CodeQL** pass on that commit, then `git tag -a vX.Y.Z -m vX.Y.Z` and `git push origin vX.Y.Z`.
+4. The **Release** workflow first checks that the tagged commit is part of `main` and that CI, Security and CodeQL passed on it; otherwise it stops before building. A tag pushed too early only needs "Re-run all jobs" once the checks are green.
+5. It then builds installers on macOS, Windows and Linux and publishes a GitHub Release with the files:
    `Zarubka-mac-arm64.dmg`, `Zarubka-mac-x64.dmg`, `Zarubka-windows-setup.exe`, `Zarubka-linux.AppImage`, `Zarubka-linux.deb`.
    File names contain no version, so the `releases/latest/download/<file>` links on the download page always point to the latest version.
 
@@ -102,7 +103,17 @@ shasum -a 256 dist/mac-arm64/Zarubka.app/Contents/Resources/app.asar \
   /Volumes/Zarubka*/Zarubka.app/Contents/Resources/app.asar
 ```
 
-The hashes must match. For v0.5.1 it is `4b59d7a0abbe29860e50cb13371d03929aa9070f9ac6670de24ecfc0b179c1bc`. Only `app.asar` is compared: the Electron binary and the installer contain timestamps and an ad hoc signature, so they differ between builds.
+The hashes must match. For v0.6.1 it is `eae77f6f9ba1a7197fe7f48a09f66950f8b9401570ee54c06b22c8913ca4e6c7` in both DMGs (arm64 and x64); an independent build on macOS with Node 24 gave the same bytes. Only `app.asar` is compared: the Electron binary and the installer contain timestamps and an ad hoc signature, so they differ between builds.
+
+## SBOM
+
+`zarubka-sbom.cdx.json` in each release is `npm sbom --sbom-format cyclonedx --package-lock-only`: every package in `package-lock.json` with its exact version, purl and SHA-512 hash. All of them are `devDependencies`, so the CycloneDX scope says `optional` for each. What ships inside the app is Electron and the libraries Vite bundles into `app.asar` (React, CodeMirror, Lezer and their dependencies); the rest are build and test tools. To check a release's SBOM against its tag:
+
+```bash
+git checkout vX.Y.Z
+npm sbom --sbom-format cyclonedx --package-lock-only | jq -S '[.components[] | .purl] | sort' > mine.json
+jq -S '[.components[] | .purl] | sort' zarubka-sbom.cdx.json | diff - mine.json
+```
 
 ## Download page
 

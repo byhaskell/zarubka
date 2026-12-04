@@ -8,7 +8,35 @@ permissions:
   contents: read
 
 jobs:
+  # a tag can point anywhere: build only a commit that main holds and that passed its checks there
+  verify-commit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: The tagged commit is on main and passed CI, Security and CodeQL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          # identical or behind main: the commit is part of main's history
+          status=$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)
+          if [ "$status" != identical ] && [ "$status" != behind ]; then
+            echo "::error::$SHA is not on main (compare: $status)"
+            exit 1
+          fi
+          for workflow in ci.yml security.yml codeql.yml; do
+            passed=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?head_sha=$SHA&branch=main&event=push&status=success" --jq .total_count)
+            if [ "$passed" -lt 1 ]; then
+              echo "::error::$workflow has no successful run on main for $SHA; wait for it, then re-run this workflow"
+              exit 1
+            fi
+          done
+
   build:
+    needs: verify-commit
     strategy:
       fail-fast: false
       matrix:
@@ -112,13 +140,14 @@ jobs:
           pattern: installers-*
           merge-multiple: true
           path: installers
-      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          path: .
-          format: cyclonedx-json
-          output-file: installers/zarubka-sbom.cdx.json
-          upload-artifact: false
-          upload-release-assets: false
+          node-version: 24
+          package-manager-cache: false
+      # every package in the lockfile with its exact version and hash; all are devDependencies,
+      # so generators that skip dev packages (syft by default) list none of them
+      - name: SBOM
+        run: npm sbom --sbom-format cyclonedx --package-lock-only > installers/zarubka-sbom.cdx.json
       - name: Checksums
         working-directory: installers
         run: sha256sum * > SHA256SUMS.txt
