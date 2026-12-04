@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { open, readdir, readFile, rename, rm, stat, unlink } from 'node:fs/promises'
+import { open, readdir, rename, rm, unlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Container } from './container'
 import { KEY_BYTES, type Sealed, sealedParts, validKdfParams } from './crypto'
@@ -30,14 +30,27 @@ export function isContainer(c: unknown): c is Container {
   )
 }
 
+// size and bytes come from one open handle, and the read stops at that size: a file swapped or
+// grown after the check, or a device that never ends, cannot push more than maxBytes into memory
+async function readUpTo(path: string, maxBytes: number): Promise<string> {
+  const handle = await open(path, 'r')
+  try {
+    const { size } = await handle.stat()
+    if (size > maxBytes) throw new Error(`File is too large: ${path}`)
+    const { bytesRead, buffer } = await handle.read(Buffer.alloc(size), 0, size, 0)
+    return buffer.toString('utf8', 0, bytesRead)
+  } finally {
+    await handle.close()
+  }
+}
+
 export async function readContainer(
   path: string,
   maxBytes = MAX_VAULT_BYTES
 ): Promise<Container | null> {
   let raw: string
   try {
-    if ((await stat(path)).size > maxBytes) throw new Error(`File is too large: ${path}`)
-    raw = await readFile(path, 'utf8')
+    raw = await readUpTo(path, maxBytes)
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
     throw err

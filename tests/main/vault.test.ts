@@ -1,4 +1,5 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, expect, test, vi } from 'vitest'
@@ -105,6 +106,42 @@ test('file: refuses to read a file over the size limit', async () => {
   await expect(readContainer(join(dir, 'v.zrb'), 10)).rejects.toThrow('too large')
   expect(await readContainer(join(dir, 'v.zrb'), 1024 * 1024)).toEqual(c)
 })
+
+test('file: bytes appended after the size check are not read', async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'zarubka-')), 'v.zrb')
+  await writeContainer(path, c)
+  const handle = await open(path, 'r')
+  const proto = Object.getPrototypeOf(handle)
+  await handle.close()
+  const realStat = proto.stat
+  const grow = vi.spyOn(proto, 'stat').mockImplementationOnce(async function (this: unknown) {
+    const st = await realStat.call(this)
+    appendFileSync(path, 'x'.repeat(1024 * 1024))
+    return st
+  })
+  try {
+    expect(await readContainer(path, 1024 * 1024)).toEqual(c)
+  } finally {
+    grow.mockRestore()
+  }
+})
+
+test.skipIf(process.platform === 'win32')('file: a symlink is read like its target', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
+  await writeContainer(join(dir, 'v.zrb'), c)
+  symlinkSync(join(dir, 'v.zrb'), join(dir, 'link.zrb'))
+  expect(await readContainer(join(dir, 'link.zrb'))).toEqual(c)
+  symlinkSync(join(dir, 'gone.zrb'), join(dir, 'dangling.zrb'))
+  expect(await readContainer(join(dir, 'dangling.zrb'))).toBeNull()
+})
+
+test.skipIf(process.platform === 'win32')(
+  'file: a device that never ends is not read',
+  async () => {
+    // /dev/zero reports size 0, so only a read capped at the checked size stops
+    await expect(readContainer('/dev/zero')).rejects.toThrow('Corrupted vault file')
+  }
+)
 
 test('file: refuses to write a vault it could not read back', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'zarubka-'))
