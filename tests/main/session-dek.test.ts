@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { beforeEach, expect, test, vi } from 'vitest'
 
-// records every key dekFromPassword hands out, so the tests can check it was wiped
+// records every key the container hands out, so the tests can check it was wiped
 const returned: (Buffer | null)[] = []
 vi.mock('../../src/main/vault/container', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../src/main/vault/container')>()
@@ -13,7 +13,27 @@ vi.mock('../../src/main/vault/container', async (importOriginal) => {
       const dek = await real.dekFromPassword(...args)
       returned.push(dek)
       return dek
+    },
+    dekFromRecovery: (...args: Parameters<typeof real.dekFromRecovery>) => {
+      const dek = real.dekFromRecovery(...args)
+      returned.push(dek)
+      return dek
+    },
+    createContainer: async (...args: Parameters<typeof real.createContainer>) => {
+      const created = await real.createContainer(...args)
+      returned.push(created.dek)
+      return created
     }
+  }
+})
+// a write that fails without touching the disk, the same on every platform
+let failWrites = false
+vi.mock('../../src/main/vault/file', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/main/vault/file')>()
+  return {
+    ...real,
+    writeContainer: (...args: Parameters<typeof real.writeContainer>) =>
+      failWrites ? Promise.reject(new Error('disk full')) : real.writeContainer(...args)
   }
 })
 
@@ -23,6 +43,7 @@ let path: string
 beforeEach(() => {
   path = join(mkdtempSync(join(tmpdir(), 'zarubka-dek-')), 'vault.zrb')
   returned.length = 0
+  failWrites = false
 })
 
 const zeroed = (b: Buffer | null): boolean => b?.equals(Buffer.alloc(b.length)) === true
@@ -30,6 +51,7 @@ const zeroed = (b: Buffer | null): boolean => b?.equals(Buffer.alloc(b.length)) 
 async function unlockedSession(): Promise<{ s: InstanceType<typeof Session>; key: Buffer }> {
   const s = new Session(path)
   await s.setup('pass1234')
+  returned.length = 0
   return { s, key: Buffer.from(s.dek()) }
 }
 
@@ -77,4 +99,37 @@ test('the verified key is wiped even when the write fails', async () => {
   expect(returned).toHaveLength(2)
   expect(returned.every(zeroed)).toBe(true)
   expect(s.dek().equals(key)).toBe(true)
+})
+
+test('setup wipes the new key when the vault cannot be written', async () => {
+  failWrites = true
+  const s = new Session(path)
+  await expect(s.setup('pass1234')).rejects.toThrow('disk full')
+  expect(returned).toHaveLength(1)
+  expect(zeroed(returned[0])).toBe(true)
+  expect(s.isUnlocked()).toBe(false)
+})
+
+test('recover wipes the key when the rotated vault cannot be written', async () => {
+  const s = new Session(path)
+  const { recoveryKey } = await s.setup('pass1234')
+  s.lock()
+  returned.length = 0
+  failWrites = true
+  await expect(s.recover(recoveryKey, 'newpass99')).rejects.toThrow('disk full')
+  expect(returned).toHaveLength(1)
+  expect(zeroed(returned[0])).toBe(true)
+  expect(s.isUnlocked()).toBe(false)
+  failWrites = false
+  expect(await new Session(path).unlockWithPassword('pass1234')).not.toBeNull()
+})
+
+test('recover keeps the key it opened the vault with as the session key', async () => {
+  const s = new Session(path)
+  const { recoveryKey } = await s.setup('pass1234')
+  s.lock()
+  returned.length = 0
+  expect(await s.recover(recoveryKey, 'newpass99')).not.toBeNull()
+  expect(returned[0]).toBe(s.dek())
+  expect(zeroed(s.dek())).toBe(false)
 })

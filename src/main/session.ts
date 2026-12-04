@@ -45,7 +45,12 @@ export class Session {
     if (await readContainer(this.vaultPath)) throw new Error('Vault already exists')
     const data = emptyVaultData()
     const { container, dek, recoveryKey } = await createContainer(password, data)
-    await this.persist(container)
+    try {
+      await this.persist(container)
+    } catch (err) {
+      dek.fill(0)
+      throw err
+    }
     this.key = dek
     return { data, recoveryKey }
   }
@@ -72,11 +77,17 @@ export class Session {
     const c = await this.existing()
     const dek = dekFromRecovery(c, recoveryKey)
     if (!dek) return null
-    // check the data before the password changes: a vault we cannot open must stay as it was
-    checkedData(c, dek)
-    const rotated = withNewRecovery(await withPassword(c, dek, newPassword), dek)
-    await this.persist(rotated.container)
-    return { data: this.open(rotated.container, dek), recoveryKey: rotated.recoveryKey }
+    try {
+      // check the data before the password changes: a vault we cannot open must stay as it was
+      checkedData(c, dek)
+      const rotated = withNewRecovery(await withPassword(c, dek, newPassword), dek)
+      await this.persist(rotated.container)
+      return { data: this.open(rotated.container, dek), recoveryKey: rotated.recoveryKey }
+    } catch (err) {
+      // the key never became the session key
+      dek.fill(0)
+      throw err
+    }
   }
 
   async save(data: VaultData): Promise<void> {
