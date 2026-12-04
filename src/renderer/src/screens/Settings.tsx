@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { tagCounts } from '../../../shared/tags'
-import type { AppStatus, TagStyle, VaultData } from '../../../shared/types'
+import {
+  type AppStatus,
+  MAX_NAME_CHARS,
+  type TagStyle,
+  type VaultData
+} from '../../../shared/types'
 import { biometricLabel } from '../biometric'
 import { failure } from '../failure'
 import { tagStyle } from '../view'
@@ -338,6 +343,7 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
                     type="text"
                     aria-label={`Іконка тегу ${tag}`}
                     className="tag-icon-input"
+                    maxLength={MAX_NAME_CHARS}
                     value={style.icon}
                     onChange={(e) => setTagStyle(tag, { icon: e.target.value || '#' })}
                   />

@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { childrenOf, isSubproject, orderedProjects } from '../../../shared/projects'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
-import type { VaultData } from '../../../shared/types'
+import { MAX_NAME_CHARS, type VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
 import { ProjectMenu } from './ProjectMenu'
@@ -76,6 +76,7 @@ export function Sidebar(props: Props): React.JSX.Element {
                   type="text"
                   ref={focusOnMount}
                   aria-label="Назва проєкту"
+                  maxLength={MAX_NAME_CHARS}
                   defaultValue={p.name}
                   onFocus={(e) => e.target.select()}
                   onBlur={(e) => commitName(p.id, e.target.value)}

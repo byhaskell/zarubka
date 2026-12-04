@@ -10,6 +10,9 @@ export type Project = {
 
 export type TagStyle = { name: string; icon: string; color: string }
 
+/** Longest project name or tag field main accepts; the inputs stop there too. */
+export const MAX_NAME_CHARS = 1000
+
 /** Pasted images: WebP bytes in base64, keyed by the first 16 hex of their SHA-256. */
 export type Attachments = Record<string, string>
 

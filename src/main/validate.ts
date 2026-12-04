@@ -1,27 +1,34 @@
 import { isAbsolute } from 'node:path'
 import { ATTACHMENT_ID } from '../shared/attachments'
-import type {
-  Attachments,
-  Project,
-  ProjectText,
-  TagStyle,
-  TrashEntry,
-  VaultData
+import {
+  type Attachments,
+  MAX_NAME_CHARS,
+  type Project,
+  type ProjectText,
+  type TagStyle,
+  type TrashEntry,
+  type VaultData
 } from '../shared/types'
 import { decodeBase64 } from './vault/crypto'
+import { MAX_VAULT_BYTES } from './vault/file'
 
 type Obj = Record<string, unknown>
 
 // IPC and import limits: far above real use, low enough to keep a forged message from eating memory
 export const MAX_PASSWORD_CHARS = 4096
 export const MAX_RECOVERY_KEY_CHARS = 256
-export const MAX_NAME_CHARS = 1000
+export { MAX_NAME_CHARS }
 export const MAX_SECRET_CHARS = 64 * 1024
 export const MAX_CONTENT_CHARS = 64 * 1024 * 1024
 export const MAX_IMPORT_PROJECTS = 10_000
 export const MAX_IMPORT_PROJECT_CHARS = 16 * 1024 * 1024
 export const MAX_ATTACHMENT_CHARS = 6 * 1024 * 1024
 export const MAX_ATTACHMENTS = 10_000
+export const MAX_ID_CHARS = 256
+export const MAX_PROJECTS = 100_000
+export const MAX_TAGS = 10_000
+// the vault file holds the data as base64, so data from any file readContainer accepts fits
+export const MAX_VAULT_DATA_CHARS = (MAX_VAULT_BYTES / 4) * 3
 
 export const isString = (v: unknown): v is string => typeof v === 'string'
 export const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
@@ -32,8 +39,8 @@ export const isStringUpTo =
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const optional = (v: unknown, check: (v: unknown) => boolean): boolean =>
   v === undefined || check(v)
-const arrayOf = <T>(v: unknown, check: (item: unknown) => item is T): v is T[] =>
-  Array.isArray(v) && v.every(check)
+const arrayOf = <T>(v: unknown, max: number, check: (item: unknown) => item is T): v is T[] =>
+  Array.isArray(v) && v.length <= max && v.every(check)
 
 export const isAbsolutePath = (v: unknown): v is string => isString(v) && isAbsolute(v)
 
@@ -45,13 +52,13 @@ const isIsoDate = (v: unknown): boolean =>
 function isProject(v: unknown): v is Project {
   return (
     isObject(v) &&
-    isString(v.id) &&
+    isStringUpTo(MAX_ID_CHARS)(v.id) &&
     v.id !== '' &&
-    isString(v.name) &&
-    isString(v.content) &&
+    isStringUpTo(MAX_NAME_CHARS)(v.name) &&
+    isStringUpTo(MAX_CONTENT_CHARS)(v.content) &&
     isIsoDate(v.createdAt) &&
     isIsoDate(v.updatedAt) &&
-    optional(v.parentId, isString)
+    optional(v.parentId, isStringUpTo(MAX_ID_CHARS))
   )
 }
 
@@ -59,7 +66,10 @@ const isTrashEntry = (v: unknown): v is TrashEntry =>
   isObject(v) && isProject(v.project) && isIsoDate(v.deletedAt)
 
 const isTagStyle = (v: unknown): v is TagStyle =>
-  isObject(v) && isString(v.name) && isString(v.icon) && isString(v.color)
+  isObject(v) &&
+  isStringUpTo(MAX_NAME_CHARS)(v.name) &&
+  isStringUpTo(MAX_NAME_CHARS)(v.icon) &&
+  isStringUpTo(MAX_NAME_CHARS)(v.color)
 
 export function isAttachments(v: unknown): v is Attachments {
   if (!isObject(v)) return false
@@ -93,22 +103,37 @@ function validNesting(projects: Project[]): boolean {
   })
 }
 
+const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0)
+
+/** Every field above is capped on its own; this caps them together. */
+const dataChars = (projects: Project[], attachments: Attachments): number =>
+  sum(
+    projects.map((p) => p.id.length + p.name.length + p.content.length + (p.parentId?.length ?? 0))
+  ) + sum(Object.values(attachments).map((a) => a.length))
+
 export function isVaultData(v: unknown): v is VaultData {
   if (!isObject(v) || !isObject(v.settings)) return false
   const s = v.settings
   if (
-    !arrayOf(v.projects, isProject) ||
-    !optional(v.trash, (t) => arrayOf(t, isTrashEntry)) ||
+    !arrayOf(v.projects, MAX_PROJECTS, isProject) ||
+    !optional(v.trash, (t) => arrayOf(t, MAX_PROJECTS, isTrashEntry)) ||
     !optional(v.attachments, isAttachments) ||
-    !arrayOf(v.tags, isTagStyle) ||
+    !arrayOf(v.tags, MAX_TAGS, isTagStyle) ||
     !isAutoLockMinutes(s.autoLockMinutes) ||
     !optional(s.markdownHighlight, isBoolean) ||
     !optional(s.contentProtection, isBoolean) ||
     !optional(s.backupDir, isAbsolutePath)
   )
     return false
-  const trashed = ((v.trash as TrashEntry[] | undefined) ?? []).map((t) => t.project)
-  return uniqueIds([...v.projects, ...trashed]) && validNesting(v.projects)
+  const all = [
+    ...v.projects,
+    ...((v.trash as TrashEntry[] | undefined) ?? []).map((t) => t.project)
+  ]
+  return (
+    uniqueIds(all) &&
+    validNesting(v.projects) &&
+    dataChars(all, (v.attachments as Attachments | undefined) ?? {}) <= MAX_VAULT_DATA_CHARS
+  )
 }
 
 const isProjectText = (v: unknown): v is ProjectText =>
@@ -119,7 +144,7 @@ const isProjectText = (v: unknown): v is ProjectText =>
   optional(v.parentId, isStringUpTo(MAX_NAME_CHARS))
 
 export const isProjectTexts = (v: unknown): v is ProjectText[] =>
-  Array.isArray(v) && v.length <= MAX_IMPORT_PROJECTS && arrayOf(v, isProjectText)
+  arrayOf(v, MAX_IMPORT_PROJECTS, isProjectText)
 
 /** What an encrypted export (.zrbx) decrypts to. */
 export const isExportData = (

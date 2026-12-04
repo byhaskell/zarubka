@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Settings } from '../../src/renderer/src/screens/Settings'
-import type { VaultData } from '../../src/shared/types'
+import { MAX_NAME_CHARS, type VaultData } from '../../src/shared/types'
 import { demoData, installApi } from './api'
 
 afterEach(() => {
@@ -286,7 +286,9 @@ test('tag icons and colours change for existing and new tags', () => {
   data.projects[2].content = 'план #робота\nкрок'
   const view = renderSettings(data)
 
-  fireEvent.change(screen.getByLabelText('Іконка тегу доступи'), { target: { value: '🗝' } })
+  const icon = screen.getByLabelText('Іконка тегу доступи') as HTMLInputElement
+  expect(icon.maxLength).toBe(MAX_NAME_CHARS)
+  fireEvent.change(icon, { target: { value: '🗝' } })
   expect(view.data().tags.find((t) => t.name === 'доступи')).toEqual({
     name: 'доступи',
     icon: '🗝',

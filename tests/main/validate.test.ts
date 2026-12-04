@@ -6,9 +6,14 @@ import {
   isVaultData,
   MAX_ATTACHMENT_CHARS,
   MAX_ATTACHMENTS,
+  MAX_CONTENT_CHARS,
+  MAX_ID_CHARS,
   MAX_IMPORT_PROJECT_CHARS,
   MAX_IMPORT_PROJECTS,
-  MAX_NAME_CHARS
+  MAX_NAME_CHARS,
+  MAX_PROJECTS,
+  MAX_TAGS,
+  MAX_VAULT_DATA_CHARS
 } from '../../src/main/validate'
 import { emptyVaultData } from '../../src/shared/types'
 
@@ -114,4 +119,56 @@ test('vault data and exports: attachments are optional but checked', () => {
   expect(isVaultData({ ...emptyVaultData(), attachments: { bad: 1 } })).toBe(false)
   expect(isExportData({ projects: [], attachments: { [ID]: 'AAAA' } })).toBe(true)
   expect(isExportData({ projects: [], attachments: { bad: 1 } })).toBe(false)
+})
+
+const DATE = project.createdAt
+const many = <T>(n: number, make: (i: number) => T): T[] =>
+  Array.from({ length: n }, (_, i) => make(i))
+
+test('vault data: names, contents and ids are capped', () => {
+  const long = (n: number): string => 'x'.repeat(n)
+  expect(isVaultData(withProjects([{ ...project, name: long(MAX_NAME_CHARS) }]))).toBe(true)
+  expect(isVaultData(withProjects([{ ...project, name: long(MAX_NAME_CHARS + 1) }]))).toBe(false)
+  const content = long(MAX_CONTENT_CHARS)
+  expect(isVaultData(withProjects([{ ...project, content }]))).toBe(true)
+  expect(isVaultData(withProjects([{ ...project, content: `${content}x` }]))).toBe(false)
+  expect(isVaultData(withProjects([{ ...project, id: long(MAX_ID_CHARS) }]))).toBe(true)
+  expect(isVaultData(withProjects([{ ...project, id: long(MAX_ID_CHARS + 1) }]))).toBe(false)
+  expect(isVaultData(withProjects([{ ...project, parentId: long(MAX_ID_CHARS + 1) }]))).toBe(false)
+  const trashed = { project: { ...project, name: long(MAX_NAME_CHARS + 1) }, deletedAt: DATE }
+  expect(isVaultData(withProjects([], [trashed]))).toBe(false)
+})
+
+test('vault data: project, trash and tag counts are capped', () => {
+  const projects = (n: number) => many(n, (i) => ({ ...project, id: `p${i}` }))
+  const trash = (n: number) =>
+    many(n, (i) => ({ project: { ...project, id: `t${i}` }, deletedAt: DATE }))
+  const tags = (n: number) => many(n, (i) => ({ name: `t${i}`, icon: '#', color: '' }))
+  expect(isVaultData(withProjects(projects(MAX_PROJECTS)))).toBe(true)
+  expect(isVaultData(withProjects(projects(MAX_PROJECTS + 1)))).toBe(false)
+  expect(isVaultData(withProjects([], trash(MAX_PROJECTS)))).toBe(true)
+  expect(isVaultData(withProjects([], trash(MAX_PROJECTS + 1)))).toBe(false)
+  expect(isVaultData({ ...emptyVaultData(), tags: tags(MAX_TAGS) })).toBe(true)
+  expect(isVaultData({ ...emptyVaultData(), tags: tags(MAX_TAGS + 1) })).toBe(false)
+})
+
+test('vault data: tag styles are capped', () => {
+  const tag = { name: 'a', icon: '#', color: '#fff' }
+  const long = 'x'.repeat(MAX_NAME_CHARS + 1)
+  for (const field of ['name', 'icon', 'color'])
+    expect(isVaultData({ ...emptyVaultData(), tags: [{ ...tag, [field]: long }] })).toBe(false)
+})
+
+test('vault data: the total size is capped', () => {
+  const full = 'x'.repeat(MAX_CONTENT_CHARS)
+  const mk = (id: string, content: string) => ({ ...project, id, name: 'A', content })
+  // ids and names take 2 chars per project
+  const rest = MAX_VAULT_DATA_CHARS - 2 * MAX_CONTENT_CHARS - 6
+  const projects = [mk('a', full), mk('b', full)]
+  const trash = [{ project: mk('c', full.slice(0, rest)), deletedAt: DATE }]
+  expect(isVaultData(withProjects(projects, trash))).toBe(true)
+  const over = { ...(withProjects(projects, trash) as object), attachments: { [ID]: 'AAAA' } }
+  expect(isVaultData(over)).toBe(false)
+  const child = [{ ...mk('d', ''), parentId: 'a' }]
+  expect(isVaultData(withProjects([...projects, ...child], trash))).toBe(false)
 })

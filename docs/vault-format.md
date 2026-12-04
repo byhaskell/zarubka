@@ -95,6 +95,8 @@ Vault and backup:
 
 `trash`, `attachments`, `markdownHighlight`, `backupDir` and `contentProtection` may be absent. Tags, tasks and other markup aren't stored separately: they live in `content` as plain text.
 
+The app refuses data over these limits (lengths in UTF-16 code units, as JavaScript counts them): `id` and `parentId` up to 256, `name` and each tag field up to 1,000, `content` up to 64 Mi; up to 100,000 projects and 100,000 trash entries, 10,000 tags; all `id`, `parentId`, `name`, `content` and `attachments` values together up to 192 Mi, the most a 256 MB vault file can hold.
+
 `attachments` holds pasted images (since 0.6). Each key is the first 16 hex characters of the SHA-256 of the image bytes; each value is those WebP bytes in standard base64 with padding. A project's `content` refers to an image as `![](att:<key>)`. Images nothing refers to are dropped when the vault is unlocked. Older versions ignore the field.
 
 A `.zrbx` export: `{ "projects": [{ "id": "…", "parentId": "…", "name": "…", "content": "…" }], "attachments": { … } }`, where `id`, `parentId` and `attachments` are optional; `attachments` has the images the exported projects refer to.

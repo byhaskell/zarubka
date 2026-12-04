@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Workspace } from '../../src/renderer/src/Workspace'
 import type { VaultData } from '../../src/shared/types'
-import { emptyVaultData } from '../../src/shared/types'
+import { emptyVaultData, MAX_NAME_CHARS } from '../../src/shared/types'
 import { demoData, installApi } from './api'
 
 const screenshot = vi.hoisted(() => ({ toAttachment: vi.fn() }))
@@ -293,6 +293,8 @@ test('creating a project opens it with its name ready to edit', () => {
   const input = screen.getByRole('textbox', { name: 'Назва проєкту' }) as HTMLInputElement
   expect(document.activeElement).toBe(input)
   expect(input.value).toBe('Новий проєкт')
+  // main rejects a save with a longer name, so the input must stop there
+  expect(input.maxLength).toBe(MAX_NAME_CHARS)
   fireEvent.change(input, { target: { value: '  Нотатки  ' } })
   fireEvent.keyDown(input, { key: 'Enter' })
   expect(heading()).toBe('Нотатки')
