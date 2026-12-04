@@ -127,6 +127,23 @@ describe.skipIf(platform === 'win32')('with a helper', () => {
     expect(existsSync(keyFile())).toBe(false)
   })
 
+  test('the Touch ID prompt and its errors follow the interface language', async () => {
+    const { setLanguage } = await import('../../src/main/i18n')
+    await setLanguage('en')
+    try {
+      devHelper(ROUND_TRIP.replace('відкрити нотатки', 'open your notes'))
+      const dek = Buffer.alloc(32, 7)
+      await biometric.enableBiometric(dek)
+      expect(await biometric.unlockDek()).toEqual(dek)
+      devHelper('process.exit(1)')
+      await expect(biometric.enableBiometric(dek)).rejects.toThrow(
+        'Touch ID: the Secure Enclave key was not created'
+      )
+    } finally {
+      await setLanguage('uk')
+    }
+  })
+
   test('a cancelled prompt keeps Touch ID on', async () => {
     devHelper(ROUND_TRIP)
     await biometric.enableBiometric(Buffer.alloc(32, 9))

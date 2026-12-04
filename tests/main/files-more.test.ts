@@ -27,7 +27,11 @@ vi.mock('electron', () => ({
   }
 }))
 
+// the language is switched in memory; prefs.json is not part of these tests
+vi.mock('../../src/main/prefs', () => ({ readPrefs: () => ({}), writePrefs: async () => {} }))
+
 const files = await import('../../src/main/files')
+const { setLanguage } = await import('../../src/main/i18n')
 const win = {} as never
 const cancelled: DialogResult = { canceled: true, filePaths: [] }
 const saveAs = (filePath: string): DialogResult => ({ canceled: false, filePath, filePaths: [] })
@@ -50,6 +54,33 @@ test('the recovery key file is written only when a path was chosen, readable by 
   await files.saveRecoveryKeyFile(win, 'RK-1')
   expect(readFileSync(path, 'utf8')).toBe('Zarubka: ключ відновлення\n\nRK-1\n')
   if (process.platform !== 'win32') expect(statSync(path).mode & 0o777).toBe(0o600)
+})
+
+test('dialog titles, filters and the recovery key file follow the interface language', async () => {
+  await setLanguage('en')
+  try {
+    const path = join(dir, 'key.txt')
+    result = saveAs(path)
+    await files.saveRecoveryKeyFile(win, 'RK-1')
+    expect(readFileSync(path, 'utf8')).toBe('Zarubka: recovery key\n\nRK-1\n')
+    result = cancelled
+    await files.importTextFiles(win)
+    await files.pickEncryptedFile(win)
+    await files.exportMarkdown(win, 'n', 'x')
+    await files.exportEncrypted(win, 'n', [], {}, 'pw')
+    await files.pickBackupDir(win)
+    expect(dialogOptions.map((o) => o.title)).toEqual([
+      'Save recovery key',
+      'Import notes',
+      'Import encrypted file',
+      'Export to Markdown',
+      'Export to encrypted file',
+      'Auto-backup folder'
+    ])
+    expect(JSON.stringify(dialogOptions)).not.toMatch(/[а-яіїєґ]/i)
+  } finally {
+    await setLanguage('uk')
+  }
 })
 
 test('markdown export suggests a file name without path characters', async () => {

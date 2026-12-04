@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { beforeAll, beforeEach, expect, test } from 'vitest'
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { setLanguage } from '../../src/main/i18n'
 import { Session } from '../../src/main/session'
 import { newKdfParams, passwordKey } from '../../src/main/vault/crypto'
 import { emptyVaultData, type Project } from '../../src/shared/types'
@@ -17,6 +18,23 @@ const proj = (name: string): Project => ({
 
 beforeEach(() => {
   path = join(mkdtempSync(join(tmpdir(), 'zarubka-')), 'vault.zrb')
+})
+
+// the language is switched in memory; prefs.json is not part of these tests
+vi.mock('../../src/main/prefs', () => ({ readPrefs: () => ({}), writePrefs: async () => {} }))
+
+test('a vault created in English starts with the English built-in tags', async () => {
+  await setLanguage('en')
+  try {
+    const s = new Session(join(mkdtempSync(join(tmpdir(), 'zarubka-en-')), 'vault.zrb'))
+    const { data } = await s.setup('correct-horse')
+    expect(data.tags).toEqual([
+      { name: 'secrets', icon: '🔑', color: '#d97706' },
+      { name: 'idea', icon: '💡', color: '#2563eb' }
+    ])
+  } finally {
+    await setLanguage('uk')
+  }
 })
 
 test('setup → locked → unlock → save persists', async () => {

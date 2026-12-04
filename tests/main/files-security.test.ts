@@ -29,7 +29,11 @@ vi.mock('electron', () => ({
   shell: {}
 }))
 
+// the language is switched in memory; prefs.json is not part of these tests
+vi.mock('../../src/main/prefs', () => ({ readPrefs: () => ({}), writePrefs: async () => {} }))
+
 const files = await import('../../src/main/files')
+const { setLanguage } = await import('../../src/main/i18n')
 const { createExportContainer } = await import('../../src/main/vault/container')
 const { MAX_VAULT_BYTES, writeContainer } = await import('../../src/main/vault/file')
 const win = {} as never
@@ -110,6 +114,31 @@ test('text import: too many files, a too big file or too much in total is refuse
   await expect(files.importTextFiles(win)).rejects.toThrow('Разом')
   openPaths = [make('ok.md', 0)]
   expect((await files.importTextFiles(win)).count).toBe(1)
+})
+
+test('import limits are explained in English when the interface is', async () => {
+  const d = dir()
+  const make = (name: string, size: number): string => {
+    const p = join(d, name)
+    writeFileSync(p, '')
+    truncateSync(p, size)
+    return p
+  }
+  await setLanguage('en')
+  try {
+    openPaths = Array.from({ length: 501 }, (_, i) => make(`n${i}.md`, 1))
+    await expect(files.importTextFiles(win)).rejects.toThrow('Up to 500 files at a time')
+    openPaths = [make('big.md', 16 * 1024 * 1024 + 1)]
+    await expect(files.importTextFiles(win)).rejects.toThrow(
+      'big.md: the file is larger than 16 MB'
+    )
+    openPaths = Array.from({ length: 5 }, (_, i) => make(`t${i}.md`, 14 * 1024 * 1024))
+    await expect(files.importTextFiles(win)).rejects.toThrow(
+      'Together the files are larger than 64 MB'
+    )
+  } finally {
+    await setLanguage('uk')
+  }
 })
 
 test('encrypted import: wrong password keeps the file for a retry', async () => {

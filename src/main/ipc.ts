@@ -22,7 +22,7 @@ import {
   trashImportedFiles
 } from './files'
 import type { Session } from './session'
-import { showTrayProjects } from './tray'
+import { refreshTray, showTrayProjects } from './tray'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 import { currentLanguage, setLanguage } from './i18n'
@@ -199,7 +199,10 @@ export function registerIpc(
   handle(
     'setLanguage',
     (args) => args.length === 1 && isLanguage(args[0]),
-    (lang: Language) => setLanguage(lang)
+    async (lang: Language) => {
+      await setLanguage(lang)
+      refreshTray()
+    }
   )
   handle('saveRecoveryKeyFile', strings(RK), (key: string) => saveRecoveryKeyFile(window(), key))
   handle('importTextFiles', none, () => importTextFiles(window()))

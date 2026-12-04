@@ -53,15 +53,21 @@ export type LineRef = {
 /** Lines are 0-based, `endLine` inclusive. */
 export type TagBlock = { tag: string; startLine: number; endLine: number }
 
-export const BUILTIN_TAGS: TagStyle[] = [
-  { name: 'доступи', icon: '🔑', color: '#d97706' },
-  { name: 'ідея', icon: '💡', color: '#2563eb' }
-]
+export const BUILTIN_TAGS: Record<Language, TagStyle[]> = {
+  uk: [
+    { name: 'доступи', icon: '🔑', color: '#d97706' },
+    { name: 'ідея', icon: '💡', color: '#2563eb' }
+  ],
+  en: [
+    { name: 'secrets', icon: '🔑', color: '#d97706' },
+    { name: 'idea', icon: '💡', color: '#2563eb' }
+  ]
+}
 
-export function emptyVaultData(): VaultData {
+export function emptyVaultData(lang: Language = 'uk'): VaultData {
   return {
     projects: [],
-    tags: BUILTIN_TAGS.map((t) => ({ ...t })),
+    tags: BUILTIN_TAGS[lang].map((t) => ({ ...t })),
     settings: { autoLockMinutes: 10, markdownHighlight: true }
   }
 }

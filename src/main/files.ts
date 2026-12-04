@@ -6,6 +6,7 @@ import { decodeText, textFileToProject } from './textImport'
 import { isExportData } from './validate'
 import { createExportContainer, dekFromPassword, readData } from './vault/container'
 import { MAX_VAULT_BYTES, readContainer, writeContainer } from './vault/file'
+import { t } from './i18n'
 
 const CLIPBOARD_CLEAR_MS = 60_000
 // text files of notes are a few MB; anything far bigger is not ours and only eats memory
@@ -57,11 +58,11 @@ export const hasCopiedRecoveryKey = (): boolean => copiedKey !== null
 
 export async function saveRecoveryKeyFile(win: BrowserWindow, key: string): Promise<void> {
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Зберегти ключ відновлення',
+    title: t('main.dialog.saveRecoveryKey'),
     defaultPath: 'zarubka-recovery-key.txt'
   })
   if (canceled || !filePath) return
-  await writePrivateFile(filePath, `Zarubka: ключ відновлення\n\n${key}\n`)
+  await writePrivateFile(filePath, `${t('main.dialog.recoveryKeyFile')}\n\n${key}\n`)
 }
 
 // paths come only from dialogs shown by main, never from the renderer
@@ -75,19 +76,22 @@ export async function importTextFiles(
   win: BrowserWindow
 ): Promise<{ projects: ProjectText[]; count: number }> {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Імпорт нотаток',
+    title: t('main.dialog.importNotes'),
     properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Текстові нотатки', extensions: ['md', 'txt', 'markdown'] }]
+    filters: [{ name: t('main.dialog.textNotes'), extensions: ['md', 'txt', 'markdown'] }]
   })
   if (canceled) return { projects: [], count: 0 }
   if (filePaths.length > MAX_TEXT_FILES)
-    throw new Error(`За раз можна імпортувати до ${MAX_TEXT_FILES} файлів`)
+    throw new Error(t('main.error.tooManyFiles', { max: MAX_TEXT_FILES }))
   // check every size before reading anything, then read one file at a time
   const sizes = await Promise.all(filePaths.map(async (p) => (await stat(p)).size))
   const tooBig = filePaths.find((_, i) => sizes[i] > MAX_TEXT_FILE_BYTES)
-  if (tooBig) throw new Error(`${basename(tooBig)}: файл більший за ${MAX_TEXT_FILE_BYTES / MB} МБ`)
+  if (tooBig)
+    throw new Error(
+      t('main.error.fileTooBig', { name: basename(tooBig), mb: MAX_TEXT_FILE_BYTES / MB })
+    )
   if (sizes.reduce((a, b) => a + b, 0) > MAX_IMPORT_BYTES)
-    throw new Error(`Разом файли більші за ${MAX_IMPORT_BYTES / MB} МБ`)
+    throw new Error(t('main.error.filesTooBig', { mb: MAX_IMPORT_BYTES / MB }))
   const projects: ProjectText[] = []
   for (const p of filePaths)
     projects.push(textFileToProject(basename(p), decodeText(await readFile(p))))
@@ -102,7 +106,7 @@ export async function trashImportedFiles(): Promise<void> {
 
 export async function pickEncryptedFile(win: BrowserWindow): Promise<string | null> {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Імпорт зашифрованого файлу',
+    title: t('main.dialog.importEncrypted'),
     properties: ['openFile'],
     filters: [{ name: 'Zarubka', extensions: ['zrbx', 'zrb'] }]
   })
@@ -149,7 +153,7 @@ export async function exportMarkdown(
   content: string
 ): Promise<boolean> {
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Експорт у Markdown',
+    title: t('main.dialog.exportMarkdown'),
     defaultPath: `${safeFileName(name)}.md`
   })
   if (canceled || !filePath) return false
@@ -165,7 +169,7 @@ export async function exportEncrypted(
   password: string
 ): Promise<boolean> {
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Експорт у зашифрований файл',
+    title: t('main.dialog.exportEncrypted'),
     defaultPath: `${safeFileName(name)}.zrbx`
   })
   if (canceled || !filePath) return false
@@ -175,7 +179,7 @@ export async function exportEncrypted(
 
 export async function pickBackupDir(win: BrowserWindow): Promise<string | null> {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Тека для автобекапу',
+    title: t('main.dialog.backupFolder'),
     properties: ['openDirectory', 'createDirectory']
   })
   return canceled ? null : filePaths[0]

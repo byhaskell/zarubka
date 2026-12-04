@@ -2,6 +2,7 @@ import { app, Menu, type MenuItemConstructorOptions, nativeImage, Tray } from 'e
 import { join } from 'node:path'
 import { isSubproject, orderedProjects } from '../shared/projects'
 import type { Project } from '../shared/types'
+import { t } from './i18n'
 
 type Actions = {
   show(): void
@@ -32,30 +33,39 @@ export function createTray(a: Actions): void {
   showTrayProjects(null)
 }
 
+type Entry = { id: string; label: string }
+
+/** What the menu shows; only ids and labels, since a project carries its whole note text. */
+let entries: Entry[] | null = null
+
 /** `null` while locked: project names are encrypted then. */
 export function showTrayProjects(projects: Project[] | null): void {
+  entries =
+    projects &&
+    orderedProjects(projects).map((p) => ({
+      id: p.id,
+      label: isSubproject(p, projects) ? `   › ${p.name}` : p.name
+    }))
+  refreshTray()
+}
+
+/** Rebuilds the menu in the current interface language. */
+export function refreshTray(): void {
   if (!tray) return
   const items: MenuItemConstructorOptions[] =
-    projects === null
-      ? [{ label: 'Розблокувати…', click: () => actions.show() }]
+    entries === null
+      ? [{ label: t('main.tray.unlock'), click: () => actions.show() }]
       : [
-          ...orderedProjects(projects).map((p) => {
-            // keep only the id in the closure: `p` carries the whole note text
-            const { id } = p
-            return {
-              label: isSubproject(p, projects) ? `   › ${p.name}` : p.name,
-              click: () => actions.openProject(id)
-            }
-          }),
-          ...(projects.length ? [{ type: 'separator' as const }] : []),
-          { label: 'Показати вікно', click: () => actions.show() },
-          { label: 'Заблокувати', click: () => actions.lock() }
+          ...entries.map(({ id, label }) => ({ label, click: () => actions.openProject(id) })),
+          ...(entries.length ? [{ type: 'separator' as const }] : []),
+          { label: t('main.tray.show'), click: () => actions.show() },
+          { label: t('main.tray.lock'), click: () => actions.lock() }
         ]
   tray.setContextMenu(
     Menu.buildFromTemplate([
       ...items,
       { type: 'separator' },
-      { label: 'Завершити', click: () => actions.quit() }
+      { label: t('main.tray.quit'), click: () => actions.quit() }
     ])
   )
 }

@@ -543,8 +543,11 @@ test('a pasted screenshot is stored in attachments and referenced in the note', 
   pasteImage()
   await waitFor(() => expect(project(store, 'app')?.content).toContain(`![](att:${ID})`))
   expect(store.data.attachments).toEqual({ [ID]: 'AAAA' })
-  expect(document.querySelector('img.att-image')?.getAttribute('src')).toBe(
-    'data:image/webp;base64,AAAA'
+  // the reference lands in the editor first; the image needs the next render with new attachments
+  await waitFor(() =>
+    expect(document.querySelector('img.att-image')?.getAttribute('src')).toBe(
+      'data:image/webp;base64,AAAA'
+    )
   )
 })
 

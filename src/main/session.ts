@@ -14,6 +14,7 @@ import {
 } from './vault/container'
 import { readContainer, writeContainer } from './vault/file'
 import { isVaultData } from './validate'
+import { currentLanguage } from './i18n'
 
 export type { VaultStatus }
 
@@ -43,7 +44,7 @@ export class Session {
 
   async setup(password: string): Promise<{ data: VaultData; recoveryKey: string }> {
     if (await readContainer(this.vaultPath)) throw new Error('Vault already exists')
-    const data = emptyVaultData()
+    const data = emptyVaultData(currentLanguage())
     const { container, dek, recoveryKey } = await createContainer(password, data)
     try {
       await this.persist(container)

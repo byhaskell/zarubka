@@ -28,7 +28,10 @@ vi.mock('../../src/main/files', () => ({
   saveRecoveryKeyFile: vi.fn(),
   trashImportedFiles: vi.fn()
 }))
-vi.mock('../../src/main/tray', () => ({ showTrayProjects: vi.fn() }))
+const tray = vi.hoisted(() => ({ showTrayProjects: vi.fn(), refreshTray: vi.fn() }))
+vi.mock('../../src/main/tray', () => tray)
+const i18n = vi.hoisted(() => ({ currentLanguage: () => 'uk', setLanguage: vi.fn(async () => {}) }))
+vi.mock('../../src/main/i18n', () => i18n)
 vi.mock('../../src/main/shortcut', () => ({
   globalShortcutState: vi.fn(),
   setGlobalShortcutEnabled: vi.fn()
@@ -139,4 +142,12 @@ test('the renderer cannot point backups at a folder it was not given', async () 
   expect(await call('pickBackupDir', trusted)).toBe('/Users/me/Backups')
   await call('backupNow', trusted, '/Users/me/Backups')
   expect(queueBackup).toHaveBeenCalledWith('/tmp/vault.zrb', '/Users/me/Backups', expect.any(Date))
+})
+
+test('a language switch is saved before the tray menu is rebuilt in it', async () => {
+  await call('setLanguage', trusted, 'en')
+  expect(i18n.setLanguage).toHaveBeenCalledWith('en')
+  expect(i18n.setLanguage.mock.invocationCallOrder[0]).toBeLessThan(
+    tray.refreshTray.mock.invocationCallOrder[0]
+  )
 })

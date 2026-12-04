@@ -36,6 +36,9 @@ vi.mock('electron', () => ({
   Tray: FakeTray
 }))
 
+// the language is switched in memory; prefs.json is not part of these tests
+vi.mock('../../src/main/prefs', () => ({ readPrefs: () => ({}), writePrefs: async () => {} }))
+
 const platform = process.platform
 const setPlatform = (value: string): void => {
   Object.defineProperty(process, 'platform', { value })
@@ -137,4 +140,41 @@ test('an empty vault has no stray separator above the window items', async () =>
   createTray(actions)
   showTrayProjects([])
   expect(labels()).toEqual(['Показати вікно', 'Заблокувати', 'separator', 'Завершити'])
+})
+
+test('the menu speaks the interface language and is rebuilt after a switch', async () => {
+  const { createTray, refreshTray, showTrayProjects } = await import('../../src/main/tray')
+  const { setLanguage } = await import('../../src/main/i18n')
+  createTray(actions)
+  await setLanguage('en')
+  refreshTray()
+  expect(labels()).toEqual(['Unlock…', 'separator', 'Quit'])
+  showTrayProjects([project('a', 'Alpha'), project('a1', 'Child', 'a')])
+  expect(labels()).toEqual([
+    'Alpha',
+    '   › Child',
+    'separator',
+    'Show window',
+    'Lock',
+    'separator',
+    'Quit'
+  ])
+  await setLanguage('uk')
+  refreshTray()
+  expect(labels()).toEqual([
+    'Alpha',
+    '   › Child',
+    'separator',
+    'Показати вікно',
+    'Заблокувати',
+    'separator',
+    'Завершити'
+  ])
+  click('   › Child')
+  expect(actions.openProject).toHaveBeenCalledWith('a1')
+})
+
+test('refreshing before the tray exists does nothing', async () => {
+  const { refreshTray } = await import('../../src/main/tray')
+  expect(() => refreshTray()).not.toThrow()
 })

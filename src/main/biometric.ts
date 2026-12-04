@@ -6,6 +6,7 @@ import { release } from 'node:os'
 import { join } from 'node:path'
 import { writePrivateFile } from './files'
 import { KEY_BYTES } from './vault/crypto'
+import { t } from './i18n'
 
 const keyPath = (): string => join(app.getPath('userData'), 'biometric.key')
 
@@ -85,7 +86,7 @@ export async function enableBiometric(dek: Buffer): Promise<void> {
     maxOutput: MAX_HELPER_OUTPUT
   })
   try {
-    if (code !== 0) throw new Error('Touch ID: ключ у Secure Enclave не створився')
+    if (code !== 0) throw new Error(t('main.touchId.sealFailed'))
     await writePrivateFile(keyPath(), out)
   } finally {
     out.fill(0)
@@ -98,7 +99,7 @@ export async function disableBiometric(): Promise<void> {
 
 export async function unlockDek(): Promise<Buffer | 'cancelled' | 'stale'> {
   const sealed = await readFile(keyPath())
-  const { code, out } = await runHelper(helperPath(), ['open', 'відкрити нотатки'], sealed, {
+  const { code, out } = await runHelper(helperPath(), ['open', t('main.touchId.reason')], sealed, {
     timeoutMs: OPEN_TIMEOUT_MS,
     maxOutput: MAX_HELPER_OUTPUT
   }).finally(() => sealed.fill(0))

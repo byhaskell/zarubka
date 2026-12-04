@@ -107,7 +107,7 @@ const tray = { createTray: vi.fn((_actions: TrayActions) => {}), showTrayProject
 vi.mock('../../src/main/tray', () => tray)
 const shortcut = { initGlobalShortcut: vi.fn((_toggle: () => void) => {}) }
 vi.mock('../../src/main/shortcut', () => shortcut)
-const i18n = { initLanguage: vi.fn() }
+const i18n = { initLanguage: vi.fn(), currentLanguage: () => 'uk' }
 vi.mock('../../src/main/i18n', () => i18n)
 type RegisterArgs = [Session, string, () => FakeWindow, () => void, (data: VaultData) => void]
 const ipc = { registerIpc: vi.fn((..._args: RegisterArgs) => {}) }

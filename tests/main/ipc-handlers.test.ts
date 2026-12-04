@@ -65,7 +65,7 @@ const biometric = {
   unlockDek: vi.fn(async (): Promise<Buffer | 'cancelled' | 'stale'> => 'cancelled')
 }
 vi.mock('../../src/main/biometric', () => biometric)
-const tray = { showTrayProjects: vi.fn() }
+const tray = { showTrayProjects: vi.fn(), refreshTray: vi.fn() }
 vi.mock('../../src/main/tray', () => tray)
 
 const { registerIpc } = await import('../../src/main/ipc')

@@ -76,7 +76,7 @@ test('searchProjects: case-insensitive, every match, empty query → []', () => 
 })
 
 test('tagCounts includes styled tags with 0 and counts blocks', () => {
-  expect(tagCounts([p('a #ідея\nb\n\nc #ідея #нове')], BUILTIN_TAGS)).toEqual(
+  expect(tagCounts([p('a #ідея\nb\n\nc #ідея #нове')], BUILTIN_TAGS.uk)).toEqual(
     expect.arrayContaining([
       { tag: 'доступи', count: 0 },
       { tag: 'ідея', count: 2 },
