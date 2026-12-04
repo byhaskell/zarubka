@@ -1,35 +1,26 @@
 :root {
-  --bg: #eef1f3;
-  --surface: #f8fafb;
-  --text: #1d2730;
-  --muted: #5f6e7a;
-  --border: #c9d2d9;
-  --accent: #2f6f5e;
-  --accent-text: #ffffff;
-  --amber: #b86a06;
+  --bg: #0b0f12;
+  --surface: #131a1f;
+  --text: #dbe4ea;
+  --muted: #8b99a5;
+  --border: #243039;
+  --accent: #6fb59d;
+  --accent-text: #0b1512;
+  --amber: #e0a043;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
   color: var(--text);
   background: var(--bg);
   line-height: 1.5;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161b20;
-    --surface: #1e252c;
-    --text: #d9e1e7;
-    --muted: #8a98a4;
-    --border: #2e3842;
-    --accent: #6fb59d;
-    --accent-text: #0f1a16;
-    --amber: #e0a043;
-  }
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
+  position: relative;
 }
 a {
   color: inherit;
@@ -39,6 +30,8 @@ a {
   outline-offset: 3px;
 }
 .wrap {
+  position: relative;
+  z-index: 1;
   width: min(1080px, 100% - 40px);
   margin: 0 auto;
 }
@@ -95,11 +88,15 @@ h1 span {
 }
 .downloads a {
   text-decoration: none;
+  transition: border-color 0.2s;
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 8px;
   padding: 10px 16px;
   font-weight: 500;
+}
+.downloads a:hover {
+  border-color: var(--accent);
 }
 .downloads a.primary {
   background: var(--accent);
@@ -113,6 +110,7 @@ h1 span {
   font-size: 14px;
 }
 .shot {
+  position: relative;
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
@@ -143,7 +141,7 @@ h1 span {
   color: var(--muted);
 }
 code {
-  font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+  font-family: var(--mono);
   font-size: 0.92em;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -171,7 +169,8 @@ code {
   list-style: none;
 }
 .pills li {
-  font-size: 13px;
+  font-family: var(--mono);
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
@@ -248,4 +247,120 @@ pre code {
   border: 0;
   padding: 0;
   background: none;
+}
+
+/* ciphertext effects (fx.js); without the script none of these classes appear */
+.cipher-field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: min(100vh, 900px);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+/* undoes the headline's own span rule (tag bar) for the word boxes inside it */
+.fx-word {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+}
+/* the headline waits for its decrypt; if fx.js never runs, it shows anyway */
+.fx h1 {
+  animation: fx-show 0s 1.2s both;
+}
+.fx h1.fx-live {
+  animation: none;
+}
+@keyframes fx-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  background-color: rgb(9 13 16 / 0.7);
+  backdrop-filter: blur(18px) saturate(0.4);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 1.6s var(--ease);
+}
+.open .veil {
+  clip-path: inset(100% 0 0 0);
+}
+.veil-label {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  font: 600 12px var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  background: rgb(0 0 0 / 0.45);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+/* the beam's bottom edge rides the veil's top edge */
+.scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 56px;
+  transform: translateY(-100%);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--accent) 22%, transparent)
+  );
+  border-bottom: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.open .scan {
+  animation: scan 1.6s var(--ease) forwards;
+}
+@keyframes scan {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx h1 {
+    animation: none;
+  }
+}
+@media print {
+  .cipher-field,
+  .veil,
+  .scan {
+    display: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }

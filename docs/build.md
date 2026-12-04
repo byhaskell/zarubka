@@ -106,7 +106,7 @@ The hashes must match. For v0.5.1 it is `4b59d7a0abbe29860e50cb13371d03929aa9070
 
 ## Download page
 
-The page lives in `site/`: English in `site/index.html`, Ukrainian in `site/uk/index.html`, shared styles in `site/style.css`. The **Pages** workflow publishes it on every change in `site/` (or manually: Actions → Pages → Run workflow).
+The page lives in `site/`: English in `site/index.html`, Ukrainian in `site/uk/index.html`, shared styles in `site/style.css` and the ciphertext effects in `site/fx.js` (no dependencies; turned off by `prefers-reduced-motion`, and the page reads in full without them). The **Pages** workflow publishes it on every change in `site/` (or manually: Actions → Pages → Run workflow).
 
 Before the first publish, enable GitHub Pages once: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 

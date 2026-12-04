@@ -6,10 +6,15 @@
     <title>Zarubka: зашифровані нотатки по проєктах</title>
     <meta
       name="description"
-      content="Зашифровані нотатки по проєктах для macOS, Windows і Linux: теги біля рядків, задачі, приховані паролі, Touch ID через Secure Enclave. Без хмари й телеметрії, з перевірюваними релізами."
+      content="Зашифровані нотатки по проєктах для macOS, Windows і Linux: теги біля рядків, задачі, скриншоти, приховані паролі, Touch ID через Secure Enclave. Без хмари й телеметрії, з перевірюваними релізами."
     />
     <link rel="icon" href="../icon.png" />
     <link rel="stylesheet" href="../style.css" />
+    <meta name="theme-color" content="#0b0f12" />
+    <script>
+      document.documentElement.classList.add('fx')
+    </script>
+    <script src="../fx.js" defer></script>
     <link rel="alternate" hreflang="en" href="https://byhaskell.github.io/zarubka/" />
     <link rel="alternate" hreflang="uk" href="https://byhaskell.github.io/zarubka/uk/" />
   </head>
@@ -100,14 +105,29 @@
           <h2>Паролі не світяться на екрані</h2>
           <p>
             У блоках <code>#доступи</code> значення сховані крапками й видні лише під курсором.
-            Кнопка <code>⧉</code> копіює значення, а через хвилину буфер обміну очищується.
+            Кнопка <code>⧉</code> копіює значення так, що історія буфера обміну його пропускає, а
+            через хвилину буфер очищується.
+          </p>
+        </div>
+        <div>
+          <h2>Скриншоти просто в нотатці</h2>
+          <p>
+            Вставте зображення через Cmd+V, і воно з'явиться під рядком, зашифроване разом із
+            текстом. У блоці <code>#доступи</code> воно розмите, доки не наведете курсор.
           </p>
         </div>
         <div>
           <h2>Експорт без зайвого</h2>
           <p>
-            Проєкт можна віддати як Markdown або як зашифрований файл. Блоки з доступами за
-            замовчуванням не потрапляють в експорт.
+            Проєкт можна віддати як Markdown або як зашифрований файл, разом зі скриншотами. Блоки з
+            доступами за замовчуванням не потрапляють в експорт.
+          </p>
+        </div>
+        <div>
+          <h2>Старі нотатки — з собою</h2>
+          <p>
+            Імпортуйте файли <code>.md</code> і <code>.txt</code> у UTF-8 чи Windows-1251: кожен
+            стає проєктом.
           </p>
         </div>
         <div>
@@ -250,7 +270,8 @@
         <p>
           Кожен інсталятор збирається в GitHub Actions з цього репозиторію після тестів і перевірки
           залежностей. До релізу додаються контрольні суми, SBOM (перелік усіх залежностей) і
-          атестація GitHub, що файл зібраний саме тут, а не підмінений.
+          атестація GitHub, що файл зібраний саме тут, а не підмінений. Перед публікацією
+          перевіряються підписи macOS застосунку і його Touch ID helper.
         </p>
         <pre><code>shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka</code></pre>

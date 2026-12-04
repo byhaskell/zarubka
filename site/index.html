@@ -6,10 +6,15 @@
     <title>Zarubka: encrypted notes, one per project</title>
     <meta
       name="description"
-      content="Encrypted per-project notes for macOS, Windows and Linux: line tags, tasks, hidden passwords, Touch ID via the Secure Enclave. No cloud, no telemetry, verifiable releases."
+      content="Encrypted per-project notes for macOS, Windows and Linux: line tags, tasks, screenshots, hidden passwords, Touch ID via the Secure Enclave. No cloud, no telemetry, verifiable releases."
     />
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css" />
+    <meta name="theme-color" content="#0b0f12" />
+    <script>
+      document.documentElement.classList.add('fx')
+    </script>
+    <script src="fx.js" defer></script>
     <link rel="alternate" hreflang="en" href="https://byhaskell.github.io/zarubka/" />
     <link rel="alternate" hreflang="uk" href="https://byhaskell.github.io/zarubka/uk/" />
   </head>
@@ -102,15 +107,29 @@
           <h2>Passwords stay off the screen</h2>
           <p>
             In <code>#доступи</code> blocks values are hidden behind dots and shown only under the
-            cursor. The <code>⧉</code> button copies a value, and the clipboard is cleared a minute
-            later.
+            cursor. The <code>⧉</code> button copies a value so that clipboard history skips it, and
+            the clipboard is cleared a minute later.
+          </p>
+        </div>
+        <div>
+          <h2>Screenshots right in the note</h2>
+          <p>
+            Paste an image with Cmd+V and it appears under its line, encrypted with the text. Inside
+            a <code>#доступи</code> block it stays blurred until you hover over it.
           </p>
         </div>
         <div>
           <h2>Export without the extras</h2>
           <p>
-            Share a project as Markdown or as an encrypted file. Credential blocks are left out of
-            the export by default.
+            Share a project as Markdown or as an encrypted file, screenshots included. Credential
+            blocks are left out of the export by default.
+          </p>
+        </div>
+        <div>
+          <h2>Bring your old notes</h2>
+          <p>
+            Import <code>.md</code> and <code>.txt</code> files, in UTF-8 or Windows-1251: each one
+            becomes a project.
           </p>
         </div>
         <div>
@@ -255,6 +274,7 @@
           Every installer is built in GitHub Actions from this repository after the tests and the
           dependency audit pass. Each release ships with checksums, an SBOM (a list of all
           dependencies) and a GitHub attestation that the file was built right here and not swapped.
+          Before publishing, the macOS signatures of the app and its Touch ID helper are checked.
         </p>
         <pre><code>shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka</code></pre>
