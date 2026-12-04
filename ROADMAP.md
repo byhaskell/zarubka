@@ -15,7 +15,10 @@ This plan describes what the project intends to do from December 2026 to the end
 
 - Unlocking with Windows Hello on Windows, like Touch ID on macOS.
 - Keep test coverage at 100%, including the interface.
-- An English interface.
+
+## Done
+
+- An English interface: every screen, dialog and menu in English or Ukrainian (0.7.0).
 
 ## Not planned
 
