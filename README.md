@@ -203,6 +203,15 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 gh attestation verify Zarubka-mac-arm64.dmg --repo byhaskell/zarubka
 ```
 
+### Code signing policy
+
+Windows installers are to be signed with free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org); until that certificate is issued, they are unsigned. Only installers built by this repository's [release workflow](.github/workflows/release.yml) from a commit on `main` that passed CI are submitted for signing, and each signing request is approved by hand.
+
+- Committers and reviewers: [byhaskell](https://github.com/byhaskell)
+- Approvers: [byhaskell](https://github.com/byhaskell)
+
+Privacy: Zarubka does not transfer any information to other networked systems; it never goes online (see [Access and security](#access-and-security)).
+
 ## Updating and uninstalling
 
 **Updating.** Zarubka never updates itself and never goes online. Download the new installer and install it over the old version: on macOS replace Zarubka in Applications, on Windows run the new `setup.exe`, on Linux replace the AppImage or install the new deb. The vault, settings and Touch ID key stay where they are, and a new version opens vaults created by older ones. What changed is in [CHANGELOG.md](CHANGELOG.md).

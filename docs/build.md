@@ -68,6 +68,17 @@ electron-builder re-signs the Touch ID helper together with the app, with the sa
 
 `com.apple.security.cs.disable-library-validation` in the [entitlements](../build/entitlements.mac.plist) stays: ad hoc and self-signed builds have no Team ID, and without it dyld refuses to load the Electron Framework. Notarization accepts it, so Developer ID builds use the same entitlements.
 
+## Windows signing
+
+Windows installers can be signed through [SignPath Foundation](https://signpath.org), free for open source projects. Until it is set up the release steps for it are skipped and the installer is unsigned (SmartScreen warns on first run).
+
+1. Apply at signpath.org with this repository; the code signing policy it asks for is in the README.
+2. In SignPath create the project `zarubka` with the signing policy `release-signing` and the artifact configuration `installer` that signs a single PE file (the NSIS `Zarubka-windows-setup.exe`), and link it to this GitHub repository as a trusted build system.
+3. Create a CI user with the submitter role and an API token for it.
+4. In the GitHub repository add the secret `SIGNPATH_API_TOKEN` (that token) and the variable `SIGNPATH_ORGANIZATION_ID`.
+
+From then on the Release workflow uploads the unsigned installer, waits for the signing request to be approved in SignPath, checks the Authenticode signature of the result and ships it instead.
+
 ## Touch ID
 
 Touch ID works through the [native/touchid.swift](../native/touchid.swift) helper: it creates a key in the Secure Enclave with the `biometryCurrentSet` flag and wraps the vault key with it. The wrapped key is stored in `biometric.key` in the app data folder. It can be unwrapped only on this Mac and only after a fingerprint. Keychain isn't used here, because Keychain with biometrics requires a provisioning profile from an Apple Developer ID.
