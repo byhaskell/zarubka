@@ -327,3 +327,16 @@ describe('import and export', () => {
     expect(trashed).toEqual([note])
   })
 })
+
+describe('interface language', () => {
+  test('is read and changed over IPC, and only to a known language', async () => {
+    expect(await call('getLanguage')).toBe('uk')
+    await call('setLanguage', 'en')
+    expect(await call('getLanguage')).toBe('en')
+    expect(JSON.parse(readFileSync(join(userData, 'prefs.json'), 'utf8')).language).toBe('en')
+    await expect(call('setLanguage', 'de')).rejects.toThrow('Invalid arguments')
+    await expect(call('setLanguage')).rejects.toThrow('Invalid arguments')
+    await expect(call('setLanguage', 'en', 1)).rejects.toThrow('Invalid arguments')
+    await call('setLanguage', 'uk')
+  })
+})

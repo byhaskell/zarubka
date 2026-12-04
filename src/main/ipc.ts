@@ -25,6 +25,8 @@ import type { Session } from './session'
 import { showTrayProjects } from './tray'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
+import { currentLanguage, setLanguage } from './i18n'
+import { isLanguage, type Language } from '../shared/i18n'
 import {
   isAbsolutePath,
   fitsInVault,
@@ -192,6 +194,12 @@ export function registerIpc(
     'setGlobalShortcut',
     ([enabled]) => isBoolean(enabled),
     (enabled: boolean) => setGlobalShortcutEnabled(enabled)
+  )
+  handle('getLanguage', none, () => currentLanguage())
+  handle(
+    'setLanguage',
+    (args) => args.length === 1 && isLanguage(args[0]),
+    (lang: Language) => setLanguage(lang)
   )
   handle('saveRecoveryKeyFile', strings(RK), (key: string) => saveRecoveryKeyFile(window(), key))
   handle('importTextFiles', none, () => importTextFiles(window()))

@@ -24,6 +24,8 @@ const api: ZarubkaApi = {
   backupNow: invoke('backupNow'),
   getGlobalShortcut: invoke('getGlobalShortcut'),
   setGlobalShortcut: invoke('setGlobalShortcut'),
+  getLanguage: invoke('getLanguage'),
+  setLanguage: invoke('setLanguage'),
   saveRecoveryKeyFile: invoke('saveRecoveryKeyFile'),
   importTextFiles: invoke('importTextFiles'),
   trashImportedFiles: invoke('trashImportedFiles'),

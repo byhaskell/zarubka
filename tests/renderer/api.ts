@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import type { Language } from '../../src/shared/i18n'
 import type { AppStatus, LockReason, VaultData, ZarubkaApi } from '../../src/shared/types'
 import { emptyVaultData } from '../../src/shared/types'
 
@@ -88,6 +89,8 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
     backupNow: vi.fn(async () => ({ at: DATE })),
     getGlobalShortcut: vi.fn(async () => ({ enabled: true, registered: true })),
     setGlobalShortcut: vi.fn(async (enabled: boolean) => ({ enabled, registered: enabled })),
+    getLanguage: vi.fn(async (): Promise<Language> => 'uk'),
+    setLanguage: vi.fn(async (_lang: Language) => {}),
     saveRecoveryKeyFile: vi.fn(async () => {}),
     importTextFiles: vi.fn(async () => ({
       projects: [{ name: 'notes', content: '- [ ] з файлу' }],

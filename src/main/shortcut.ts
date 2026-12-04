@@ -1,18 +1,10 @@
-import { app, globalShortcut } from 'electron'
-import { readFileSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { globalShortcut } from 'electron'
+import { readPrefs, writePrefs } from './prefs'
 
 export const SHORTCUT = 'CommandOrControl+Shift+Space'
 
-const prefsPath = (): string => join(app.getPath('userData'), 'prefs.json')
-
 function readEnabled(): boolean {
-  try {
-    return JSON.parse(readFileSync(prefsPath(), 'utf8')).globalShortcut !== false
-  } catch {
-    return true
-  }
+  return readPrefs().globalShortcut !== false
 }
 
 let toggle: () => void
@@ -35,6 +27,6 @@ export function globalShortcutState(): { enabled: boolean; registered: boolean }
 export async function setGlobalShortcutEnabled(
   enabled: boolean
 ): Promise<{ enabled: boolean; registered: boolean }> {
-  await writeFile(prefsPath(), JSON.stringify({ globalShortcut: enabled }))
+  await writePrefs({ globalShortcut: enabled })
   return apply(enabled)
 }

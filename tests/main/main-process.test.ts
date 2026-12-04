@@ -107,6 +107,8 @@ const tray = { createTray: vi.fn((_actions: TrayActions) => {}), showTrayProject
 vi.mock('../../src/main/tray', () => tray)
 const shortcut = { initGlobalShortcut: vi.fn((_toggle: () => void) => {}) }
 vi.mock('../../src/main/shortcut', () => shortcut)
+const i18n = { initLanguage: vi.fn() }
+vi.mock('../../src/main/i18n', () => i18n)
 type RegisterArgs = [Session, string, () => FakeWindow, () => void, (data: VaultData) => void]
 const ipc = { registerIpc: vi.fn((..._args: RegisterArgs) => {}) }
 vi.mock('../../src/main/ipc', () => ipc)
@@ -181,6 +183,10 @@ describe('start-up', () => {
     expect(roles).not.toContain('viewMenu')
     expect(registered()[1]).toBe(join(userData, 'vault.zrb'))
     expect(tray.createTray).toHaveBeenCalledOnce()
+    // the tray and the window show text, so the language is known before either exists
+    expect(i18n.initLanguage.mock.invocationCallOrder[0]).toBeLessThan(
+      tray.createTray.mock.invocationCallOrder[0]
+    )
     expect(shortcut.initGlobalShortcut).toHaveBeenCalledOnce()
     win().events.emit('ready-to-show')
     expect(win().show).toHaveBeenCalled()

@@ -1,3 +1,5 @@
+import type { Language } from './i18n'
+
 export type Project = {
   id: string
   name: string
@@ -102,6 +104,8 @@ export interface ZarubkaApi {
   /** Show/hide shortcut from any app; stored outside the vault so it works while locked. */
   getGlobalShortcut(): Promise<{ enabled: boolean; registered: boolean }>
   setGlobalShortcut(enabled: boolean): Promise<{ enabled: boolean; registered: boolean }>
+  getLanguage(): Promise<Language>
+  setLanguage(lang: Language): Promise<void>
   saveRecoveryKeyFile(key: string): Promise<void>
   importTextFiles(): Promise<{ projects: ProjectText[]; count: number }>
   trashImportedFiles(): Promise<void>

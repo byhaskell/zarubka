@@ -34,6 +34,8 @@ const INVOKED = [
   'backupStatus',
   'backupNow',
   'getGlobalShortcut',
+  'getLanguage',
+  'setLanguage',
   'setGlobalShortcut',
   'saveRecoveryKeyFile',
   'importTextFiles',

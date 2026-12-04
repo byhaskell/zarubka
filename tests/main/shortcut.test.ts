@@ -61,3 +61,12 @@ test('a shortcut taken by another app is reported as not registered', async () =
   registerWorks = false
   expect(await setGlobalShortcutEnabled(true)).toEqual({ enabled: true, registered: false })
 })
+
+test('turning the shortcut on or off keeps the chosen language', async () => {
+  writeFileSync(prefs(), '{"language":"en"}')
+  await setGlobalShortcutEnabled(false)
+  expect(JSON.parse(readFileSync(prefs(), 'utf8'))).toEqual({
+    language: 'en',
+    globalShortcut: false
+  })
+})

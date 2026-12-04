@@ -9,6 +9,7 @@ import { Session } from './session'
 import type { LockReason } from '../shared/types'
 import { createTray } from './tray'
 import { initGlobalShortcut } from './shortcut'
+import { initLanguage } from './i18n'
 import { createLockRequester } from './autoLock'
 
 let mainWindow: BrowserWindow | null = null
@@ -124,6 +125,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
+    initLanguage()
     // the default menu has Reload, which drops unsaved text and desyncs the lock screen from main
     if (app.isPackaged)
       Menu.setApplicationMenu(
