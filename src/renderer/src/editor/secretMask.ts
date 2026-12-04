@@ -12,6 +12,9 @@ import i18n from '../i18n'
 
 const setHoverLine = StateEffect.define<number | null>()
 
+/** Dispatch after the interface language changed: widgets with text are rebuilt. */
+export const languageChanged = StateEffect.define<null>()
+
 const secrets = StateField.define<SecretRange[]>({
   create: (state) => secretRanges(state.doc.toString()),
   update: (value, tr) => (tr.docChanged ? secretRanges(tr.state.doc.toString()) : value)
@@ -41,19 +44,20 @@ class Dots extends WidgetType {
 class CopyButton extends WidgetType {
   constructor(
     readonly value: string,
+    readonly label: string,
     readonly onCopy: (value: string) => Promise<void>
   ) {
     super()
   }
   eq(other: CopyButton): boolean {
-    return other.value === this.value
+    return other.value === this.value && other.label === this.label
   }
   toDOM(): HTMLElement {
     const el = document.createElement('button')
     el.className = 'zr-copy'
     el.type = 'button'
-    el.title = i18n.t('editor.copyValue')
-    el.setAttribute('aria-label', el.title)
+    el.title = this.label
+    el.setAttribute('aria-label', this.label)
     el.textContent = '⧉'
     el.addEventListener('mousedown', (e) => {
       e.preventDefault()
@@ -74,6 +78,7 @@ function build(view: EditorView, onCopy: (value: string) => Promise<void>): Deco
   const { state } = view
   const cursorLines = new Set(state.selection.ranges.map((r) => state.doc.lineAt(r.head).number))
   const hovered = state.field(hoverLine)
+  const label = i18n.t('editor.copyValue')
   const builder = new RangeSetBuilder<Decoration>()
   for (const s of state.field(secrets)) {
     const line = state.doc.line(s.line + 1)
@@ -82,7 +87,7 @@ function build(view: EditorView, onCopy: (value: string) => Promise<void>): Deco
     builder.add(
       line.to,
       line.to,
-      Decoration.widget({ widget: new CopyButton(s.value, onCopy), side: 1 })
+      Decoration.widget({ widget: new CopyButton(s.value, label, onCopy), side: 1 })
     )
   }
   return builder.finish()
@@ -98,7 +103,9 @@ export function secretMask(onCopy: (value: string) => Promise<void>): Extension 
       }
       update(u: ViewUpdate): void {
         const hoverChanged = u.startState.field(hoverLine) !== u.state.field(hoverLine)
-        if (u.docChanged || u.selectionSet || hoverChanged) this.decorations = build(u.view, onCopy)
+        const relabel = u.transactions.some((t) => t.effects.some((e) => e.is(languageChanged)))
+        if (u.docChanged || u.selectionSet || hoverChanged || relabel)
+          this.decorations = build(u.view, onCopy)
       }
     },
     {

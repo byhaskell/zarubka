@@ -1,6 +1,6 @@
 import { markdown } from '@codemirror/lang-markdown'
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
@@ -8,10 +8,11 @@ import { addTaskMarker, lineTags, toggleTagOnLine } from '../../../shared/tags'
 import { attachmentRef } from '../../../shared/attachments'
 import type { Attachments, TagStyle } from '../../../shared/types'
 import { attachmentImages, setAttachments } from '../editor/attachments'
-import { secretMask } from '../editor/secretMask'
+import { languageChanged, secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
 import { ImageOverlay } from './ImageOverlay'
+import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 
 type Props = {
@@ -28,6 +29,9 @@ type Props = {
 }
 
 const FLASH_MS = 1500
+
+const searchPhrases = (lng: string): Extension =>
+  EditorState.phrases.of(i18n.t('editor.search', { lng, returnObjects: true }))
 
 /** Text wins when both are on the clipboard: Office and browsers put a picture of copied text there too. */
 function pastedImage(data: DataTransfer | null): File | undefined {
@@ -59,6 +63,8 @@ export function Editor(props: Props): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const [markdownCompartment] = useState(() => new Compartment())
+  const [phrasesCompartment] = useState(() => new Compartment())
+  const { language } = useTranslation().i18n
   const latest = useRef(props)
   const [menu, setMenu] = useState<{ line: number; x: number; y: number } | null>(null)
   const [openImage, setOpenImage] = useState<string | null>(null)
@@ -79,7 +85,7 @@ export function Editor(props: Props): React.JSX.Element {
         search({ top: true }),
         highlightSelectionMatches(),
         keymap.of(searchKeymap),
-        EditorState.phrases.of(i18n.t('editor.search', { returnObjects: true })),
+        phrasesCompartment.of(searchPhrases(i18n.language)),
         secretMask((value) => window.zarubka.copySecret(value)),
         attachmentImages(setOpenImage),
         EditorView.domEventHandlers({
@@ -96,7 +102,7 @@ export function Editor(props: Props): React.JSX.Element {
     })
     view.current = v
     return () => v.destroy()
-  }, [markdownCompartment])
+  }, [markdownCompartment, phrasesCompartment])
 
   useEffect(() => {
     const v = view.current
@@ -113,6 +119,13 @@ export function Editor(props: Props): React.JSX.Element {
   useEffect(() => {
     view.current?.dispatch({ effects: refreshStyles.of(props.styles) })
   }, [props.styles])
+
+  // reconfigured in place: a new editor would lose the undo history
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: [phrasesCompartment.reconfigure(searchPhrases(language)), languageChanged.of(null)]
+    })
+  }, [language, phrasesCompartment])
 
   useEffect(() => {
     view.current?.dispatch({ effects: setAttachments.of(props.attachments) })

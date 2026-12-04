@@ -18,6 +18,7 @@ import {
 import { lineTags, TAG_RE, taskState, toggleTask } from '../../../shared/tags'
 import type { TagStyle } from '../../../shared/types'
 import i18n from '../i18n'
+import { languageChanged } from './secretMask'
 
 type Options = {
   styles: () => TagStyle[]
@@ -54,13 +55,19 @@ class NotchMarker extends GutterMarker {
   constructor(
     readonly kind: 'open' | 'done' | 'tag' | 'bar',
     readonly icon: string,
-    readonly color: string
+    readonly color: string,
+    readonly title = ''
   ) {
     super()
   }
 
   eq(other: NotchMarker): boolean {
-    return other.kind === this.kind && other.icon === this.icon && other.color === this.color
+    return (
+      other.kind === this.kind &&
+      other.icon === this.icon &&
+      other.color === this.color &&
+      other.title === this.title
+    )
   }
 
   toDOM(): Node {
@@ -68,7 +75,7 @@ class NotchMarker extends GutterMarker {
     el.className = `zr-mark zr-mark-${this.kind}`
     el.style.setProperty('--tag-color', this.color)
     el.textContent = this.icon
-    if (this.kind === 'open' || this.kind === 'done') el.title = i18n.t('editor.toggleTask')
+    if (this.title) el.title = this.title
     return el
   }
 }
@@ -80,7 +87,13 @@ function notchGutter(opts: Options): Extension {
     lineMarker(view, block) {
       const info = lineInfoAt(view.state.doc, view.state.doc.lineAt(block.from).number)
       const styles = opts.styles()
-      if (info.task) return new NotchMarker(info.task, info.task === 'open' ? '☐' : '☑', '')
+      if (info.task)
+        return new NotchMarker(
+          info.task,
+          info.task === 'open' ? '☐' : '☑',
+          '',
+          i18n.t('editor.toggleTask')
+        )
       if (info.tag) {
         const style = styles.find((s) => s.name === info.tag)
         return new NotchMarker('tag', style?.icon ?? '#', colorOf(styles, info.tag))
@@ -89,7 +102,10 @@ function notchGutter(opts: Options): Extension {
       return null
     },
     lineMarkerChange: (u) =>
-      u.docChanged || u.transactions.some((t) => t.effects.some((e) => e.is(refreshStyles))),
+      u.docChanged ||
+      u.transactions.some((t) =>
+        t.effects.some((e) => e.is(refreshStyles) || e.is(languageChanged))
+      ),
     initialSpacer: () => new NotchMarker('tag', '☐', ''),
     domEventHandlers: {
       mousedown(view, block, event) {

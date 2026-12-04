@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { Editor } from '../../src/renderer/src/components/Editor'
+import i18n from '../../src/renderer/src/i18n'
 import type { Attachments, TagStyle } from '../../src/shared/types'
 import { emptyVaultData, MAX_TAG_CHARS } from '../../src/shared/types'
 import { installApi } from './api'
@@ -520,4 +521,28 @@ test('an image cannot be dragged out of the editor', () => {
   installApi()
   render(<Harness initial={`![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)
   expect(images()[0].getAttribute('draggable')).toBe('false')
+})
+
+test('a language switch relabels the editor without losing the text or undo', async () => {
+  installApi()
+  render(<Harness initial={`- [ ] task\nhost #доступи\npass: x\n![](att:${ID})`} />)
+  const view = editorView()
+  act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: '\ntyped' } }))
+  fireEvent.keyDown(view.contentDOM, { key: 'f', ctrlKey: true })
+  expect(screen.getByPlaceholderText('Знайти')).toBeTruthy()
+
+  await act(async () => {
+    await i18n.changeLanguage('en')
+  })
+  expect(screen.getAllByRole('button', { name: 'Copy value' }).length).toBeGreaterThan(0)
+  expect(screen.getByText('Image not found')).toBeTruthy()
+  expect(screen.getByPlaceholderText('Find')).toBeTruthy()
+  expect(document.querySelector('.zr-mark-open')?.getAttribute('title')).toBe(
+    'Mark done / not done'
+  )
+  expect(editorView()).toBe(view)
+  expect(view.state.doc.toString().endsWith('\ntyped')).toBe(true)
+
+  fireEvent.keyDown(view.contentDOM, { key: 'z', ctrlKey: true })
+  expect(view.state.doc.toString()).toBe(`- [ ] task\nhost #доступи\npass: x\n![](att:${ID})`)
 })

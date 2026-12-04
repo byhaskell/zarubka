@@ -10,7 +10,7 @@ import { attachmentIds } from '../../../shared/attachments'
 import { isSecretTag } from '../../../shared/secrets'
 import { tagBlocks } from '../../../shared/tags'
 import type { Attachments } from '../../../shared/types'
-import { hoverLine } from './secretMask'
+import { hoverLine, languageChanged } from './secretMask'
 import i18n from '../i18n'
 
 export const setAttachments = StateEffect.define<Attachments>()
@@ -27,19 +27,22 @@ class ImageWidget extends WidgetType {
   constructor(
     readonly src: string | null,
     readonly blurred: boolean,
+    readonly missing: string,
     readonly onOpen: (src: string) => void
   ) {
     super()
   }
   eq(other: ImageWidget): boolean {
-    return other.src === this.src && other.blurred === this.blurred
+    return (
+      other.src === this.src && other.blurred === this.blurred && other.missing === this.missing
+    )
   }
   toDOM(view: EditorView): HTMLElement {
     const { src, onOpen } = this
     if (src === null) {
       const el = document.createElement('div')
       el.className = 'att-missing'
-      el.textContent = i18n.t('editor.imageMissing')
+      el.textContent = this.missing
       return el
     }
     const el = document.createElement('img')
@@ -68,13 +71,14 @@ function build(state: EditorState, onOpen: (src: string) => void): DecorationSet
   const secret = secretLines(state.doc.toString())
   const cursorLines = new Set(state.selection.ranges.map((r) => state.doc.lineAt(r.head).number))
   const hovered = state.field(hoverLine)
+  const missing = i18n.t('editor.imageMissing')
   const builder = new RangeSetBuilder<Decoration>()
   for (let n = 1; n <= state.doc.lines; n++) {
     const line = state.doc.line(n)
     const blurred = secret.has(n) && !cursorLines.has(n) && hovered !== n
     for (const id of attachmentIds(line.text)) {
       const src = id in all ? `data:image/webp;base64,${all[id]}` : null
-      const widget = new ImageWidget(src, blurred, onOpen)
+      const widget = new ImageWidget(src, blurred, missing, onOpen)
       builder.add(line.to, line.to, Decoration.widget({ widget, block: true, side: 1 }))
     }
   }
@@ -91,7 +95,7 @@ export function attachmentImages(onOpen: (src: string) => void): Extension {
         tr.docChanged ||
         tr.selection !== undefined ||
         tr.startState.field(hoverLine) !== tr.state.field(hoverLine) ||
-        tr.effects.some((e) => e.is(setAttachments))
+        tr.effects.some((e) => e.is(setAttachments) || e.is(languageChanged))
       return changed ? build(tr.state, onOpen) : value
     },
     provide: (f) => EditorView.decorations.from(f)
