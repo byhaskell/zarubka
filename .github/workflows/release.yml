@@ -204,6 +204,7 @@ jobs:
         run: |
           awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p = ($2 == v)} p' CHANGELOG.md > notes.md
           test -s notes.md
+          printf '\n[Code signing policy](https://github.com/byhaskell/zarubka#code-signing-policy)\n' >> notes.md
           gh release create "$GITHUB_REF_NAME" installers/* --verify-tag --notes-file notes.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
