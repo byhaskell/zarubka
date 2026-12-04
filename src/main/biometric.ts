@@ -31,7 +31,8 @@ export function runHelper(
   limits: { timeoutMs: number; maxOutput: number }
 ): Promise<{ code: number | null; out: Buffer }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args)
+    // nothing reads stderr: an open pipe there would block a chatty helper until the timeout
+    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'ignore'] })
     const chunks: Buffer[] = []
     let size = 0
     let settled = false
@@ -41,6 +42,7 @@ export function runHelper(
       settled = true
       clearTimeout(timer)
       child.stdout.off('data', onData)
+      child.stdout.destroy()
       finish()
       for (const c of chunks) c.fill(0)
       chunks.length = 0
@@ -82,8 +84,12 @@ export async function enableBiometric(dek: Buffer): Promise<void> {
     timeoutMs: SEAL_TIMEOUT_MS,
     maxOutput: MAX_HELPER_OUTPUT
   })
-  if (code !== 0) throw new Error('Touch ID: ключ у Secure Enclave не створився')
-  await writePrivateFile(keyPath(), out)
+  try {
+    if (code !== 0) throw new Error('Touch ID: ключ у Secure Enclave не створився')
+    await writePrivateFile(keyPath(), out)
+  } finally {
+    out.fill(0)
+  }
 }
 
 export async function disableBiometric(): Promise<void> {
@@ -91,12 +97,11 @@ export async function disableBiometric(): Promise<void> {
 }
 
 export async function unlockDek(): Promise<Buffer | 'cancelled' | 'stale'> {
-  const { code, out } = await runHelper(
-    helperPath(),
-    ['open', 'відкрити нотатки'],
-    await readFile(keyPath()),
-    { timeoutMs: OPEN_TIMEOUT_MS, maxOutput: MAX_HELPER_OUTPUT }
-  )
+  const sealed = await readFile(keyPath())
+  const { code, out } = await runHelper(helperPath(), ['open', 'відкрити нотатки'], sealed, {
+    timeoutMs: OPEN_TIMEOUT_MS,
+    maxOutput: MAX_HELPER_OUTPUT
+  }).finally(() => sealed.fill(0))
   if (code === 0 && out.length === KEY_BYTES) return out
   out.fill(0)
   if (code === HELPER_CANCELLED) return 'cancelled'
