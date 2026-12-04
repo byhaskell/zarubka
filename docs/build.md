@@ -42,7 +42,31 @@ If the `CSC_LINK` secret is set, CI signs the build with the "Zarubka Self-Signe
 
 Neither option removes the Gatekeeper warning on first launch: that requires a paid Apple Developer ID and notarization.
 
-`com.apple.security.cs.disable-library-validation` in the [entitlements](../build/entitlements.mac.plist) stays: ad hoc and self-signed builds have no Team ID, and without it dyld refuses to load the Electron Framework.
+### Developer ID and notarization (public releases)
+
+The release workflow switches to Developer ID signing and notarization once these are set in the repository settings:
+
+- secret `CSC_LINK`: the "Developer ID Application" certificate with its private key, as a base64 `.p12`; secret `CSC_KEY_PASSWORD`: its password;
+- variable `MAC_IDENTITY`: the certificate name, e.g. `Developer ID Application: Your Name (TEAMID)`;
+- secrets for notarization with an App Store Connect API key (Users and Access → Integrations → Team Keys, role Developer): `APPLE_API_KEY_P8` (the contents of the downloaded `.p8` file), `APPLE_API_KEY_ID` (Key ID), `APPLE_API_ISSUER` (Issuer ID).
+
+With `APPLE_API_KEY_P8` set, CI notarizes and staples each `.app` before packing the DMG; it stops with an error if the key is set without a certificate. Locally nothing changes: `electron-builder.yml` keeps the ad hoc identity and `notarize: false`, so `npm run build:mac` needs no certificates. To notarize a local build, pass `-c.mac.identity="…" -c.mac.notarize=true` with `APPLE_API_KEY` (path to the `.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` in the environment.
+
+### Checking the signature
+
+After packaging, CI checks both `.app` bundles (`dist/mac/` and `dist/mac-arm64/`) and fails the release if any check fails:
+
+```bash
+codesign --verify --deep --strict --verbose=2 dist/mac-arm64/Zarubka.app
+codesign --verify --strict --verbose=2 dist/mac-arm64/Zarubka.app/Contents/Resources/touchid/zarubka-touchid
+codesign --display --verbose=2 dist/mac-arm64/Zarubka.app/Contents/Resources/touchid/zarubka-touchid  # same TeamIdentifier as the app, flags include runtime
+xcrun stapler validate dist/mac-arm64/Zarubka.app                     # notarized builds only
+spctl --assess --type execute --verbose=2 dist/mac-arm64/Zarubka.app  # notarized builds only
+```
+
+electron-builder re-signs the Touch ID helper together with the app, with the same identity, hardened runtime and the inherited entitlements, so it needs no separate signing step.
+
+`com.apple.security.cs.disable-library-validation` in the [entitlements](../build/entitlements.mac.plist) stays: ad hoc and self-signed builds have no Team ID, and without it dyld refuses to load the Electron Framework. Notarization accepts it, so Developer ID builds use the same entitlements.
 
 ## Touch ID
 

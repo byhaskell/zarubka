@@ -43,14 +43,49 @@ jobs:
           if [ -z "$CSC_LINK" ]; then
             unset CSC_LINK CSC_KEY_PASSWORD
           else
-            args=(-c.mac.identity="Zarubka Self-Signed")
+            args=(-c.mac.identity="${MAC_IDENTITY:-Zarubka Self-Signed}")
           fi
+          if [ "$RUNNER_OS" = macOS ] && [ -n "$APPLE_API_KEY_P8" ]; then
+            if [ -z "$CSC_LINK" ]; then
+              echo "::error::notarization needs a Developer ID certificate in CSC_LINK"
+              exit 1
+            fi
+            # notarytool reads the App Store Connect key from a file
+            export APPLE_API_KEY="$RUNNER_TEMP/apple-api-key.p8"
+            (umask 077 && printf '%s' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY")
+            args+=(-c.mac.notarize=true)
+          fi
+          unset APPLE_API_KEY_P8
           npx electron-builder ${{ matrix.target }} --publish never "${args[@]}"
         env:
-          # the same self-signed certificate across versions keeps Touch ID working after updates
+          # the same certificate across versions keeps the app's signature identity stable
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
+          # "Developer ID Application: Name (TEAMID)" for public releases; unset = self-signed
+          MAC_IDENTITY: ${{ vars.MAC_IDENTITY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      - name: Verify macOS signatures
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          team() { codesign --display --verbose=2 "$1" 2>&1 | grep '^TeamIdentifier='; }
+          for app in dist/mac/Zarubka.app dist/mac-arm64/Zarubka.app; do
+            helper="$app/Contents/Resources/touchid/zarubka-touchid"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign --verify --strict --verbose=2 "$helper"
+            # the helper must be re-signed with the app: same team, hardened runtime
+            [ "$(team "$helper")" = "$(team "$app")" ]
+            codesign --display --verbose=2 "$helper" 2>&1 | grep -q '^CodeDirectory.*flags=.*runtime'
+            if [ "$NOTARIZED" = true ]; then
+              xcrun stapler validate "$app"
+              spctl --assess --type execute --verbose=2 "$app"
+            fi
+          done
+        env:
+          NOTARIZED: ${{ secrets.APPLE_API_KEY_P8 != '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers-${{ matrix.os }}
