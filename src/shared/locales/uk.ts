@@ -240,6 +240,26 @@ export const uk = {
     }
   },
   main: {
+    menu: {
+      about: 'Про Zarubka',
+      services: 'Служби',
+      hide: 'Сховати Zarubka',
+      hideOthers: 'Сховати інші',
+      showAll: 'Показати всі',
+      quit: 'Завершити Zarubka',
+      edit: 'Редагувати',
+      undo: 'Відмінити',
+      redo: 'Повторити',
+      cut: 'Вирізати',
+      copy: 'Копіювати',
+      paste: 'Вставити',
+      selectAll: 'Вибрати все',
+      window: 'Вікно',
+      minimize: 'Згорнути',
+      zoom: 'Масштабувати',
+      front: 'Усі вікна наперед',
+      close: 'Закрити вікно'
+    },
     tray: {
       unlock: 'Розблокувати…',
       show: 'Показати вікно',

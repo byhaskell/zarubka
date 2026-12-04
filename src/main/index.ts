@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, powerMonitor } from 'electron'
+import { app, BrowserWindow, powerMonitor } from 'electron'
 import { chmodSync } from 'node:fs'
 import { join } from 'node:path'
 import { clearCopiedRecoveryKey, hasCopiedRecoveryKey } from './files'
@@ -10,6 +10,7 @@ import type { LockReason } from '../shared/types'
 import { createTray } from './tray'
 import { initGlobalShortcut } from './shortcut'
 import { initLanguage } from './i18n'
+import { installAppMenu } from './menu'
 import { createLockRequester } from './autoLock'
 
 let mainWindow: BrowserWindow | null = null
@@ -126,15 +127,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     initLanguage()
-    // the default menu has Reload, which drops unsaved text and desyncs the lock screen from main
-    if (app.isPackaged)
-      Menu.setApplicationMenu(
-        Menu.buildFromTemplate([
-          ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
-          { role: 'editMenu' },
-          { role: 'windowMenu' }
-        ])
-      )
+    if (app.isPackaged) installAppMenu()
     const dataDir = app.getPath('userData')
     // holds the vault and the Touch ID key: no other user needs to even list it
     if (process.platform !== 'win32') chmodSync(dataDir, 0o700)

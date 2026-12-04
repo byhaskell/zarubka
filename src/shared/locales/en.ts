@@ -242,6 +242,26 @@ export const en: Translation = {
     }
   },
   main: {
+    menu: {
+      about: 'About Zarubka',
+      services: 'Services',
+      hide: 'Hide Zarubka',
+      hideOthers: 'Hide Others',
+      showAll: 'Show All',
+      quit: 'Quit Zarubka',
+      edit: 'Edit',
+      undo: 'Undo',
+      redo: 'Redo',
+      cut: 'Cut',
+      copy: 'Copy',
+      paste: 'Paste',
+      selectAll: 'Select All',
+      window: 'Window',
+      minimize: 'Minimize',
+      zoom: 'Zoom',
+      front: 'Bring All to Front',
+      close: 'Close Window'
+    },
     tray: {
       unlock: 'Unlock…',
       show: 'Show window',

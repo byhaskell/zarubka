@@ -23,6 +23,7 @@ import {
 } from './files'
 import type { Session } from './session'
 import { refreshTray, showTrayProjects } from './tray'
+import { refreshAppMenu } from './menu'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 import { currentLanguage, setLanguage } from './i18n'
@@ -202,6 +203,7 @@ export function registerIpc(
     async (lang: Language) => {
       await setLanguage(lang)
       refreshTray()
+      refreshAppMenu()
     }
   )
   handle('saveRecoveryKeyFile', strings(RK), (key: string) => saveRecoveryKeyFile(window(), key))

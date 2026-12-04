@@ -34,6 +34,7 @@ Zarubka is an Electron app made of three parts that run in different processes w
 | `biometric.ts` | running the Touch ID helper and storing the key it wraps (`biometric.key`) |
 | `autoLock.ts` | the lock request to the interface and a forced lock if it doesn't respond within 15 s |
 | `tray.ts`, `shortcut.ts` | the tray icon with projects, the global shortcut (settings in `prefs.json`, outside the vault) |
+| `menu.ts` | the app menu of a packaged build in the interface language, without the default Reload |
 | `prefs.ts`, `i18n.ts` | reading and merging `prefs.json`; the interface language: the saved choice, else the first of the system languages that is Ukrainian or English, else English |
 
 ## Preload (`src/preload`)
@@ -46,7 +47,7 @@ Exposes the `window.zarubka` object (`ZarubkaApi` in `src/shared/types.ts`) to t
 - `Workspace.tsx`: the workspace: sidebar, project editor, task, tag and search lists, trash, settings, import and export dialogs.
 - `components/Editor.tsx` and `editor/`: CodeMirror with tag and task markers next to lines, masking of values in `#secrets` and `#доступи` blocks, and jumping to a line; on a language switch it relabels its widgets in place, keeping the text and undo history.
 - `useAutosave.ts`: saving a second after the last change; `useIdleLock.ts`: the inactivity timer.
-- `i18n.ts`: the interface's i18next instance. Before the first render it asks main for the language (`getLanguage`); the УКР · ENG switch calls `setLanguage`, which saves the choice and rebuilds the tray menu, then switches the window.
+- `i18n.ts`: the interface's i18next instance. Before the first render it asks main for the language (`getLanguage`); the УКР · ENG switch calls `setLanguage`, which saves the choice and rebuilds the tray and app menus, then switches the window.
 
 ## Shared code (`src/shared`)
 

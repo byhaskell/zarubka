@@ -109,6 +109,8 @@ const shortcut = { initGlobalShortcut: vi.fn((_toggle: () => void) => {}) }
 vi.mock('../../src/main/shortcut', () => shortcut)
 const i18n = { initLanguage: vi.fn(), currentLanguage: () => 'uk' }
 vi.mock('../../src/main/i18n', () => i18n)
+const appMenu = { installAppMenu: vi.fn() }
+vi.mock('../../src/main/menu', () => appMenu)
 type RegisterArgs = [Session, string, () => FakeWindow, () => void, (data: VaultData) => void]
 const ipc = { registerIpc: vi.fn((..._args: RegisterArgs) => {}) }
 vi.mock('../../src/main/ipc', () => ipc)
@@ -178,9 +180,11 @@ describe('start-up', () => {
     expect(win().setContentProtection).toHaveBeenCalledWith(true)
     expect(win().loadFile).toHaveBeenCalledWith(expect.stringMatching(/renderer[\\/]index\.html$/))
     expect(win().loadURL).not.toHaveBeenCalled()
-    expect(Menu.setApplicationMenu).toHaveBeenCalledOnce()
-    const roles = (Menu.buildFromTemplate.mock.calls[0][0] as { role: string }[]).map((m) => m.role)
-    expect(roles).not.toContain('viewMenu')
+    expect(appMenu.installAppMenu).toHaveBeenCalledOnce()
+    // the menu is labelled, so the language is known first
+    expect(i18n.initLanguage.mock.invocationCallOrder[0]).toBeLessThan(
+      appMenu.installAppMenu.mock.invocationCallOrder[0]
+    )
     expect(registered()[1]).toBe(join(userData, 'vault.zrb'))
     expect(tray.createTray).toHaveBeenCalledOnce()
     // the tray and the window show text, so the language is known before either exists
@@ -213,7 +217,7 @@ describe('start-up', () => {
     await start()
     expect(win().loadURL).toHaveBeenCalledWith('http://localhost:5173')
     expect(win().options).toMatchObject({ webPreferences: { devTools: true } })
-    expect(Menu.setApplicationMenu).not.toHaveBeenCalled()
+    expect(appMenu.installAppMenu).not.toHaveBeenCalled()
   })
 })
 
@@ -223,20 +227,6 @@ describe('start-up per system', () => {
     Object.defineProperty(process, 'platform', { value })
   }
   afterEach(() => setPlatform(platform))
-
-  test('on macOS the menu starts with the app menu', async () => {
-    setPlatform('darwin')
-    await start()
-    const roles = (Menu.buildFromTemplate.mock.calls[0][0] as { role: string }[]).map((m) => m.role)
-    expect(roles).toEqual(['appMenu', 'editMenu', 'windowMenu'])
-  })
-
-  test('outside macOS the menu has no app menu', async () => {
-    setPlatform('linux')
-    await start()
-    const roles = (Menu.buildFromTemplate.mock.calls[0][0] as { role: string }[]).map((m) => m.role)
-    expect(roles).toEqual(['editMenu', 'windowMenu'])
-  })
 
   // a real Windows reports no POSIX modes, so only a simulated one can show them unchanged
   test.skipIf(process.platform === 'win32')(
