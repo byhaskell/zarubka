@@ -43,13 +43,13 @@
 
 Each project is one continuous text, like a plain md or txt file. You can tag individual lines ("credentials", "idea", anything you like) or turn them into tasks, then see every task or every credential across all projects in one click. Notes are stored only on your computer and are encrypted. No cloud, no accounts, no telemetry.
 
-> The app interface is in Ukrainian. Below, menu items are given in English with the Ukrainian label in parentheses, so you can find them in the app.
+> The interface speaks English or Ukrainian. It follows the system language, and the УКР · ENG switch at the bottom of the sidebar or on the sign-in screen changes it at once.
 
 ## Why use it
 
-- **Tags next to lines.** `#доступи` ("credentials") next to a server name tags the whole block down to the next empty line. Clicking a tag shows such blocks from all projects.
+- **Tags next to lines.** `#secrets` next to a server name tags the whole block down to the next empty line. Clicking a tag shows such blocks from all projects.
 - **Tasks right in the text.** `- [ ]` becomes a checkbox, and the Tasks list gathers everything open from all projects and subprojects.
-- **Passwords stay off the screen.** Values in `#доступи` blocks are shown as dots, the `⧉` button copies them marked as hidden from clipboard history, and the clipboard is cleared a minute later.
+- **Passwords stay off the screen.** Values in `#secrets` blocks are shown as dots, the `⧉` button copies them marked as hidden from clipboard history, and the clipboard is cleared a minute later.
 - **Subprojects, a 30-day trash, Cmd+K** to jump to a project, find and replace.
 - **Daily encrypted auto-backup** to a folder of your choice, for example in iCloud Drive.
 - **Touch ID via the Secure Enclave.** The vault key is wrapped with a hardware key that never leaves the chip.
@@ -91,21 +91,21 @@ The builds are not signed with a developer certificate, so the system warns you 
 
 - "+" in the sidebar creates a project and asks for its name right away (Enter saves).
 - "⋯" next to a project: new subproject, rename, move, export, delete. Double-clicking the name also renames it.
-- **Subprojects** are projects inside a project, for example "Credentials" or "Discussion". Nesting is one level deep. "Move to…" (Перемістити в…) makes a project a subproject of another one or moves a subproject back to the top.
-- **Trash** (Кошик): a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
+- **Subprojects** are projects inside a project, for example "Credentials" or "Discussion". Nesting is one level deep. "Move to…" makes a project a subproject of another one or moves a subproject back to the top.
+- **Trash**: a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
 - **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
-- Text saves itself a second after the last change. The state is shown next to the project name: "Draft" (Чернетка) means unsaved changes, "Saved" (Збережено) means everything is on disk.
-- Markdown is highlighted but stays plain text. You can turn highlighting off: Settings (Налаштування) → Editor (Редактор).
+- Text saves itself a second after the last change. An icon next to the project name shows the state: a pencil ("Draft") means unsaved changes, a check mark ("Saved") means everything is on disk.
+- Markdown is highlighted but stays plain text. You can turn highlighting off: Settings → Editor.
 - **Screenshots**: paste an image from the clipboard (Cmd+V) and it appears under its own line, encrypted with the notes. Click it to see it full size; delete the `![](att:…)` line to remove it. When the clipboard also holds text (a copy from Word or a browser), the text is pasted.
 
 ### Tags
 
-A tag is a word with `#` in a line: `#доступи`, `#idea`, `#server-1`. It starts with a letter, followed by letters, digits, `_` or `-`, up to 500 characters. Case does not matter.
+A tag is a word with `#` in a line: `#secrets`, `#idea`, `#server-1`. It starts with a letter, followed by letters, digits, `_` or `-`, up to 500 characters. Case does not matter.
 
 A tag applies to its own line and to all following lines **up to the first empty line**:
 
 ```
-staging #доступи     ← tag
+staging #secrets     ← tag
 host: 10.0.0.5       ← also tagged
 user: deploy         ← also tagged
 
@@ -114,22 +114,24 @@ another thought      ← not anymore
 
 These are not tags: `#` inside a word or a link (`a#b`, `site.com/#anchor`), `#123` and the heading `# Title`.
 
-You can type a tag by hand or click the gutter to the left of a line: a menu opens with all tags and "New tag…" (Новий тег…). Picking a tag again removes it.
+You can type a tag by hand or click the gutter to the left of a line: a menu opens with all tags and "New tag…". Picking a tag again removes it.
 
 Lines carry markers: a tag icon on the tagged line and a colored bar along its block. You can change the icon and color of any tag in the settings.
 
 ### Credentials on screen
 
-In `#доступи` blocks, values after `:` are shown as `••••••••` (a line without `:` is hidden entirely). A value becomes visible when you hover over the line or put the cursor in it. The `⧉` button at the end of the line copies the value, marked so that clipboard history managers (and Windows clipboard history) skip it; a minute later it is removed from the clipboard.
+In `#secrets` blocks (or `#доступи`, its Ukrainian twin), values after `:` are shown as `••••••••` (a line without `:` is hidden entirely). A value becomes visible when you hover over the line or put the cursor in it. The `⧉` button at the end of the line copies the value, marked so that clipboard history managers (and Windows clipboard history) skip it; a minute later it is removed from the clipboard.
 
-A screenshot inside a `#доступи` block is blurred the same way until you hover over its line or put the cursor in it.
+A screenshot inside a `#secrets` block is blurred the same way until you hover over its line or put the cursor in it.
+
+`#secrets` and `#доступи` work the same whatever the interface language. If you used `#secrets` as an ordinary tag in an earlier version, its values are hidden now and left out of exports by default.
 
 ### Tasks
 
 A task is a line starting with `- [ ] ` (or `* [ ] `, `[ ] `). A completed one is `- [x] `.
 
 - Clicking the checkbox next to the line marks the task as done: the line is struck through and stays in the text.
-- The Tasks (Задачі) item in the sidebar shows open tasks from all projects; a toggle shows completed ones.
+- The Tasks item in the sidebar shows open tasks from all projects; a toggle shows completed ones.
 - You can check off a task right in that list.
 
 ### Search and navigation
@@ -138,23 +140,23 @@ Search in the sidebar looks for text in all projects, case-insensitively. Clicki
 
 ## Import and export
 
-**Import** (the "Import…" (Імпорт…) button):
+**Import** (the "Import" button at the bottom of the sidebar):
 - `.md`, `.txt` in UTF-8 or Windows-1251: each file becomes a project; after import the app offers to move the originals to the trash.
 - `.zrbx`: an encrypted export file, which needs its password.
 
-Imported projects are added to the existing ones. If a name is taken, "(імпорт)" is appended.
+Imported projects are added to the existing ones. If a name is taken, "(import)" is appended ("(імпорт)" in the Ukrainian interface).
 
-**Export a project** (the "Export…" (Експорт…) button above the text), together with its subprojects:
+**Export a project** (the "Export…" icon above the text), together with its subprojects:
 - Markdown opens anywhere and is not protected; each subproject becomes a `## Name` section after the project text;
 - `.zrbx` is an encrypted file with a password you set during export; it opens only in Zarubka and restores the subprojects on import.
 
-Blocks with the selected tags are left out of the export. `#доступи` is selected by default.
+Blocks with the selected tags are left out of the export. `#secrets` and `#доступи` are selected by default.
 
 Screenshots go along: a `.zrbx` carries the images of the exported text, and Markdown embeds them in the file, so it shows them anywhere.
 
-**Auto-backup**: Settings (Налаштування) → Auto-backup (Автобекап) → choose a folder (for example in iCloud Drive). Once a day an encrypted copy of the vault is placed there; the last 14 are kept. To open a copy: Import → the encrypted file → the master password as of the backup.
+**Auto-backup**: Settings → Auto-backup → choose a folder (for example in iCloud Drive). Once a day an encrypted copy of the vault is placed there; the last 14 are kept. To open a copy: Import → the encrypted file → the master password as of the backup.
 
-**Backup of all projects**: Settings → "Back up all projects…" (Бекап усіх проєктів…). It creates a `.zrbx` with everything, no exceptions. Keep it off this disk: the notes live on a single computer.
+**Backup of all projects**: Settings → "Back up all projects…". It creates a `.zrbx` with everything, no exceptions. Keep it off this disk: the notes live on a single computer.
 
 ## Access and security
 
@@ -163,14 +165,14 @@ Screenshots go along: a `.zrbx` carries the images of the exported text, and Mar
   - Windows: `%APPDATA%\Zarubka`
   - Linux: `~/.config/Zarubka`
 - Without the password or the recovery key the file can't be read: encryption is AES-256-GCM, and the key is derived from the password with scrypt.
-- **Forgot the password:** "Forgot password" (Забув пароль) on the sign-in screen → recovery key → new password. The app then issues a **new** recovery key, and the old one stops working.
+- **Forgot the password:** "Forgot password" on the sign-in screen → recovery key → new password. The app then issues a **new** recovery key, and the old one stops working.
 - **Auto-lock:**
   - after 10 minutes of inactivity (configurable in the settings, 1–240 min);
   - when the screen locks and when the computer goes to sleep;
-  - manually, with the "Lock" (Заблокувати) button.
-- Closing the window only hides it: the app stays in the macOS menu bar (in the tray on Windows and Linux). From the icon menu you can open any project directly, lock the app or quit it. While the app is locked the menu only has "Unlock…" (Розблокувати…): project names are encrypted.
+  - manually, with the "Lock" button.
+- Closing the window only hides it: the app stays in the macOS menu bar (in the tray on Windows and Linux). From the icon menu you can open any project directly, lock the app or quit it. While the app is locked the menu only has "Unlock…": project names are encrypted.
 - **Cmd+Shift+Space** (Ctrl+Shift+Space) shows or hides Zarubka from any app; it can be turned off in the settings.
-- To quit: Cmd+Q, the app menu or "Quit" (Завершити) in the icon menu. Everything is saved before exit.
+- To quit: Cmd+Q, the app menu or "Quit" in the icon menu. Everything is saved before exit.
 - A hidden window stays unlocked until auto-lock or a screen lock.
 - **Touch ID** (macOS 13+, a Mac with Apple Silicon or a T2 chip) is requested automatically every time the sign-in screen appears. The vault key is wrapped with a Secure Enclave key that macOS lets the app use only after a fingerprint. A copied file is useless without this Mac and your fingerprint.
 - If you add or remove a fingerprint in the system, the Touch ID key becomes invalid: the app asks for the password and offers to turn Touch ID on again. No notes are lost.
@@ -181,7 +183,7 @@ Screenshots go along: a `.zrbx` carries the images of the exported text, and Mar
 - **Not a single network request.** The Content-Security-Policy forbids the window any connections (`connect-src 'none'`); there are no updates and no telemetry.
 - **An isolated window.** The interface runs in a Chromium sandbox without access to Node.js. The main process accepts commands only from the app's own page, checks the type and length of every argument, and never takes a file path from the interface, only from its own dialogs.
 - **A hardened binary.** Electron Fuses disable running as Node.js, `NODE_OPTIONS` and the debugger. Code loads only from the app's own archive (`app.asar`), and its hash is embedded in the app: a tampered archive won't start.
-- **Hidden from screen capture.** The window is marked as excluded from capture (Settings → Screen recording (Запис екрана)). On Windows this works reliably; on macOS 15 and later some recording apps still see the window, because Apple provides no way to forbid it.
+- **Hidden from screen capture.** The window is marked as excluded from capture (Settings → Screen recording). On Windows this works reliably; on macOS 15 and later some recording apps still see the window, because Apple provides no way to forbid it.
 - **Keys don't linger in memory.** After locking, the vault key and intermediate keys are overwritten with zeros, and a clipboard holding the recovery key is cleared.
 - **Only you can see the files.** The data folder has `700` permissions; the vault, the Touch ID key, exports and the recovery key file have `600`.
 - **Writes without loss.** The vault is written atomically through a temporary file with `fsync`, and leftovers after a crash are cleaned up at startup. A damaged or forged file won't open: every field is checked before decryption, and the data after it.

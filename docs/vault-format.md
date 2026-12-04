@@ -93,7 +93,7 @@ Vault and backup:
 }
 ```
 
-`trash`, `attachments`, `markdownHighlight`, `backupDir` and `contentProtection` may be absent. Tags, tasks and other markup aren't stored separately: they live in `content` as plain text.
+`trash`, `attachments`, `markdownHighlight`, `backupDir` and `contentProtection` may be absent. Tags, tasks and other markup aren't stored separately: they live in `content` as plain text. `tags` holds only the look of tags; a new vault starts with `доступи` and `ідея`, or `secrets` and `idea` when it is created in English. Values in blocks tagged `#доступи` or `#secrets` are the ones the app masks.
 
 The app refuses data over these limits (lengths in UTF-16 code units, as JavaScript counts them): `id` and `parentId` up to 256, `name` and each tag field up to 1,000, `content` up to 64 Mi, `backupDir` up to 32,767; up to 100,000 projects and 100,000 trash entries, 10,000 tags. The whole data, fields the app doesn't know included, counts toward 192 Mi (every string, key and array slot), the most a 256 MB vault file can hold; unknown fields are kept, not refused.
 

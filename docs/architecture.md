@@ -34,6 +34,7 @@ Zarubka is an Electron app made of three parts that run in different processes w
 | `biometric.ts` | running the Touch ID helper and storing the key it wraps (`biometric.key`) |
 | `autoLock.ts` | the lock request to the interface and a forced lock if it doesn't respond within 15 s |
 | `tray.ts`, `shortcut.ts` | the tray icon with projects, the global shortcut (settings in `prefs.json`, outside the vault) |
+| `prefs.ts`, `i18n.ts` | reading and merging `prefs.json`; the interface language: the saved choice, else the first of the system languages that is Ukrainian or English, else English |
 
 ## Preload (`src/preload`)
 
@@ -43,12 +44,13 @@ Exposes the `window.zarubka` object (`ZarubkaApi` in `src/shared/types.ts`) to t
 
 - `App.tsx`: the screens before unlocking: vault creation, recovery key, Touch ID, sign-in, recovery.
 - `Workspace.tsx`: the workspace: sidebar, project editor, task, tag and search lists, trash, settings, import and export dialogs.
-- `components/Editor.tsx` and `editor/`: CodeMirror with tag and task markers next to lines, masking of values in `#доступи` blocks, and jumping to a line.
+- `components/Editor.tsx` and `editor/`: CodeMirror with tag and task markers next to lines, masking of values in `#secrets` and `#доступи` blocks, and jumping to a line; on a language switch it relabels its widgets in place, keeping the text and undo history.
 - `useAutosave.ts`: saving a second after the last change; `useIdleLock.ts`: the inactivity timer.
+- `i18n.ts`: the interface's i18next instance. Before the first render it asks main for the language (`getLanguage`); the УКР · ENG switch calls `setLanguage`, which saves the choice and rebuilds the tray menu, then switches the window.
 
 ## Shared code (`src/shared`)
 
-Pure functions without system access, used by both sides: parsing tags, tasks and blocks (`tags.ts`), projects, subprojects and trash (`projects.ts`), finding values to mask (`secrets.ts`), types and the API (`types.ts`).
+Pure functions without system access, used by both sides: parsing tags, tasks and blocks (`tags.ts`), projects, subprojects and trash (`projects.ts`), finding values to mask (`secrets.ts`), types and the API (`types.ts`), the language choice and i18next options (`i18n.ts`) and the Ukrainian and English texts (`locales/`), which both processes bundle.
 
 ## Data flows
 
@@ -62,7 +64,7 @@ The app data folder (`~/Library/Application Support/Zarubka`, `%APPDATA%\Zarubka
 
 - `vault.zrb`: the vault, format described in [vault-format.md](vault-format.md);
 - `biometric.key`: the vault key wrapped with a Secure Enclave key (macOS only, only with Touch ID enabled);
-- `prefs.json`: settings needed before unlocking (the global shortcut).
+- `prefs.json`: settings needed before unlocking (the global shortcut and the interface language).
 
 ## Build
 
