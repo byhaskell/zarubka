@@ -2,6 +2,15 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.8.0 — 2026-12-04
+
+- **Windows Hello on Windows.** Sign in with a fingerprint, face or PIN instead of the master password, the same way Touch ID works on macOS. The vault key is wrapped with a key that only a Windows Hello signature from this PC's TPM can recreate, so a copied file is useless elsewhere. After a Windows Hello reset the app asks for the password and offers to turn it on again; no notes are lost. Turn it on in the settings or when the app offers it after creating a vault.
+- **Jump between tagged lines.** Cmd+Option+] and Cmd+Option+[ (Ctrl+Alt+] and Ctrl+Alt+[ on Windows and Linux) go to the next or previous line with a tag; the gutter menu of a tagged line has "Next #tag" to go to the next block with that tag.
+- Confirmations (deleting a project, deleting it from the trash for good, turning Touch ID or Windows Hello on again) appear in the app's own dialog and in the interface language instead of a system window.
+- The app menu (Edit, Window and the Zarubka menu on macOS) follows the interface language.
+- Release tags are signed, and the release workflow refuses a tag that is not signed with the release key; [docs/build.md](docs/build.md) shows how to check one with `git verify-tag`.
+- The Windows installer is still unsigned: signing through SignPath Foundation is prepared and described in the [code signing policy](README.md#code-signing-policy).
+
 ## 0.7.0 — 2026-12-04
 
 - **English interface.** Every screen, dialog, the tray menu, file dialogs and the Touch ID prompt are in English or Ukrainian. The app follows the system language; the УКР · ENG switch on the sign-in screens and at the bottom of the sidebar changes it at once, without reopening the vault, and the choice is remembered. The editor relabels its buttons, search panel and screen reader announcements in place, keeping the text and undo history.
