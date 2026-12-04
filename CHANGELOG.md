@@ -2,6 +2,19 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.6.0 — 2026-12-04
+
+- **Screenshots in notes.** Paste an image from the clipboard (Cmd+V) and it appears under its own line, compressed to WebP and encrypted with the notes. Click it to see it full size. Inside a `#доступи` block it is blurred until you hover over its line. Export and import carry screenshots: a `.zrbx` holds the images of the exported text, and Markdown embeds them. The vault format gained an `attachments` field ([docs/vault-format.md](docs/vault-format.md)).
+- Setting a new password warns when it is weak and easy to guess.
+- Copied secrets are marked so that clipboard history managers (and Windows clipboard history) skip them.
+- Security fixes:
+  - the vault key checked while changing the password or the recovery key is wiped from memory right after use;
+  - vault data has limits on field length, project, trash and tag counts and total size, and the project name and tag icon fields stop at the same length;
+  - the vault and imported files are read through one open handle and never past the checked size;
+  - the Touch ID helper run ends exactly once, on exit, error, timeout or too much output, and its output is wiped every time.
+- Releases verify the macOS signatures of the app and the Touch ID helper, and the release workflow is ready for Developer ID signing and notarization.
+- Tests run on Windows and macOS on every change, with property-based fuzzing of parsing and tampered vaults.
+
 ## 0.5.2 — 2026-12-03
 
 - The documentation is now in English, and the [download page](https://byhaskell.github.io/zarubka/) has English and [Ukrainian](https://byhaskell.github.io/zarubka/uk/) versions. The app interface is still Ukrainian.
