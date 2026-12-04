@@ -7,6 +7,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
+    setupFiles: ['tests/setup.ts'],
     // scrypt with N=2^17 takes ~0.3 s per call; parallel files slow it down further
     testTimeout: 20_000,
     coverage: {

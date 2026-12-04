@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { LanguageSwitch } from '../components/LanguageSwitch'
 
 function Tally(): React.JSX.Element {
   return (
@@ -13,6 +14,7 @@ function Tally(): React.JSX.Element {
 export function AuthFrame({ children }: { children: ReactNode }): React.JSX.Element {
   return (
     <main className="auth">
+      <LanguageSwitch />
       <div className="auth-card">
         <div className="wordmark">
           <Tally />

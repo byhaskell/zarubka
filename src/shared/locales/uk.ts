@@ -4,6 +4,7 @@ export const uk = {
     uk: 'УКР',
     en: 'ENG'
   },
+  failure: 'Не вдалося: {{message}}',
   main: {
     tray: {
       unlock: 'Розблокувати…',

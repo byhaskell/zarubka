@@ -6,6 +6,7 @@ export const en: Translation = {
     uk: 'УКР',
     en: 'ENG'
   },
+  failure: 'Failed: {{message}}',
   main: {
     tray: {
       unlock: 'Unlock…',

@@ -1,3 +1,4 @@
+import { LanguageSwitch } from './LanguageSwitch'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { childrenOf, isSubproject, orderedProjects } from '../../../shared/projects'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
@@ -235,6 +236,7 @@ export function Sidebar(props: Props): React.JSX.Element {
         >
           <LockIcon />
         </button>
+        <LanguageSwitch />
       </div>
     </nav>
   )

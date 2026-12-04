@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import App from '../../src/renderer/src/App'
+import { installApi } from './api'
+
+const languageSwitch = (name = 'Мова'): HTMLElement => screen.getByRole('group', { name })
+const pressed = (group: HTMLElement): string[] =>
+  within(group)
+    .getAllByRole('button')
+    .filter((b) => b.getAttribute('aria-pressed') === 'true')
+    .map((b) => b.textContent ?? '')
+
+test('the lock screen switches the language at once and remembers it in main', async () => {
+  const { api } = installApi()
+  render(<App />)
+  // the loading frame has a switch too; wait for the lock screen that replaces it
+  await screen.findByPlaceholderText('Майстер-пароль')
+  const group = languageSwitch()
+  expect(pressed(group)).toEqual(['УКР'])
+  fireEvent.click(within(group).getByRole('button', { name: 'ENG' }))
+  await waitFor(() => expect(pressed(languageSwitch('Language'))).toEqual(['ENG']))
+  expect(api.setLanguage).toHaveBeenCalledWith('en')
+  expect(document.documentElement.lang).toBe('en')
+  fireEvent.click(within(languageSwitch('Language')).getByRole('button', { name: 'ENG' }))
+  expect(api.setLanguage).toHaveBeenCalledOnce()
+})
+
+test('the setup screen has the switch too', async () => {
+  installApi({ vault: 'new' })
+  render(<App />)
+  await waitFor(() => expect(languageSwitch()).toBeTruthy())
+})
+
+test('the sidebar has the switch once the vault is open', async () => {
+  installApi()
+  render(<App />)
+  fireEvent.change(await screen.findByPlaceholderText('Майстер-пароль'), {
+    target: { value: 'right' }
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Відкрити' }))
+  const sidebar = await screen.findByRole('navigation')
+  expect(within(sidebar).getByRole('group', { name: 'Мова' })).toBeTruthy()
+})

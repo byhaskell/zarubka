@@ -112,13 +112,51 @@ label.check {
   margin: 0;
 }
 
+/* language switch: sidebar footer and auth screens */
+
+.language-switch {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.lang-option {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.lang-option:hover,
+.lang-option:focus-visible {
+  color: var(--text);
+}
+
+.language-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+}
+
 /* auth screens */
 
 .auth {
+  position: relative;
   height: 100%;
   display: grid;
   place-items: center;
   padding: 24px;
+}
+
+.auth > .language-switch {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }
 
 .auth-card {
@@ -320,6 +358,11 @@ button.icon {
 .side-footer .tool:focus-visible {
   background: var(--surface);
   color: var(--text);
+}
+
+.side-footer .language-switch {
+  grid-column: 1 / -1;
+  justify-self: center;
 }
 
 .side-footer .tool.active {
