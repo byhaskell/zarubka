@@ -63,7 +63,10 @@ function pasteImage(
     if (!id) return
     const { from, to } = v.state.selection.main
     const ref = attachmentRef(id)
-    const insert = v.state.doc.lineAt(from).length === 0 ? ref : `\n${ref}\n`
+    // no blank line around the reference: it would end a tag block such as #доступи
+    const before = from > v.state.doc.lineAt(from).from ? '\n' : ''
+    const after = to < v.state.doc.lineAt(to).to ? '\n' : ''
+    const insert = `${before}${ref}${after}`
     v.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } })
   })
   return true

@@ -478,3 +478,38 @@ test('undo after deleting the reference line shows the image again', () => {
   fireEvent.keyDown(view.contentDOM, { key: 'z', ctrlKey: true })
   expect(images()).toHaveLength(1)
 })
+
+test('an image pasted at either end of a #доступи line stays inside the block', async () => {
+  installApi()
+  const initial = 'srv #доступи\npass: x\nuser: y'
+  const expected = `srv #доступи\npass: x\n![](att:${ID})\nuser: y`
+  for (const at of [
+    (v: EditorView) => v.state.doc.line(2).to,
+    (v: EditorView) => v.state.doc.line(3).from
+  ]) {
+    const onChange = vi.fn()
+    const { unmount } = render(
+      <Harness initial={initial} onChange={onChange} onImage={async () => ID} />
+    )
+    const view = editorView()
+    act(() => view.dispatch({ selection: { anchor: at(view) } }))
+    paste({ files: [png()] })
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expected))
+    unmount()
+  }
+})
+
+test('a loaded image makes the editor measure its height again', () => {
+  installApi()
+  render(<Harness initial={`![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)
+  const measure = vi.spyOn(EditorView.prototype, 'requestMeasure')
+  fireEvent.load(images()[0])
+  expect(measure).toHaveBeenCalled()
+  measure.mockRestore()
+})
+
+test('an image cannot be dragged out of the editor', () => {
+  installApi()
+  render(<Harness initial={`![](att:${ID})`} attachments={{ [ID]: 'AAAA' }} />)
+  expect(images()[0].getAttribute('draggable')).toBe('false')
+})

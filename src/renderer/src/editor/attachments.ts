@@ -33,7 +33,7 @@ class ImageWidget extends WidgetType {
   eq(other: ImageWidget): boolean {
     return other.src === this.src && other.blurred === this.blurred
   }
-  toDOM(): HTMLElement {
+  toDOM(view: EditorView): HTMLElement {
     const { src, onOpen } = this
     if (src === null) {
       const el = document.createElement('div')
@@ -45,6 +45,10 @@ class ImageWidget extends WidgetType {
     el.className = this.blurred ? 'att-image blurred' : 'att-image'
     el.src = src
     el.alt = ''
+    // a drag would drop the decrypted image into Finder or another app
+    el.draggable = false
+    // the editor measured the empty <img>; its line positions are off until it measures again
+    el.addEventListener('load', () => view.requestMeasure())
     el.addEventListener('click', () => onOpen(src))
     return el
   }
