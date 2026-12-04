@@ -47,7 +47,7 @@ Main (`biometric.ts`, гілка `win32`). Криптографія тут, у T
 
 ## Збірка й пакування
 
-- `native/hello.cpp` + `native/build-hello.ps1` (`Enter-VsDevShell`): `cl /std:c++17 /permissive- /EHsc /O2 /MT hello.cpp /link WindowsApp.lib`. Збирається на windows-latest у CI та в release перед пакуванням.
+- `native/hello.cpp` + `native/build-hello.ps1` (`Enter-VsDevShell`): `cl /std:c++20 /EHsc /O2 /MT hello.cpp /link WindowsApp.lib`. Збирається на windows-latest у CI та в release перед пакуванням.
 - `electron-builder.yml`, `win.extraResources`: `native/build/zarubka-hello.exe` → `hello/zarubka-hello.exe`.
 - Release: крок `build:hello` на Windows. Helper входить в інсталятор, який підписуватиме SignPath (коли його налаштують).
 
