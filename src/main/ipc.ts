@@ -27,6 +27,7 @@ import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 import {
   isAbsolutePath,
+  fitsInVault,
   isAttachments,
   isBoolean,
   isProjectTexts,
@@ -208,6 +209,7 @@ export function registerIpc(
       isStringUpTo(MAX_NAME_CHARS)(name) &&
       isProjectTexts(projects) &&
       isAttachments(attachments) &&
+      fitsInVault({ projects, attachments }) &&
       isStringUpTo(PW)(password),
     (name: string, projects: ProjectText[], attachments: Attachments, password: string) =>
       exportEncrypted(window(), name, projects, attachments, password)

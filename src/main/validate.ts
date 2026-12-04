@@ -27,6 +27,8 @@ export const MAX_ATTACHMENTS = 10_000
 export const MAX_ID_CHARS = 256
 export const MAX_PROJECTS = 100_000
 export const MAX_TAGS = 10_000
+// Windows' extended-length path limit; macOS and Linux stop far below it
+export const MAX_PATH_CHARS = 32_767
 // the vault file holds the data as base64, so data from any file readContainer accepts fits
 export const MAX_VAULT_DATA_CHARS = (MAX_VAULT_BYTES / 4) * 3
 
@@ -42,7 +44,8 @@ const optional = (v: unknown, check: (v: unknown) => boolean): boolean =>
 const arrayOf = <T>(v: unknown, max: number, check: (item: unknown) => item is T): v is T[] =>
   Array.isArray(v) && v.length <= max && v.every(check)
 
-export const isAbsolutePath = (v: unknown): v is string => isString(v) && isAbsolute(v)
+export const isAbsolutePath = (v: unknown): v is string =>
+  isStringUpTo(MAX_PATH_CHARS)(v) && isAbsolute(v)
 
 // the exact shape Date.prototype.toISOString produces, which is the only way the app writes dates
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
@@ -103,16 +106,29 @@ function validNesting(projects: Project[]): boolean {
   })
 }
 
-const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0)
-
-/** Every field above is capped on its own; this caps them together. */
-const dataChars = (projects: Project[], attachments: Attachments): number =>
-  sum(
-    projects.map((p) => p.id.length + p.name.length + p.content.length + (p.parentId?.length ?? 0))
-  ) + sum(Object.values(attachments).map((a) => a.length))
+/**
+ * True if `v` would serialize to at most MAX_VAULT_DATA_CHARS: every string, key and array slot
+ * counts, however deep, so fields no check above knows about count too. Stops once over.
+ */
+export function fitsInVault(v: unknown): boolean {
+  let total = 0
+  const pending = [v]
+  while (pending.length > 0) {
+    const item = pending.pop()
+    if (typeof item === 'string') total += item.length
+    else if (Array.isArray(item)) total += item.length + 1
+    else if (isObject(item)) for (const key of Object.keys(item)) total += key.length + 1
+    else total += 1
+    // checked before walking in: a huge array or object is refused by its size alone
+    if (total > MAX_VAULT_DATA_CHARS) return false
+    if (typeof item === 'object' && item !== null)
+      for (const x of Object.values(item)) pending.push(x)
+  }
+  return true
+}
 
 export function isVaultData(v: unknown): v is VaultData {
-  if (!isObject(v) || !isObject(v.settings)) return false
+  if (!isObject(v) || !isObject(v.settings) || !fitsInVault(v)) return false
   const s = v.settings
   if (
     !arrayOf(v.projects, MAX_PROJECTS, isProject) ||
@@ -129,11 +145,7 @@ export function isVaultData(v: unknown): v is VaultData {
     ...v.projects,
     ...((v.trash as TrashEntry[] | undefined) ?? []).map((t) => t.project)
   ]
-  return (
-    uniqueIds(all) &&
-    validNesting(v.projects) &&
-    dataChars(all, (v.attachments as Attachments | undefined) ?? {}) <= MAX_VAULT_DATA_CHARS
-  )
+  return uniqueIds(all) && validNesting(v.projects)
 }
 
 const isProjectText = (v: unknown): v is ProjectText =>

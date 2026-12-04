@@ -71,6 +71,7 @@ vi.mock('../../src/main/tray', () => tray)
 const { registerIpc } = await import('../../src/main/ipc')
 const { Session } = await import('../../src/main/session')
 const { SHORTCUT } = await import('../../src/main/shortcut')
+const { MAX_IMPORT_PROJECT_CHARS } = await import('../../src/main/validate')
 const { emptyVaultData } = await import('../../src/shared/types')
 
 const APP_URL = pathToFileURL(join(__dirname, '../../src/renderer/index.html')).href
@@ -302,6 +303,14 @@ describe('import and export', () => {
     expect(await call('pickEncryptedFile')).toBe('alpha.zrbx')
     expect(await call('importEncrypted', 'wrong-pw')).toBeNull()
     expect(await call('importEncrypted', 'export12')).toEqual({ projects, attachments })
+  })
+
+  test('an export larger than a vault could hold is refused before the dialog', async () => {
+    const part = 'x'.repeat(MAX_IMPORT_PROJECT_CHARS)
+    const projects = Array.from({ length: 13 }, (_, i) => ({ name: `P${i}`, content: part }))
+    await expect(call('exportEncrypted', 'Big', projects, {}, 'export12')).rejects.toThrow(
+      'Invalid arguments'
+    )
   })
 
   test('text files are imported and only those files are moved to the trash', async () => {

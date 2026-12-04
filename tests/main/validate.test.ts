@@ -4,6 +4,7 @@ import {
   isExportData,
   isProjectTexts,
   isVaultData,
+  fitsInVault,
   MAX_ATTACHMENT_CHARS,
   MAX_ATTACHMENTS,
   MAX_CONTENT_CHARS,
@@ -11,6 +12,7 @@ import {
   MAX_IMPORT_PROJECT_CHARS,
   MAX_IMPORT_PROJECTS,
   MAX_NAME_CHARS,
+  MAX_PATH_CHARS,
   MAX_PROJECTS,
   MAX_TAGS,
   MAX_VAULT_DATA_CHARS
@@ -159,16 +161,36 @@ test('vault data: tag styles are capped', () => {
     expect(isVaultData({ ...emptyVaultData(), tags: [{ ...tag, [field]: long }] })).toBe(false)
 })
 
-test('vault data: the total size is capped', () => {
+test('vault data: the total size is capped, fields it does not know included', () => {
   const full = 'x'.repeat(MAX_CONTENT_CHARS)
-  const mk = (id: string, content: string) => ({ ...project, id, name: 'A', content })
-  // ids and names take 2 chars per project
-  const rest = MAX_VAULT_DATA_CHARS - 2 * MAX_CONTENT_CHARS - 6
-  const projects = [mk('a', full), mk('b', full)]
-  const trash = [{ project: mk('c', full.slice(0, rest)), deletedAt: DATE }]
-  expect(isVaultData(withProjects(projects, trash))).toBe(true)
-  const over = { ...(withProjects(projects, trash) as object), attachments: { [ID]: 'AAAA' } }
-  expect(isVaultData(over)).toBe(false)
-  const child = [{ ...mk('d', ''), parentId: 'a' }]
-  expect(isVaultData(withProjects([...projects, ...child], trash))).toBe(false)
+  const mk = (id: string) => ({ ...project, id, content: full })
+  // three full projects are already past the cap with their ids, dates and keys
+  expect(isVaultData(withProjects([mk('a'), mk('b')]))).toBe(true)
+  expect(
+    isVaultData(withProjects([mk('a'), mk('b')], [{ project: mk('c'), deletedAt: DATE }]))
+  ).toBe(false)
+  const data = emptyVaultData()
+  expect(isVaultData({ ...data, future: { a: 1, b: [true, null] } })).toBe(true)
+  expect(isVaultData({ ...data, junk: [full, full, full] })).toBe(false)
+  expect(isVaultData(withProjects([{ ...mk('a'), note: [full, full] }]))).toBe(false)
+  expect(isVaultData({ ...data, settings: { ...data.settings, x: [full, full, full] } })).toBe(
+    false
+  )
+  // refused by its length alone, without walking 192 Mi empty slots
+  expect(isVaultData({ ...data, junk: new Array(MAX_VAULT_DATA_CHARS) })).toBe(false)
+})
+
+test('fitsInVault counts every value, however deep', () => {
+  expect(fitsInVault({ a: null, b: [1, 'x', true, { c: [] }] })).toBe(true)
+  const third = 'x'.repeat(MAX_VAULT_DATA_CHARS / 3)
+  expect(fitsInVault([third, third])).toBe(true)
+  expect(fitsInVault([[third], [[third]], { deep: { deeper: third } }])).toBe(false)
+})
+
+test('vault data: the backup folder path is capped', () => {
+  const data = emptyVaultData()
+  const dir = (n: number) => `/${'d'.repeat(n - 1)}`
+  const withDir = (backupDir: string) => ({ ...data, settings: { ...data.settings, backupDir } })
+  expect(isVaultData(withDir(dir(MAX_PATH_CHARS)))).toBe(true)
+  expect(isVaultData(withDir(dir(MAX_PATH_CHARS + 1)))).toBe(false)
 })
