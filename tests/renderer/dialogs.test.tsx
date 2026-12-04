@@ -164,8 +164,28 @@ test('cancelling the file picker keeps the choice screen', async () => {
   expect(screen.getByRole('button', { name: 'Файли md/txt…' })).toBeTruthy()
 })
 
-function renderExport(withProject: boolean) {
-  const data: VaultData = demoData()
+const IMG = {
+  app: 'a000000000000000',
+  secret: 'b000000000000000',
+  design: 'c000000000000000',
+  site: 'd000000000000000',
+  orphan: 'e000000000000000'
+}
+
+/** Demo vault with an image in each place an export has to tell apart. */
+function demoWithImages(): VaultData {
+  const data = demoData()
+  const [app, design, site] = data.projects
+  app.content = app.content
+    .replace('## Зустріч', `## Зустріч\n![](att:${IMG.app})`)
+    .replace('user: demo', `user: demo\n![](att:${IMG.secret})`)
+  design.content += `\n![](att:${IMG.design})`
+  site.content += `\n![](att:${IMG.site})`
+  data.attachments = Object.fromEntries(Object.values(IMG).map((id) => [id, `${id[0]}AAA`]))
+  return data
+}
+
+function renderExport(withProject: boolean, data: VaultData = demoData()) {
   const onClose = vi.fn()
   const project = withProject ? data.projects[0] : undefined
   render(<ExportDialog data={data} project={project} onClose={onClose} />)
@@ -277,4 +297,53 @@ test('Cancel closes the export dialog', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Скасувати' }))
   expect(view.onClose).toHaveBeenCalled()
   expect(api.exportMarkdown).not.toHaveBeenCalled()
+})
+
+test('a project export carries only the images of the projects it exports', async () => {
+  const { api } = installApi()
+  const view = renderExport(true, demoWithImages())
+  fireEvent.click(screen.getByLabelText('Зашифрований файл (.zrbx)', { exact: false }))
+  fillPassword('Пароль для файлу', 'file-password')
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(view.onClose).toHaveBeenCalled())
+  const attachments = api.exportEncrypted.mock.calls[0][2]
+  expect(Object.keys(attachments).sort()).toEqual([IMG.app, IMG.design])
+})
+
+test('a full backup carries the images of every project', async () => {
+  const { api } = installApi()
+  const view = renderExport(false, demoWithImages())
+  fillPassword('Пароль для файлу', 'backup-password')
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(view.onClose).toHaveBeenCalled())
+  const attachments = api.exportEncrypted.mock.calls[0][2]
+  expect(Object.keys(attachments).sort()).toEqual([IMG.app, IMG.secret, IMG.design, IMG.site])
+})
+
+test('a Markdown export embeds its images', async () => {
+  const { api } = installApi()
+  renderExport(true, demoWithImages())
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(api.exportMarkdown).toHaveBeenCalled())
+  const markdown = api.exportMarkdown.mock.calls[0][1] as unknown as string
+  expect(markdown).toContain(`![](data:image/webp;base64,${IMG.app[0]}AAA)`)
+  expect(markdown).not.toContain('att:')
+})
+
+test('an encrypted import adds its images to the vault', async () => {
+  const { api } = installApi()
+  api.importEncrypted.mockResolvedValueOnce({
+    projects: [{ name: 'Зі скрином', content: `![](att:${IMG.app})` }],
+    attachments: { [IMG.app]: 'AAAA' }
+  })
+  const vault = { data: demoData() }
+  const onClose = vi.fn()
+  render(<StatefulImport vault={vault} flush={async () => {}} onClose={onClose} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Зашифрований файл (.zrbx)…' }))
+  fireEvent.change(await screen.findByPlaceholderText('Пароль цього файлу'), {
+    target: { value: 'right' }
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Імпортувати' }))
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(vault.data.attachments).toEqual({ [IMG.app]: 'AAAA' })
 })

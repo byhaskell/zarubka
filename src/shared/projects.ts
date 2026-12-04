@@ -1,5 +1,5 @@
 import { stripTagBlocks, uniqueName } from './tags'
-import type { Project, ProjectText, TrashEntry, VaultData } from './types'
+import type { Attachments, Project, ProjectText, TrashEntry, VaultData } from './types'
 
 const parentOf = (project: Project, projects: Project[]): Project | undefined =>
   project.parentId ? projects.find((p) => p.id === project.parentId) : undefined
@@ -38,7 +38,12 @@ export function bundleMarkdown(bundle: Project[], excludedTags: string[]): strin
   return strip(root) + children.map((c) => `\n\n## ${c.name}\n\n${strip(c)}`).join('')
 }
 
-export function withImported(data: VaultData, imported: ProjectText[]): VaultData {
+/** Images already in the vault win: the same id means the same bytes. */
+export function withImported(
+  data: VaultData,
+  imported: ProjectText[],
+  attachments: Attachments = {}
+): VaultData {
   const names = data.projects.map((p) => p.name)
   const now = new Date().toISOString()
   // only a parent that is itself top-level in the file: subprojects stay one level deep
@@ -63,7 +68,11 @@ export function withImported(data: VaultData, imported: ProjectText[]): VaultDat
     const parent = parentId && topLevel.has(parentId) && newIds.get(parentId)
     if (parent) added[i].parentId = parent
   })
-  return { ...data, projects: [...data.projects, ...added] }
+  return {
+    ...data,
+    projects: [...data.projects, ...added],
+    attachments: { ...attachments, ...data.attachments }
+  }
 }
 
 export function moveToTrash(data: VaultData, id: string, now: string): VaultData {

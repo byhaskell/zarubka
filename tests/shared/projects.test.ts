@@ -160,3 +160,12 @@ test('moveProject leaves the data as is when the move would break one-level nest
   const d = vault(ps)
   expect(moveProject(d, 'a', 'b')).toBe(d)
 })
+
+test('withImported adds new images and keeps an existing one with the same id', () => {
+  const data = { ...emptyVaultData(), attachments: { '0123456789abcdef': 'OLD' } }
+  const d = withImported(data, [{ name: 'A', content: '' }], {
+    '0123456789abcdef': 'NEW',
+    fedcba9876543210: 'X'
+  })
+  expect(d.attachments).toEqual({ '0123456789abcdef': 'OLD', fedcba9876543210: 'X' })
+})

@@ -33,8 +33,8 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
     }
     setBusy(false)
     if (!result) return setError('Невірний пароль')
-    const { projects } = result
-    update((d) => withImported(d, projects))
+    const { projects, attachments } = result
+    update((d) => withImported(d, projects, attachments))
     onClose()
   }
 

@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { inlineAttachments, pickAttachments } from '../../../shared/attachments'
 import { bundleMarkdown, projectBundle } from '../../../shared/projects'
 import { stripTagBlocks, tagCounts } from '../../../shared/tags'
-import type { Project, VaultData } from '../../../shared/types'
+import type { Project, ProjectText, VaultData } from '../../../shared/types'
 import { NewPassword } from '../screens/NewPassword'
 import { tagStyle } from '../view'
 import { failure } from '../failure'
@@ -39,31 +40,28 @@ export function ExportDialog({ data, project, onClose }: Props): React.JSX.Eleme
   }
 
   const save = async (): Promise<boolean> => {
+    const images = data.attachments ?? {}
     if (project && format === 'md')
-      return window.zarubka.exportMarkdown(project.name, bundleMarkdown(bundle, excluded))
+      return window.zarubka.exportMarkdown(
+        project.name,
+        inlineAttachments(bundleMarkdown(bundle, excluded), images)
+      )
     // the save button stays disabled until the file password is valid
     const filePassword = password as string
-    if (!project) {
-      const date = new Date().toISOString().slice(0, 10)
-      const all = data.projects.map(({ id, parentId, name, content }) => ({
+    const exported: ProjectText[] = (project ? bundle : data.projects).map(
+      ({ id, parentId, name, content }) => ({
         id,
         parentId,
         name,
-        content
-      }))
-      return window.zarubka.exportEncrypted(`zarubka-backup-${date}`, all, {}, filePassword)
-    }
-    return window.zarubka.exportEncrypted(
-      project.name,
-      bundle.map(({ id, parentId, name, content }) => ({
-        id,
-        parentId,
-        name,
-        content: stripTagBlocks(content, excluded)
-      })),
-      {},
-      filePassword
+        content: project ? stripTagBlocks(content, excluded) : content
+      })
     )
+    const name = project ? project.name : `zarubka-backup-${new Date().toISOString().slice(0, 10)}`
+    const picked = pickAttachments(
+      images,
+      exported.map((p) => p.content)
+    )
+    return window.zarubka.exportEncrypted(name, exported, picked, filePassword)
   }
 
   const needsPassword = format === 'zrbx'
