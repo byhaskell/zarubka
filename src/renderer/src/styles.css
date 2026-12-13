@@ -220,6 +220,10 @@ label.check {
   color: var(--accent);
 }
 
+.tally-strike {
+  stroke: var(--warn-bar);
+}
+
 .auth-card h2 {
   font-size: 17px;
   font-weight: 600;
@@ -779,8 +783,12 @@ button.icon {
   background: var(--danger-soft);
 }
 
-.results-filter {
+input.results-filter {
   width: 200px;
+}
+
+.results :where(.pane-header button) {
+  white-space: nowrap;
 }
 
 .segmented {

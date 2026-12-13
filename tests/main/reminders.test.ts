@@ -132,7 +132,9 @@ test('a failed write is logged, not thrown', async () => {
 test('saves that leave the dates as they were do not touch the file', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
   storeReminderDates(project('- [ ] a @2026-12-04'))
-  await settle()
+  await vi.waitFor(() =>
+    expect(readPrefs().reminderDates).toEqual({ tasks: ['2026-12-04'], secrets: [] })
+  )
   // a write would now fail and be logged
   chmodSync(prefsFile(), 0o444)
   storeReminderDates(project('- [ ] a, edited @2026-12-04'))

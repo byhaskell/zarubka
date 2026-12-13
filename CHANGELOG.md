@@ -2,11 +2,25 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
-## Unreleased
+## 0.10.0 — 2026-12-13
 
-- **Find and replace are apart.** Cmd+F (Ctrl+F) opens only the search: the field, match case, regexp, whole word, previous and next; Enter goes to the next match, Shift+Enter to the previous one. Cmd+Option+F (Ctrl+H) adds the replace row. Fields and buttons now follow the app's colours and read well in both themes. Selecting all matches is still Cmd+Shift+L (Ctrl+Shift+L).
-- After unlocking with the password, Touch ID or Windows Hello, the app opens the project or list that was open before it locked, as long as it keeps running. A search across all projects is not reopened.
-- Selected text in the dark theme is readable again: the selection has the app's accent colour in notes and in fields.
+- **New look.** A calmer palette with a blue accent in both themes, headings in the text set larger, lines of `#secrets` blocks on a warm background with an amber bar, and dates in tasks as coloured labels: red when overdue, blue for today. The app icon follows the new colours.
+- **Overview beside the note.** A panel on the right shows the project's headings with how many of their tasks are done, its open tasks by date, its `#secrets` blocks with copy buttons (a `2fa:` key copies the current code), the projects it links to and the ones that link back. The icon in the panel header folds it to a narrow strip; it hides by itself in a narrow window.
+- **Version history.** "Version history" in the project menu lists earlier versions of the text, kept at most every 15 minutes while you work, up to 50 per project for 30 days. Lines that are gone or changed since are highlighted, hidden values stay hidden, and "Restore this version" brings one back (the current text goes into the history first, so a restore can be undone).
+- **Secrets that expire.** A date on the tag line of a `#secrets` block (`server #secrets @2027-03-01`) is when it expires: the block shows it, and the `#secrets` tag in the sidebar is marked while one expires within 7 days or has expired.
+- **Password check.** "Check passwords" in the `#secrets` list shows values that are used more than once or are weak, without revealing them.
+- **QR code.** "QR" next to a hidden value shows it as a QR code for 60 seconds, to move it to a phone. Esc or a click closes it.
+- **Morning reminder.** Settings › Reminders: from 9:00, once a day, a notification counts tasks due today, overdue ones and secrets about to expire; a click opens the task list. Only dates and counts are kept outside the vault for this, never note text.
+- **Import from a password manager and from a folder of notes.** A CSV export from Bitwarden, 1Password, KeePass and the like becomes a project of `#secrets` blocks; a folder of Markdown or text notes (an Obsidian vault, for example) becomes projects, each top folder a project with its notes as subprojects, and `[[links]]` between notes keep working.
+- **Pinned and recent projects.** "Pin" in the project menu puts a project first; Cmd+K (Ctrl+K) lists recently opened projects first.
+- **Opens where you left off.** After a restart and unlock, the vault opens the same project or list, with the cursor where it was in each project, never on a hidden value.
+- **Selection bar.** Selected text gets a bar to make it a task, tag it, add a date, turn it into a `#secrets` block, a link or a heading.
+- **Start at login.** Settings › Start at login starts the app with the system, hidden in the tray.
+- **Empty trash.** "Empty trash" in the trash and a × next to Trash in the sidebar delete everything there for good after a confirmation.
+- **Find and replace are apart.** Cmd+F (Ctrl+F) opens only the search: the field, match case, regexp, whole word, previous and next; Enter goes to the next match, Shift+Enter to the previous one. Cmd+Option+F (Ctrl+H) adds the replace row. Fields and buttons follow the app's colours. Selecting all matches is still Cmd+Shift+L (Ctrl+Shift+L).
+- Quick capture keeps what was typed before its window got focus.
+- Selected text in the dark theme is readable again.
+- **Worth knowing when updating:** version history, pinned projects and where each project was left are stored in the vault as new optional fields, so the vault file grows with the history. An older version opens the vault and ignores them.
 
 ## 0.9.0 — 2026-12-04
 

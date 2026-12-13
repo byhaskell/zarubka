@@ -9,23 +9,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/byhaskell/zarubka/releases/latest"><img src="https://img.shields.io/github/v/release/byhaskell/zarubka?label=version&color=2f6f5e" alt="Latest version" /></a>
-  <a href="https://github.com/byhaskell/zarubka/releases"><img src="https://img.shields.io/github/downloads/byhaskell/zarubka/total?label=downloads&color=2f6f5e" alt="Downloads" /></a>
-  <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=e0a043" alt="GitHub stars" /></a>
+  <a href="https://github.com/byhaskell/zarubka/releases/latest"><img src="https://img.shields.io/github/v/release/byhaskell/zarubka?label=version&color=2d4bd1" alt="Latest version" /></a>
+  <a href="https://github.com/byhaskell/zarubka/releases"><img src="https://img.shields.io/github/downloads/byhaskell/zarubka/total?label=downloads&color=2d4bd1" alt="Downloads" /></a>
+  <a href="https://github.com/byhaskell/zarubka/stargazers"><img src="https://img.shields.io/github/stars/byhaskell/zarubka?style=flat&color=f2bc62" alt="GitHub stars" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/release.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/release.yml/badge.svg" alt="Release" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/ci.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/security.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
   <a href="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml"><img src="https://github.com/byhaskell/zarubka/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/byhaskell/zarubka"><img src="https://api.scorecard.dev/projects/github.com/byhaskell/zarubka/badge" alt="OpenSSF Scorecard" /></a>
   <a href="https://www.bestpractices.dev/projects/17452"><img src="https://www.bestpractices.dev/projects/17452/badge" alt="OpenSSF Best Practices" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=license&color=2f6f5e" alt="MIT license" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/byhaskell/zarubka?label=license&color=2d4bd1" alt="MIT license" /></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-555?logo=electron&logoColor=white" alt="macOS, Windows, Linux" />
-  <img src="https://img.shields.io/badge/AES--256--GCM-scrypt-2f6f5e?logo=letsencrypt&logoColor=white" alt="AES-256-GCM and scrypt" />
-  <img src="https://img.shields.io/badge/Touch%20ID-Secure%20Enclave-2f6f5e?logo=apple&logoColor=white" alt="Touch ID via the Secure Enclave" />
-  <img src="https://img.shields.io/badge/releases-SHA256%20%C2%B7%20attestation%20%C2%B7%20SBOM-2f6f5e?logo=githubactions&logoColor=white" alt="Releases with SHA256SUMS, attestation and SBOM" />
+  <img src="https://img.shields.io/badge/AES--256--GCM-scrypt-2d4bd1?logo=letsencrypt&logoColor=white" alt="AES-256-GCM and scrypt" />
+  <img src="https://img.shields.io/badge/Touch%20ID-Secure%20Enclave-2d4bd1?logo=apple&logoColor=white" alt="Touch ID via the Secure Enclave" />
+  <img src="https://img.shields.io/badge/releases-SHA256%20%C2%B7%20attestation%20%C2%B7%20SBOM-2d4bd1?logo=githubactions&logoColor=white" alt="Releases with SHA256SUMS, attestation and SBOM" />
   <img src="https://img.shields.io/badge/no%20cloud-your%20disk%20only-555" alt="No cloud, your disk only" />
   <a href="https://github.com/byhaskell/zarubka/commits/main"><img src="https://img.shields.io/github/last-commit/byhaskell/zarubka?label=last%20commit&color=555" alt="Last commit" /></a>
 </p>
@@ -39,7 +39,7 @@
   <a href="https://byhaskell.github.io/zarubka/uk/">Українською</a>
 </p>
 
-![The Zarubka window: projects and subprojects on the left, text on the right; credentials are hidden behind dots, with copy buttons next to them](site/screenshot.jpg)
+![The Zarubka window: projects and subprojects on the left, the project text in the middle with dated tasks and credentials hidden behind dots, and on the right an overview of its headings, tasks, credentials and links](site/screenshot.jpg)
 
 Each project is one continuous text, like a plain md or txt file. You can tag individual lines ("credentials", "idea", anything you like) or turn them into tasks, then see every task or every credential across all projects in one click. Notes are stored only on your computer and are encrypted. No cloud, no accounts, no telemetry.
 
@@ -57,9 +57,9 @@ Each project is one continuous text, like a plain md or txt file. You can tag in
 - **Hidden from screen sharing.** On Windows, Zoom, Meet and screen recorders see an empty window instead of Zarubka.
 - **Verifiable releases.** Every file comes with a SHA-256 checksum, a GitHub build provenance attestation and an SBOM.
 
-| All credentials from all projects | Tasks from all projects | Touch ID sign-in |
+| All credentials from all projects | Tasks from all projects | Sign-in |
 |---|---|---|
-| ![A list of blocks tagged credentials from different projects](site/screenshot-tags.jpg) | ![A list of open tasks from different projects and subprojects](site/screenshot-tasks.jpg) | ![The sign-in screen with a master password field and a Touch ID button](site/screenshot-lock.jpg) |
+| ![A list of blocks tagged credentials from different projects](site/screenshot-tags.jpg) | ![A list of open tasks from different projects and subprojects](site/screenshot-tasks.jpg) | ![The sign-in screen with a master password field and the language switch](site/screenshot-lock.jpg) |
 
 ## Download
 

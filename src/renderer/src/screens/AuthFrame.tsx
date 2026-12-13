@@ -5,7 +5,8 @@ function Tally(): React.JSX.Element {
   return (
     <svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">
       <g stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-        <path d="M5 4v22M12 4v22M19 4v22M26 4v22M2 22 31 8" />
+        <path d="M5 4v22M12 4v22M19 4v22M26 4v22" />
+        <path className="tally-strike" d="M2 22 31 8" />
       </g>
     </svg>
   )
