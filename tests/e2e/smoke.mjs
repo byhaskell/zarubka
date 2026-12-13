@@ -138,7 +138,8 @@ async function key(name, code, keyCode, modifiers = 0) {
     })
 }
 // CDP modifier bits: Alt 1, Ctrl 2, Meta 4; Mod is Cmd on macOS and Ctrl elsewhere
-const MOD_ALT = process.platform === 'darwin' ? 4 | 1 : 2 | 1
+const MOD = process.platform === 'darwin' ? 4 : 2
+const MOD_ALT = MOD | 1
 
 function step(name) {
   console.log(`- ${name}`)
@@ -192,6 +193,26 @@ try {
     `[...document.querySelectorAll('.cm-line')].some((l) => /^db: [A-Za-z0-9!#%+\\-=?@^_]{20}$/.test(l.textContent))`,
     'the generated password'
   )
+
+  step('a selection in the focused editor has the app colour, so its text stays readable')
+  // the hidden window never gets the system focus; the editor draws a focused selection only with it
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await js(`document.querySelector('.cm-content').focus()`)
+  await key('a', 'KeyA', 65, MOD)
+  await until(`!!document.querySelector('.cm-focused .cm-selectionBackground')`, 'the selection')
+  const [selection, wanted] = await js(`(() => {
+    const probe = document.createElement('div')
+    probe.style.backgroundColor = 'var(--selection)'
+    document.body.append(probe)
+    const colours = [
+      getComputedStyle(document.querySelector('.cm-selectionBackground')).backgroundColor,
+      getComputedStyle(probe).backgroundColor
+    ]
+    probe.remove()
+    return colours
+  })()`)
+  if (selection !== wanted) throw new Error(`the selection is ${selection}, not ${wanted}`)
+  await key('ArrowRight', 'ArrowRight', 39)
 
   step('locking hides everything; a wrong password is refused')
   await click('Lock')
