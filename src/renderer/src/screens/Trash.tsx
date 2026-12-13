@@ -9,6 +9,7 @@ type Props = {
   trash: TrashEntry[]
   onRestore: (id: string) => void
   onDeleteForever: (id: string) => void
+  onEmptyTrash: () => void
 }
 
 const formatDate = (iso: string): string =>
@@ -17,16 +18,27 @@ const formatDate = (iso: string): string =>
     month: 'long'
   })
 
-export function Trash({ trash, onRestore, onDeleteForever }: Props): React.JSX.Element {
+export function Trash({
+  trash,
+  onRestore,
+  onDeleteForever,
+  onEmptyTrash
+}: Props): React.JSX.Element {
   const { t } = useTranslation()
   // subprojects travel with their parent, so only bundle roots get a row
   const roots = trash.filter((e) => !trash.some((t) => t.project.id === e.project.parentId))
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
+  const [emptying, setEmptying] = useState(false)
 
   return (
     <section className="results">
       <header className="pane-header">
         <h1>{t('trash.title')}</h1>
+        {roots.length > 0 && (
+          <button type="button" className="link" onClick={() => setEmptying(true)}>
+            {t('trash.emptyAll')}
+          </button>
+        )}
       </header>
       {roots.length === 0 ? (
         <p className="hint results-empty">{t('trash.empty')}</p>
@@ -64,6 +76,17 @@ export function Trash({ trash, onRestore, onDeleteForever }: Props): React.JSX.E
             onDeleteForever(deleting.id)
           }}
           onCancel={() => setDeleting(null)}
+        />
+      )}
+      {emptying && (
+        <ConfirmDialog
+          question={t('trash.confirmEmpty', { n: roots.length })}
+          confirmLabel={t('trash.emptyAll')}
+          onConfirm={() => {
+            setEmptying(false)
+            onEmptyTrash()
+          }}
+          onCancel={() => setEmptying(false)}
         />
       )}
     </section>

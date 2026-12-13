@@ -25,6 +25,7 @@ type HarnessProps = {
   onImage?: (file: File) => Promise<string | null>
   links?: string[]
   onOpenLink?: (name: string) => void
+  cursor?: number
 }
 
 /** Feeds edits back as the next `content`, like Workspace does. */
@@ -45,6 +46,8 @@ function Harness(props: HarnessProps): React.JSX.Element {
         (props.links ?? ['Сайт', 'Сервери']).some((l) => l.toLowerCase() === name.toLowerCase())
       }
       onOpenLink={props.onOpenLink ?? (() => {})}
+      cursor={props.cursor}
+      onCursor={() => {}}
       onChange={(next) => {
         setContent(next)
         props.onChange?.(next)
@@ -76,7 +79,8 @@ test('a new content prop replaces the document without reporting a change', () =
     onChange,
     links: [],
     linkExists: () => false,
-    onOpenLink: () => {}
+    onOpenLink: () => {},
+    onCursor: () => {}
   }
   const { rerender } = render(<Editor content="старий текст" {...props} />)
   rerender(<Editor content="новий текст" {...props} />)
@@ -204,6 +208,19 @@ test('#доступи values are masked unless the cursor is on their line', () 
   expect(content()).toContain('demo')
   expect(content()).not.toContain('s3cret')
   expect(document.querySelectorAll('.zr-secret')).toHaveLength(1)
+})
+
+test('a cursor left on a hidden value comes back above it, so opening shows no secret', () => {
+  installApi()
+  const text = 'вступ\nstaging #доступи\nuser: demo\npassword: s3cret\n\nкінець'
+  const { unmount } = render(<Harness initial={text} cursor={text.indexOf('s3cret')} />)
+  const view = editorView()
+  expect(view.state.doc.lineAt(view.state.selection.main.head).number).toBe(2)
+  expect(document.querySelectorAll('.zr-secret')).toHaveLength(2)
+  unmount()
+
+  render(<Harness initial={text} cursor={text.indexOf('інець')} />)
+  expect(editorView().state.selection.main.head).toBe(text.indexOf('інець'))
 })
 
 test('editing a #доступи block re-masks the new value', () => {
@@ -895,4 +912,126 @@ test('the selected word becomes the search text, also with the panel already ope
   })
   fireEvent.keyDown(view.contentDOM, { key: 'f', ctrlKey: true })
   expect(findField().value).toBe('beta')
+})
+
+const bar = () => screen.queryByRole('toolbar', { name: 'Дії з виділеним' })
+async function select(from: number, to: number): Promise<HTMLElement> {
+  const view = editorView()
+  act(() => view.dispatch({ selection: { anchor: from, head: to } }))
+  // the bar waits for the selection to rest
+  expect(bar()).toBeNull()
+  return waitFor(() => screen.getByRole('toolbar', { name: 'Дії з виділеним' }))
+}
+const press = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name }))
+}
+const text = (): string => editorView().state.doc.toString()
+
+test('a selection that rests gets a bar of actions; typing, Esc or an empty selection hide it', async () => {
+  installApi()
+  render(<Harness initial={'перший\nдругий'} />)
+  const view = editorView()
+  await select(0, 6)
+  for (const name of ['Задача', 'Тег', 'Дата', 'Доступ', 'Посилання', 'Заголовок'])
+    expect(screen.getByRole('button', { name }).getAttribute('title')).toBeTruthy()
+  act(() => view.dispatch({ changes: { from: 0, insert: 'x' } }))
+  expect(bar()).toBeNull()
+
+  await select(0, 3)
+  // a press on a button leaves the selection in the editor
+  const pressed = fireEvent.mouseDown(screen.getByRole('button', { name: 'Задача' }))
+  expect(pressed).toBe(false)
+  fireEvent.keyDown(view.contentDOM, { key: 'Escape' })
+  expect(bar()).toBeNull()
+
+  await select(0, 3)
+  act(() => view.dispatch({ selection: { anchor: 2 } }))
+  expect(bar()).toBeNull()
+})
+
+test('Task and Heading switch their marker on every selected line', async () => {
+  installApi()
+  render(<Harness initial={'купити\n- [ ] продати\nінше'} />)
+  await select(2, 12)
+  press('Задача')
+  expect(text()).toBe('- [ ] купити\n- [ ] продати\nінше')
+  expect(bar()).toBeNull()
+  await select(8, 20)
+  press('Задача')
+  expect(text()).toBe('купити\nпродати\nінше')
+
+  await select(0, 3)
+  press('Заголовок')
+  expect(text()).toBe('## купити\nпродати\nінше')
+  await select(4, 5)
+  press('Заголовок')
+  expect(text()).toBe('купити\nпродати\nінше')
+})
+
+test('Tag opens the tag menu for the first selected line', async () => {
+  installApi()
+  render(<Harness initial={'ідея про сайт\nдеталі'} />)
+  await select(0, 20)
+  press('Тег')
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /ідея/ }))
+  expect(text()).toBe('ідея про сайт #ідея\nдеталі')
+})
+
+test('Date puts the picked day at the end of the first selected line', async () => {
+  installApi()
+  render(<Harness initial={'здати звіт \nдеталі'} />)
+  await select(0, 5)
+  const picker = screen.getByLabelText('День') as HTMLInputElement & { showPicker: () => void }
+  picker.showPicker = vi.fn()
+  press('Дата')
+  expect(picker.showPicker).toHaveBeenCalled()
+  fireEvent.change(picker, { target: { value: '2026-12-20' } })
+  expect(text()).toBe('здати звіт @2026-12-20\nдеталі')
+
+  await select(24, 26)
+  fireEvent.change(screen.getByLabelText('День'), { target: { value: '2027-01-05' } })
+  expect(text()).toBe('здати звіт @2026-12-20\nдеталі @2027-01-05')
+})
+
+test('Access turns the selected lines into a block of their own with hidden values', async () => {
+  installApi()
+  render(<Harness initial={'сервер\nhost: a.example\npassword: s3cret\nдалі'} />)
+  await select(8, 30)
+  press('Доступ')
+  expect(text()).toBe('сервер\n\n#доступи\nhost: a.example\npassword: s3cret\n\nдалі')
+  act(() => editorView().dispatch({ selection: { anchor: 0 } }))
+  expect(document.querySelectorAll('.zr-secret')).toHaveLength(2)
+
+  await act(() => i18n.changeLanguage('en'))
+  try {
+    const view = editorView()
+    act(() =>
+      view.dispatch({
+        changes: { from: 0, to: text().length, insert: 'token: x' },
+        selection: { anchor: 0, head: 3 }
+      })
+    )
+    await waitFor(() => screen.getByRole('toolbar', { name: 'Selection actions' }))
+    press('Secret')
+    expect(text()).toBe('#secrets\ntoken: x')
+  } finally {
+    await act(() => i18n.changeLanguage('uk'))
+  }
+})
+
+test('Link wraps one line in [[ ]] and offers project names when there is no such project', async () => {
+  installApi()
+  render(<Harness initial={'див. Сайт і Сер'} />)
+  await select(5, 9)
+  press('Посилання')
+  expect(text()).toBe('див. [[Сайт]] і Сер')
+
+  await select(16, 19)
+  press('Посилання')
+  expect(text()).toBe('див. [[Сайт]] і [[Сер]]')
+  await waitFor(() => expect(document.querySelector('.cm-tooltip-autocomplete')).toBeTruthy())
+
+  act(() => editorView().dispatch({ changes: { from: 0, insert: 'а\n' } }))
+  await select(0, 5)
+  expect(screen.getByRole('button', { name: 'Посилання' }).hasAttribute('disabled')).toBe(true)
 })

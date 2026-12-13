@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { findTagBlocks, findTasks, searchProjects, tagCounts, toggleTask } from '../../shared/tags'
 import type { Attachments, LineRef, Project, TrashEntry, VaultData } from '../../shared/types'
+import { MAX_RECENT, type SavedView } from '../../shared/types'
 import { Editor } from './components/Editor'
 import { ExportDialog } from './components/ExportDialog'
 import { ImportDialog } from './components/ImportDialog'
@@ -38,9 +39,6 @@ type Props = {
   saveStatus: 'saved' | 'draft'
   /** Set when the tray asks to open a project. */
   openRequest: { id: string } | null
-  /** Where the vault was left before the last lock. */
-  lastView: View | null
-  onViewChange: (view: View) => void
   onLock: () => void
 }
 
@@ -71,9 +69,13 @@ function dueLabel(ref: LineRef): React.ReactNode {
   return <span className={`due due-${tone}`}>{text}</span>
 }
 
-// a search is not reopened: the sidebar starts with an empty search field
-function canReopen(view: View, projects: Project[]): boolean {
-  return view.kind === 'project' ? projects.some((p) => p.id === view.id) : view.kind !== 'search'
+const canReopen = (view: SavedView, projects: Project[]): boolean =>
+  view.kind !== 'project' || projects.some((p) => p.id === view.id)
+
+/** What the vault keeps of a view: no jump to a line, and no search, whose field starts empty. */
+function savedView(view: View): SavedView | null {
+  if (view.kind === 'project') return { kind: 'project', id: view.id }
+  return view.kind === 'search' ? null : view
 }
 
 function nextProjectName(
@@ -93,24 +95,34 @@ export function Workspace({
   saveError,
   saveStatus,
   openRequest,
-  lastView,
-  onViewChange,
   onLock
 }: Props): React.JSX.Element {
   const { t } = useTranslation()
   const statusText = saveStatus === 'saved' ? t('workspace.saved') : t('workspace.draft')
   const [view, setView] = useState<View>(() => {
-    if (!openRequest && lastView && canReopen(lastView, data.projects)) return lastView
+    const saved = data.ui?.lastView
+    if (!openRequest && saved && canReopen(saved, data.projects)) return saved
     const first = openRequest?.id ?? data.projects[0]?.id
     return first && data.projects.some((p) => p.id === first)
       ? { kind: 'project', id: first }
       : { kind: 'tasks', done: false }
   })
-  useEffect(
-    // without the line: a jump made before the lock is not replayed after it
-    () => onViewChange(view.kind === 'project' ? { kind: 'project', id: view.id } : view),
-    [view, onViewChange]
-  )
+  const toSave = savedView(view)
+  const toSaveKey = toSave && JSON.stringify(toSave)
+  const savedKey = JSON.stringify(data.ui?.lastView)
+  useEffect(() => {
+    if (!toSaveKey || toSaveKey === savedKey) return
+    update((d) => ({ ...d, ui: { ...d.ui, lastView: JSON.parse(toSaveKey) } }))
+  }, [toSaveKey, savedKey, update])
+  const openId = view.kind === 'project' ? view.id : null
+  const lastOpened = data.ui?.recent?.[0]
+  useEffect(() => {
+    if (!openId || openId === lastOpened) return
+    update((d) => {
+      const recent = [openId, ...(d.ui?.recent ?? []).filter((id) => id !== openId)]
+      return { ...d, ui: { ...d.ui, recent: recent.slice(0, MAX_RECENT) } }
+    })
+  }, [openId, lastOpened, update])
   const [handledRequest, setHandledRequest] = useState(openRequest)
   if (openRequest !== handledRequest) {
     setHandledRequest(openRequest)
@@ -184,6 +196,15 @@ export function Workspace({
       return { content: lines.join('\n') }
     })
 
+  const emptyTrash = (): void => update((d) => ({ ...d, trash: [] }))
+  const storeCursor = (id: string, pos: number): void =>
+    update((d) => {
+      // positions of projects deleted since are dropped on the way
+      const kept = Object.entries(d.ui?.cursors ?? {}).filter(([key]) =>
+        d.projects.some((p) => p.id === key)
+      )
+      return { ...d, ui: { ...d.ui, cursors: { ...Object.fromEntries(kept), [id]: pos } } }
+    })
   const createProject = (parentId?: string, templateId?: string): string => {
     const now = new Date().toISOString()
     const template = data.projects.find((p) => p.id === templateId)
@@ -242,6 +263,8 @@ export function Workspace({
         }}
         onMove={(id, target) => update((d) => moveProject(d, id, target))}
         onTemplate={(id, template) => setProject(id, () => ({ template: template || undefined }))}
+        onEmptyTrash={emptyTrash}
+        onPin={(id, pinned) => setProject(id, () => ({ pinned: pinned || undefined }))}
         onExport={(id) => setDialog({ kind: 'export', projectId: id })}
         onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
@@ -300,6 +323,8 @@ export function Workspace({
               attachments={data.attachments ?? NO_ATTACHMENTS}
               onImage={storeImage}
               onChange={(content) => setProject(project.id, () => ({ content }))}
+              cursor={data.ui?.cursors?.[project.id]}
+              onCursor={(pos) => storeCursor(project.id, pos)}
               links={linkLabels}
               linkExists={(name) => findLinkedProject(data.projects, name) !== undefined}
               onOpenLink={(name) => {
@@ -371,6 +396,7 @@ export function Workspace({
             trash={data.trash as TrashEntry[]}
             onRestore={(id) => update((d) => restoreFromTrash(d, id))}
             onDeleteForever={(id) => update((d) => deleteFromTrash(d, id))}
+            onEmptyTrash={emptyTrash}
           />
         )}
         {view.kind === 'settings' && (
@@ -380,6 +406,7 @@ export function Workspace({
       {dialog?.kind === 'switch' && (
         <QuickSwitch
           projects={data.projects}
+          recent={(data.ui?.recent ?? []).filter((id) => id !== openId)}
           onOpen={(id) => {
             setDialog(null)
             show({ kind: 'project', id })

@@ -9,6 +9,7 @@ import { Session } from './session'
 import type { LockReason } from '../shared/types'
 import { createTray } from './tray'
 import { initGlobalShortcut } from './shortcut'
+import { startedHidden } from './autostart'
 import { initLanguage } from './i18n'
 import { installAppMenu } from './menu'
 import { createLockRequester } from './autoLock'
@@ -20,7 +21,7 @@ let quitting = false
 let autoLockMinutes: number | null = null
 let contentProtection = true
 
-function createWindow(): BrowserWindow {
+function createWindow(showWhenReady = true): BrowserWindow {
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 750,
@@ -40,7 +41,7 @@ function createWindow(): BrowserWindow {
   })
 
   mainWindow.setContentProtection(contentProtection)
-  mainWindow.on('ready-to-show', () => mainWindow?.show())
+  if (showWhenReady) mainWindow.on('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => (mainWindow = null))
 
   // closing only hides: the app keeps living in the tray until the user quits
@@ -166,7 +167,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('unlock-screen', systemUnlocked)
     powerMonitor.on('resume', systemUnlocked)
 
-    createWindow()
+    createWindow(!startedHidden())
     createTray({
       show: showWindow,
       openProject: (id) => {

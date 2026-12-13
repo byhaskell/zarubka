@@ -24,6 +24,7 @@ import { refreshTray, showTrayProjects } from './tray'
 import { refreshAppMenu } from './menu'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
+import { autostartEnabled, setAutostart } from './autostart'
 import { currentLanguage, setLanguage } from './i18n'
 import { isAppUrl } from './pages'
 import { isLanguage, type Language } from '../shared/i18n'
@@ -179,6 +180,12 @@ export function registerIpc(
     'setGlobalShortcut',
     ([enabled]) => isBoolean(enabled),
     (enabled: boolean) => setGlobalShortcutEnabled(enabled)
+  )
+  handle('getAutostart', none, () => autostartEnabled())
+  handle(
+    'setAutostart',
+    ([enabled]) => isBoolean(enabled),
+    (enabled: boolean) => setAutostart(enabled)
   )
   handle('getLanguage', none, () => currentLanguage())
   handle(

@@ -40,6 +40,8 @@ const INVOKED = [
   'getLanguage',
   'setLanguage',
   'setGlobalShortcut',
+  'getAutostart',
+  'setAutostart',
   'saveRecoveryKeyFile',
   'importTextFiles',
   'trashImportedFiles',

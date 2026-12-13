@@ -57,6 +57,8 @@ type Listeners = {
 /** Installs a mock window.zarubka; every method is a vi.fn that tests can override. */
 export function installApi(status: Partial<AppStatus> = {}, data: VaultData = demoData()) {
   const listeners: Listeners = {}
+  // what the next unlock reads: the vault as last saved
+  let stored = data
   const api = {
     status: vi.fn(async () => ({
       vault: 'locked',
@@ -66,11 +68,13 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
       ...status
     })),
     setup: vi.fn(async () => ({ data, recoveryKey: 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH' })),
-    unlockWithPassword: vi.fn(async (password: string) => (password === 'right' ? data : null)),
+    unlockWithPassword: vi.fn(async (password: string) => (password === 'right' ? stored : null)),
     unlockWithBiometric: vi.fn(async () => 'cancelled' as const),
     setBiometric: vi.fn(async () => {}),
     recover: vi.fn(async () => ({ data, recoveryKey: 'ZZZZ-YYYY-XXXX-WWWW-VVVV-UUUU-TTTT-SSSS' })),
-    save: vi.fn(async () => {}),
+    save: vi.fn(async (next: VaultData) => {
+      stored = next
+    }),
     lock: vi.fn(async () => {}),
     changePassword: vi.fn(async () => true),
     regenerateRecoveryKey: vi.fn(async () => 'NEWK-EYAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG'),
@@ -96,6 +100,8 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
     backupNow: vi.fn(async () => ({ at: DATE })),
     getGlobalShortcut: vi.fn(async () => ({ enabled: true, registered: true })),
     setGlobalShortcut: vi.fn(async (enabled: boolean) => ({ enabled, registered: enabled })),
+    getAutostart: vi.fn(async () => false),
+    setAutostart: vi.fn(async (enabled: boolean) => enabled),
     getLanguage: vi.fn(async (): Promise<Language> => 'uk'),
     setLanguage: vi.fn(async (_lang: Language) => {}),
     saveRecoveryKeyFile: vi.fn(async () => {}),

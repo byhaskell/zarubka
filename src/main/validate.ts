@@ -3,6 +3,7 @@ import { ATTACHMENT_ID } from '../shared/attachments'
 import {
   type Attachments,
   MAX_NAME_CHARS,
+  MAX_RECENT,
   type Project,
   type ProjectText,
   type TagStyle,
@@ -62,9 +63,35 @@ function isProject(v: unknown): v is Project {
     isIsoDate(v.createdAt) &&
     isIsoDate(v.updatedAt) &&
     optional(v.parentId, isStringUpTo(MAX_ID_CHARS)) &&
-    optional(v.template, isBoolean)
+    optional(v.template, isBoolean) &&
+    optional(v.pinned, isBoolean)
   )
 }
+
+function isSavedView(v: unknown): boolean {
+  if (!isObject(v)) return false
+  switch (v.kind) {
+    case 'project':
+      return isStringUpTo(MAX_ID_CHARS)(v.id)
+    case 'tag':
+      return isStringUpTo(MAX_NAME_CHARS)(v.tag)
+    case 'tasks':
+      return isBoolean(v.done)
+    default:
+      return v.kind === 'settings' || v.kind === 'trash'
+  }
+}
+
+const isCursors = (v: unknown): boolean =>
+  isObject(v) &&
+  Object.keys(v).length <= MAX_PROJECTS &&
+  Object.values(v).every((n) => Number.isInteger(n) && (n as number) >= 0)
+
+const isUi = (v: unknown): boolean =>
+  isObject(v) &&
+  optional(v.recent, (r) => arrayOf(r, MAX_RECENT, isStringUpTo(MAX_ID_CHARS))) &&
+  optional(v.lastView, isSavedView) &&
+  optional(v.cursors, isCursors)
 
 const isTrashEntry = (v: unknown): v is TrashEntry =>
   isObject(v) && isProject(v.project) && isIsoDate(v.deletedAt)
@@ -135,6 +162,7 @@ export function isVaultData(v: unknown): v is VaultData {
     !arrayOf(v.projects, MAX_PROJECTS, isProject) ||
     !optional(v.trash, (t) => arrayOf(t, MAX_PROJECTS, isTrashEntry)) ||
     !optional(v.attachments, isAttachments) ||
+    !optional(v.ui, isUi) ||
     !arrayOf(v.tags, MAX_TAGS, isTagStyle) ||
     !isAutoLockMinutes(s.autoLockMinutes) ||
     !optional(s.markdownHighlight, isBoolean) ||

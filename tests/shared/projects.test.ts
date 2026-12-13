@@ -39,6 +39,17 @@ test('orderedProjects puts children under parent, orphans top-level, legacy data
   expect(orderedProjects([P('q', 'Q'), P('r', 'R')]).map((p) => p.id)).toEqual(['q', 'r'])
 })
 
+test('orderedProjects puts pinned projects first, and pinned subprojects first under their parent', () => {
+  const pin = (p: Project): Project => ({ ...p, pinned: true })
+  const list = [
+    P('a', 'CRM'),
+    pin(P('b', 'Сайт')),
+    P('a1', 'Доступи', 'a'),
+    pin(P('a2', 'Дизайн', 'a'))
+  ]
+  expect(orderedProjects(list).map((p) => p.id)).toEqual(['b', 'a', 'a2', 'a1'])
+})
+
 test('withoutProject removes children', () =>
   expect(withoutProject(ps, 'a').map((p) => p.id)).toEqual(['b', 'x']))
 

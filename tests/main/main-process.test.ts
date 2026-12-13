@@ -120,6 +120,8 @@ const capture = {
 }
 vi.mock('../../src/main/capture', () => capture)
 const i18n = { initLanguage: vi.fn(), currentLanguage: () => 'uk' }
+const autostart = { startedHidden: vi.fn(() => false) }
+vi.mock('../../src/main/autostart', () => autostart)
 vi.mock('../../src/main/i18n', () => i18n)
 const appMenu = { installAppMenu: vi.fn() }
 vi.mock('../../src/main/menu', () => appMenu)
@@ -206,6 +208,15 @@ describe('start-up', () => {
     expect(shortcut.initGlobalShortcut).toHaveBeenCalledOnce()
     win().events.emit('ready-to-show')
     expect(win().show).toHaveBeenCalled()
+  })
+
+  test('started at login, the app waits in the tray: no window until it is asked for', async () => {
+    autostart.startedHidden.mockReturnValueOnce(true)
+    await start()
+    win().events.emit('ready-to-show')
+    expect(win().show).not.toHaveBeenCalled()
+    trayActions().show()
+    expect(win().show).toHaveBeenCalledOnce()
   })
 
   test.skipIf(process.platform === 'win32')(

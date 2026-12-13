@@ -28,6 +28,9 @@ type Props = {
   onDelete: (id: string) => void
   onMove: (id: string, targetId: string | null) => void
   onTemplate: (id: string, template: boolean) => void
+  onPin: (id: string, pinned: boolean) => void
+  /** Deletes everything in the trash for good. */
+  onEmptyTrash: () => void
   onExport: (id: string) => void
   onImport: () => void
   onLock: () => void
@@ -50,6 +53,7 @@ export function Sidebar(props: Props): React.JSX.Element {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const menuProject = menu ? data.projects.find((p) => p.id === menu.id) : undefined
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [emptying, setEmptying] = useState(false)
   const deletingProject = data.projects.find((p) => p.id === deleting)
   const deletingChildren = deleting ? childrenOf(data.projects, deleting).length : 0
   const trash = data.trash ?? []
@@ -97,6 +101,7 @@ export function Sidebar(props: Props): React.JSX.Element {
           onDoubleClick={() => setRenaming(p.id)}
           title={t('sidebar.renameHint')}
         >
+          {p.pinned && <span aria-hidden="true">📌</span>}
           {p.name}
         </button>
         <button
@@ -171,6 +176,15 @@ export function Sidebar(props: Props): React.JSX.Element {
               {t('sidebar.trash')}
               <span className="count">{trashCount}</span>
             </button>
+            <button
+              type="button"
+              className="icon more"
+              title={t('trash.emptyAll')}
+              aria-label={t('trash.emptyAll')}
+              onClick={() => setEmptying(true)}
+            >
+              ×
+            </button>
           </li>
         </ul>
       )}
@@ -201,6 +215,10 @@ export function Sidebar(props: Props): React.JSX.Element {
             setMenu(null)
             props.onTemplate(menuProject.id, !menuProject.template)
           }}
+          onPin={() => {
+            setMenu(null)
+            props.onPin(menuProject.id, !menuProject.pinned)
+          }}
           onDelete={() => {
             setMenu(null)
             setDeleting(menuProject.id)
@@ -219,6 +237,17 @@ export function Sidebar(props: Props): React.JSX.Element {
             props.onDelete(deletingProject.id)
           }}
           onCancel={() => setDeleting(null)}
+        />
+      )}
+      {emptying && (
+        <ConfirmDialog
+          question={t('trash.confirmEmpty', { n: trashCount })}
+          confirmLabel={t('trash.emptyAll')}
+          onConfirm={() => {
+            setEmptying(false)
+            props.onEmptyTrash()
+          }}
+          onCancel={() => setEmptying(false)}
         />
       )}
       {data.projects.length === 0 && <p className="hint side-empty">{t('sidebar.empty')}</p>}

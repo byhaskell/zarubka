@@ -85,6 +85,41 @@ test('vault data: a template flag is a boolean', () => {
   expect(isVaultData(withProjects([{ ...project, template: 'yes' }]))).toBe(false)
 })
 
+test('vault data: a pin is a boolean; recent projects are a short list of ids', () => {
+  expect(isVaultData(withProjects([{ ...project, pinned: true }]))).toBe(true)
+  expect(isVaultData(withProjects([{ ...project, pinned: 1 }]))).toBe(false)
+  const ui = (value: unknown) => ({ ...withProjects([project]), ui: value })
+  expect(isVaultData(ui({}))).toBe(true)
+  expect(isVaultData(ui({ recent: ['p1', 'gone'] }))).toBe(true)
+  expect(isVaultData(ui({ recent: Array(11).fill('p1') }))).toBe(false)
+  expect(isVaultData(ui({ recent: [1] }))).toBe(false)
+  expect(isVaultData(ui('recent'))).toBe(false)
+})
+
+test('vault data: the last view is one the app can reopen; cursors are positions', () => {
+  const ui = (value: unknown) => ({ ...withProjects([project]), ui: value })
+  for (const lastView of [
+    { kind: 'project', id: 'p1' },
+    { kind: 'tag', tag: 'ідея' },
+    { kind: 'tasks', done: true },
+    { kind: 'settings' },
+    { kind: 'trash' }
+  ])
+    expect(isVaultData(ui({ lastView }))).toBe(true)
+  for (const lastView of [
+    { kind: 'search', query: 'x' },
+    { kind: 'project' },
+    { kind: 'tag', tag: 1 },
+    { kind: 'tasks' },
+    'tasks'
+  ])
+    expect(isVaultData(ui({ lastView }))).toBe(false)
+  expect(isVaultData(ui({ cursors: { p1: 0, p2: 120 } }))).toBe(true)
+  expect(isVaultData(ui({ cursors: { p1: -1 } }))).toBe(false)
+  expect(isVaultData(ui({ cursors: { p1: 1.5 } }))).toBe(false)
+  expect(isVaultData(ui({ cursors: [] }))).toBe(false)
+})
+
 test('export data: shape and limits', () => {
   expect(isExportData({ projects: [{ name: 'a', content: 'b' }] })).toBe(true)
   expect(isExportData({ projects: 'x' })).toBe(false)

@@ -67,6 +67,15 @@ const biometric = {
 vi.mock('../../src/main/biometric', () => biometric)
 const tray = { showTrayProjects: vi.fn(), refreshTray: vi.fn() }
 vi.mock('../../src/main/tray', () => tray)
+let autostartOn = false
+const autostart = {
+  autostartEnabled: () => autostartOn,
+  setAutostart: vi.fn(async (enabled: boolean) => {
+    autostartOn = enabled
+    return enabled
+  })
+}
+vi.mock('../../src/main/autostart', () => autostart)
 
 const { registerIpc } = await import('../../src/main/ipc')
 const { Session } = await import('../../src/main/session')
@@ -275,6 +284,16 @@ describe('global shortcut', () => {
     })
     expect(await call('getGlobalShortcut')).toEqual({ enabled: false, registered: false })
     await expect(call('setGlobalShortcut', 'on')).rejects.toThrow('Invalid arguments')
+  })
+})
+
+describe('autostart', () => {
+  test('reports and changes the system login item', async () => {
+    expect(await call('getAutostart')).toBe(false)
+    expect(await call('setAutostart', true)).toBe(true)
+    expect(await call('getAutostart')).toBe(true)
+    await expect(call('setAutostart', 'yes')).rejects.toThrow('Invalid arguments')
+    expect(autostart.setAutostart).toHaveBeenCalledOnce()
   })
 })
 

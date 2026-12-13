@@ -6,6 +6,7 @@ import { minimalSetup } from 'codemirror'
 import { useEffect, useRef, useState } from 'react'
 import { addTaskMarker, lineTags, nextTagLine, toggleTagOnLine } from '../../../shared/tags'
 import { attachmentRef } from '../../../shared/attachments'
+import { secretRanges } from '../../../shared/secrets'
 import type { Attachments, TagStyle } from '../../../shared/types'
 import { attachmentImages, setAttachments } from '../editor/attachments'
 import { generatePassword } from '../editor/generatePassword'
@@ -14,6 +15,17 @@ import { findAndReplace } from '../editor/searchPanel'
 import { languageChanged, secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
+import { SelectionBar } from './SelectionBar'
+import { SECRET_TAG, SECRET_TAG_EN } from '../../../shared/secrets'
+import {
+  addDate,
+  firstSelectedLine,
+  isOneLine,
+  makeSecret,
+  toggleHeadings,
+  toggleTasks,
+  wrapLink
+} from '../editor/selectionActions'
 import { ImageOverlay } from './ImageOverlay'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
@@ -29,6 +41,10 @@ type Props = {
   /** The id of the stored image, or null if it could not be stored. */
   onImage: (file: File) => Promise<string | null>
   onChange: (content: string) => void
+  /** Where the cursor was left last time. */
+  cursor?: number
+  /** The cursor once it rests, and where it is when the editor closes. */
+  onCursor: (pos: number) => void
   /** Full labels of all projects, for `[[` completion. */
   links: string[]
   linkExists: (name: string) => boolean
@@ -36,6 +52,8 @@ type Props = {
 }
 
 const FLASH_MS = 1500
+const CURSOR_REST_MS = 1000
+const SELECTION_REST_MS = 500
 
 const searchPhrases = (lng: string): Extension =>
   EditorState.phrases.of(i18n.t('editor.search', { lng, returnObjects: true }))
@@ -66,6 +84,20 @@ function pasteImage(
   return true
 }
 
+/** A remembered cursor, moved off a hidden value: opening the vault must not show a secret. */
+function restoredCursor(content: string, cursor = 0): number {
+  const pos = Math.min(cursor, content.length)
+  const hidden = new Set(secretRanges(content).map((r) => r.line))
+  let line = content.slice(0, pos).split('\n').length - 1
+  if (!hidden.has(line)) return pos
+  // the tag line of the block is never hidden, so this stops at it
+  while (hidden.has(line)) line--
+  return content
+    .split('\n')
+    .slice(0, line)
+    .reduce((offset, text) => offset + text.length + 1, 0)
+}
+
 function goToLine(v: EditorView, index: number): void {
   const line = v.state.doc.line(index + 1)
   v.dispatch({
@@ -92,15 +124,31 @@ export function Editor(props: Props): React.JSX.Element {
   const latest = useRef(props)
   const [menu, setMenu] = useState<{ line: number; x: number; y: number } | null>(null)
   const [openImage, setOpenImage] = useState<string | null>(null)
+  const [bar, setBar] = useState<{ x: number; y: number; canLink: boolean } | null>(null)
 
   useEffect(() => {
     latest.current = props
   })
 
   useEffect(() => {
+    const content = latest.current.content
+    const start = restoredCursor(content, latest.current.cursor)
+    let resting: number | undefined
+    let selectionResting: number | undefined
+    const showBar = (): void => {
+      const { from } = v.state.selection.main
+      const at = v.coordsAtPos(from) ?? v.contentDOM.getBoundingClientRect()
+      setBar({ x: at.left, y: at.top, canLink: isOneLine(v) })
+    }
+    const reportCursor = (): void => {
+      window.clearTimeout(resting)
+      resting = undefined
+      latest.current.onCursor(v.state.selection.main.head)
+    }
     const v = new EditorView({
       parent: host.current as HTMLDivElement,
-      doc: latest.current.content,
+      doc: content,
+      selection: { anchor: start },
       extensions: [
         minimalSetup,
         lineNumbers(),
@@ -136,11 +184,26 @@ export function Editor(props: Props): React.JSX.Element {
         }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) latest.current.onChange(u.state.doc.toString())
+          if (u.selectionSet) {
+            window.clearTimeout(resting)
+            resting = window.setTimeout(reportCursor, CURSOR_REST_MS)
+          }
+          if (u.docChanged || u.selectionSet) {
+            window.clearTimeout(selectionResting)
+            setBar(null)
+            if (!u.state.selection.main.empty)
+              selectionResting = window.setTimeout(showBar, SELECTION_REST_MS)
+          }
         })
       ]
     })
     view.current = v
-    return () => v.destroy()
+    if (start > 0) v.dispatch({ effects: EditorView.scrollIntoView(start, { y: 'center' }) })
+    return () => {
+      if (resting !== undefined) reportCursor()
+      window.clearTimeout(selectionResting)
+      v.destroy()
+    }
   }, [markdownCompartment, phrasesCompartment])
 
   useEffect(() => {
@@ -197,6 +260,12 @@ export function Editor(props: Props): React.JSX.Element {
     v.focus()
   }
 
+  const runOnSelection = (fn: (v: EditorView) => void): void => {
+    const v = view.current as EditorView
+    fn(v)
+    v.focus()
+  }
+
   const lines = props.content.split('\n')
   const menuLine = menu ? (lines[menu.line] ?? '') : ''
 
@@ -228,6 +297,24 @@ export function Editor(props: Props): React.JSX.Element {
             goToLine(view.current as EditorView, nextTagLine(lines, menu.line, 1, tag) as number)
           }}
           onClose={() => setMenu(null)}
+        />
+      )}
+      {bar && (
+        <SelectionBar
+          x={bar.x}
+          y={bar.y}
+          canLink={bar.canLink}
+          onTask={() => runOnSelection(toggleTasks)}
+          onTag={() => {
+            setBar(null)
+            setMenu({ line: firstSelectedLine(view.current as EditorView), x: bar.x, y: bar.y })
+          }}
+          onDate={(iso) => runOnSelection((v) => addDate(v, iso))}
+          onSecret={() =>
+            runOnSelection((v) => makeSecret(v, language === 'en' ? SECRET_TAG_EN : SECRET_TAG))
+          }
+          onLink={() => runOnSelection((v) => wrapLink(v, props.linkExists))}
+          onHeading={() => runOnSelection(toggleHeadings)}
         />
       )}
       {openImage && <ImageOverlay src={openImage} onClose={() => setOpenImage(null)} />}

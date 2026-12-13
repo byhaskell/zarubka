@@ -17,10 +17,15 @@ export function childrenOf(projects: Project[], id: string): Project[] {
   return projects.filter((p) => p.parentId === id)
 }
 
-/** Top-level projects in their order, each followed by its subprojects; orphans count as top-level. */
+const pinnedFirst = (projects: Project[]): Project[] => [
+  ...projects.filter((p) => p.pinned),
+  ...projects.filter((p) => !p.pinned)
+]
+
+/** Top-level projects, pinned first, each followed by its subprojects; orphans count as top-level. */
 export function orderedProjects(projects: Project[]): Project[] {
-  const roots = projects.filter((p) => !parentOf(p, projects))
-  return roots.flatMap((root) => [root, ...childrenOf(projects, root.id)])
+  const roots = pinnedFirst(projects.filter((p) => !parentOf(p, projects)))
+  return roots.flatMap((root) => [root, ...pinnedFirst(childrenOf(projects, root.id))])
 }
 
 export function withoutTemplates(projects: Project[]): Project[] {

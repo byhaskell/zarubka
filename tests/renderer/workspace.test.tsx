@@ -7,7 +7,6 @@ import { Workspace } from '../../src/renderer/src/Workspace'
 import type { Project, VaultData } from '../../src/shared/types'
 import { emptyVaultData, MAX_NAME_CHARS } from '../../src/shared/types'
 import { demoData, installApi } from './api'
-import type { View } from '../../src/renderer/src/view'
 import { expectFollowsLanguage } from './language'
 
 const screenshot = vi.hoisted(() => ({ toAttachment: vi.fn() }))
@@ -32,8 +31,6 @@ type HarnessProps = {
   openRequest?: { id: string } | null
   saveError?: string | null
   saveStatus?: 'saved' | 'draft'
-  lastView?: View | null
-  onViewChange?: (view: View) => void
 }
 
 /** Keeps the vault in state so `update` re-renders, and exposes the latest data to the test. */
@@ -48,8 +45,6 @@ function Harness(props: HarnessProps): React.JSX.Element {
       saveError={props.saveError ?? null}
       saveStatus={props.saveStatus ?? 'saved'}
       openRequest={props.openRequest ?? null}
-      lastView={props.lastView ?? null}
-      onViewChange={props.onViewChange ?? (() => {})}
       onLock={props.onLock}
     />
   )
@@ -113,6 +108,8 @@ test('an empty vault starts on the task list with a hint', () => {
     screen.getByText('Невиконаних задач немає. Задача — рядок, що починається з «- [ ]».')
   ).toBeTruthy()
   expect(screen.getByText('Створіть перший проєкт або імпортуйте наявні файли.')).toBeTruthy()
+  fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
+  expect(within(screen.getByRole('dialog')).getByText('Нічого не знайдено')).toBeTruthy()
 })
 
 test('an open request picks the project, now and later', () => {
@@ -252,6 +249,52 @@ test('the trash restores a project and deletes forever only after confirmation',
   expect(store.data.trash).toHaveLength(0)
   expect(screen.getByText('Кошик порожній.')).toBeTruthy()
   expect(sidebar().queryByRole('button', { name: /Кошик/ })).toBeNull()
+})
+
+function withTwoInTrash(): VaultData {
+  const data = demoData()
+  data.trash?.push({
+    project: {
+      id: 'arch',
+      name: 'Архів',
+      content: '',
+      createdAt: '2026-11-01T10:00:00.000Z',
+      updatedAt: '2026-11-01T10:00:00.000Z'
+    },
+    deletedAt: '2026-11-20T10:00:00.000Z'
+  })
+  return data
+}
+const emptyAll = 'Видалити все з кошика назавжди (2)? Відновити вже не вийде.'
+
+test('the trash page empties the whole trash after confirmation', () => {
+  const { store } = setup(withTwoInTrash())
+  fireEvent.click(sidebar().getByRole('button', { name: /Кошик/ }))
+  const page = () =>
+    within(screen.getByRole('heading', { name: 'Кошик' }).closest('section') as HTMLElement)
+
+  fireEvent.click(page().getByRole('button', { name: 'Очистити кошик' }))
+  answer(emptyAll, 'Скасувати')
+  expect(store.data.trash).toHaveLength(2)
+
+  fireEvent.click(page().getByRole('button', { name: 'Очистити кошик' }))
+  answer(emptyAll, 'Очистити кошик')
+  expect(store.data.trash).toHaveLength(0)
+  expect(screen.getByText('Кошик порожній.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Очистити кошик' })).toBeNull()
+})
+
+test('the sidebar empties the trash without opening it', () => {
+  const { store } = setup(withTwoInTrash())
+  fireEvent.click(sidebar().getByRole('button', { name: 'Очистити кошик' }))
+  answer(emptyAll, 'Скасувати')
+  expect(store.data.trash).toHaveLength(2)
+
+  fireEvent.click(sidebar().getByRole('button', { name: 'Очистити кошик' }))
+  answer(emptyAll, 'Очистити кошик')
+  expect(store.data.trash).toHaveLength(0)
+  expect(sidebar().queryByRole('button', { name: /Кошик/ })).toBeNull()
+  expect(heading()).toBe('Мобільний застосунок')
 })
 
 test('deleting the open project moves it with its subprojects to the trash', () => {
@@ -498,6 +541,41 @@ test('Cmd+K opens the quick switch and the arrows pick a project', () => {
   fireEvent.keyDown(input, { key: 'Enter' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(heading()).toBe('Дизайн')
+})
+
+test('a pinned project leads the sidebar with a pin until it is unpinned', () => {
+  const { store } = setup()
+  const names = () =>
+    sidebar()
+      .getAllByRole('button', { name: /^Дії з проєктом / })
+      .map((b) => b.getAttribute('aria-label')?.replace('Дії з проєктом ', ''))
+  expect(names()).toEqual(['Мобільний застосунок', 'Дизайн', 'Сайт'])
+
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Закріпити' }))
+  expect(project(store, 'site')?.pinned).toBe(true)
+  expect(names()).toEqual(['Сайт', 'Мобільний застосунок', 'Дизайн'])
+  expect(sidebar().getByRole('button', { name: 'Сайт' }).textContent).toBe('📌Сайт')
+
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Відкріпити' }))
+  expect(project(store, 'site')?.pinned).toBeUndefined()
+  expect(names()).toEqual(['Мобільний застосунок', 'Дизайн', 'Сайт'])
+})
+
+test('Cmd+K lists the recently opened projects first, the open one aside', () => {
+  const { store } = setup()
+  fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
+  fireEvent.click(sidebar().getByRole('button', { name: 'Дизайн' }))
+  expect(store.data.ui?.recent).toEqual(['design', 'site', 'app'])
+
+  fireEvent.keyDown(window, { code: 'KeyK', metaKey: true })
+  const dialog = within(screen.getByRole('dialog', { name: 'Перейти до проєкту' }))
+  expect(dialog.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Сайт',
+    'Мобільний застосунок',
+    'Мобільний застосунок › Дизайн'
+  ])
 })
 
 test('Ctrl+K filters projects and a click opens one', () => {
@@ -917,24 +995,61 @@ test('with templates "+" asks what to start from; a copy of a template is a new 
   expect(store.data.projects).toHaveLength(count)
 })
 
-test('it opens on the remembered view, unless the project is gone or it was a search', () => {
-  const onViewChange = vi.fn()
-  const site = setup(demoData(), { lastView: { kind: 'project', id: 'site' }, onViewChange })
-  expect(heading()).toBe('Сайт')
-  // a jump to a line is not replayed on the next unlock
-  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
-  fireEvent.click(screen.getByRole('button', { name: /зібрати збірку/ }))
-  expect(onViewChange).toHaveBeenLastCalledWith({ kind: 'project', id: 'app' })
-  site.unmount()
+const remembering = (lastView: unknown): VaultData => ({
+  ...demoData(),
+  ui: { lastView } as VaultData['ui']
+})
 
-  const gone = setup(demoData(), { lastView: { kind: 'project', id: 'gone' } })
-  expect(heading()).toBe('Мобільний застосунок')
-  gone.unmount()
-  setup(demoData(), { lastView: { kind: 'search', query: 'сайт' } })
+test('it opens where the vault was left, unless that project is gone', () => {
+  const site = setup(remembering({ kind: 'project', id: 'site' }))
+  expect(heading()).toBe('Сайт')
+  site.unmount()
+  const tag = setup(remembering({ kind: 'tag', tag: 'ідея' }))
+  expect(heading()).toBe('#ідея')
+  tag.unmount()
+  setup(remembering({ kind: 'project', id: 'gone' }))
   expect(heading()).toBe('Мобільний застосунок')
 })
 
+test('the vault remembers the open view, but not a search or a jump to a line', () => {
+  const { store } = setup()
+  expect(store.data.ui?.lastView).toEqual({ kind: 'project', id: 'app' })
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  expect(store.data.ui?.lastView).toEqual({ kind: 'tasks', done: false })
+  fireEvent.click(screen.getByRole('button', { name: /зібрати збірку/ }))
+  expect(store.data.ui?.lastView).toEqual({ kind: 'project', id: 'app' })
+  fireEvent.change(screen.getByPlaceholderText('Пошук у всіх проєктах'), {
+    target: { value: 'сайт' }
+  })
+  expect(heading()).toBe('Пошук: сайт')
+  expect(store.data.ui?.lastView).toEqual({ kind: 'project', id: 'app' })
+})
+
+test('each project keeps its cursor, also after the vault is opened again', async () => {
+  const { store, unmount } = setup()
+  const editor = () => document.querySelector('.cm-content') as HTMLElement
+  const view = () => EditorView.findFromDOM(editor()) as EditorView
+  act(() => view().dispatch({ selection: { anchor: 5 } }))
+  // the position is written once the cursor rests, not on every move
+  expect(store.data.ui?.cursors).toBeUndefined()
+  await waitFor(() => expect(store.data.ui?.cursors).toEqual({ app: 5 }), { timeout: 2000 })
+  act(() => view().dispatch({ selection: { anchor: 3 } }))
+  fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
+  expect(store.data.ui?.cursors).toEqual({ app: 3 })
+  unmount()
+
+  // a project deleted for good leaves no position behind
+  const again = setup({
+    ...store.data,
+    ui: { lastView: { kind: 'project', id: 'app' }, cursors: { app: 3, gone: 7 } }
+  })
+  expect(view().state.selection.main.head).toBe(3)
+  act(() => view().dispatch({ selection: { anchor: 1 } }))
+  fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
+  expect(again.store.data.ui?.cursors).toEqual({ app: 1 })
+})
+
 test('the tray asking for a project wins over the remembered view', () => {
-  setup(demoData(), { lastView: { kind: 'tasks', done: true }, openRequest: { id: 'site' } })
+  setup(remembering({ kind: 'tasks', done: true }), { openRequest: { id: 'site' } })
   expect(heading()).toBe('Сайт')
 })

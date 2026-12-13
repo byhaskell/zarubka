@@ -12,6 +12,7 @@ type Props = {
   onRename: () => void
   onMove: (targetId: string | null) => void
   onTemplate: () => void
+  onPin: () => void
   onExport: () => void
   onDelete: () => void
   onClose: () => void
@@ -94,6 +95,11 @@ export function ProjectMenu(props: Props): React.JSX.Element {
           {!sub && !hasChildren && (
             <button type="button" role="menuitem" onClick={props.onTemplate}>
               {project.template ? t('projectMenu.unmakeTemplate') : t('projectMenu.makeTemplate')}
+            </button>
+          )}
+          {!project.template && (
+            <button type="button" role="menuitem" onClick={props.onPin}>
+              {project.pinned ? t('projectMenu.unpin') : t('projectMenu.pin')}
             </button>
           )}
           <button type="button" role="menuitem" onClick={props.onExport}>

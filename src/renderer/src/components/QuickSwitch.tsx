@@ -5,17 +5,28 @@ import { useTranslation } from 'react-i18next'
 
 type Props = {
   projects: Project[]
+  /** Recently opened project ids, the latest first; listed before the rest. */
+  recent: string[]
   onOpen: (id: string) => void
   onClose: () => void
 }
 
-export function QuickSwitch({ projects, onOpen, onClose }: Props): React.JSX.Element {
+const byRecent = (projects: Project[], recent: string[]): Project[] => {
+  const rank = (p: Project): number => {
+    const i = recent.indexOf(p.id)
+    return i === -1 ? recent.length : i
+  }
+  // a stable sort keeps the rest in the sidebar order
+  return projects.toSorted((a, b) => rank(a) - rank(b))
+}
+
+export function QuickSwitch({ projects, recent, onOpen, onClose }: Props): React.JSX.Element {
   const { t } = useTranslation()
   return (
     <Picker
       title={t('quickSwitch.title')}
       placeholder={t('quickSwitch.placeholder')}
-      items={orderedProjects(projects).map((p) => ({
+      items={byRecent(orderedProjects(projects), recent).map((p) => ({
         key: p.id,
         label: projectLabel(p, projects)
       }))}

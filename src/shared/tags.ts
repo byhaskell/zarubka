@@ -125,6 +125,10 @@ export function addTaskMarker(line: string): string {
   return `${indent}- [ ] ${line.slice(indent.length)}`
 }
 
+export function removeTaskMarker(line: string): string {
+  return line.replace(/^(\s*)(?:[-*]\s+)?\[[ xX]\]\s/, '$1')
+}
+
 export function toggleTagOnLine(line: string, tag: string): string {
   const token = new RegExp(`(\\s?)${NOT_BEFORE_TAG}#${tag}(?![\\p{L}\\p{N}_-])`, 'iu').exec(line)
   if (!token) {

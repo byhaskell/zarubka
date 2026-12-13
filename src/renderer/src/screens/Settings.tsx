@@ -182,6 +182,27 @@ function GlobalShortcut(): React.JSX.Element {
   )
 }
 
+function Autostart(): React.JSX.Element {
+  const { t } = useTranslation()
+  const [enabled, setEnabled] = useState(false)
+  useEffect(() => {
+    window.zarubka.getAutostart().then(setEnabled)
+  }, [])
+  return (
+    <section>
+      <h2>{t('settings.autostart')}</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={async (e) => setEnabled(await window.zarubka.setAutostart(e.target.checked))}
+        />
+        {t('settings.autostartHint')}
+      </label>
+    </section>
+  )
+}
+
 function Biometric(): React.JSX.Element | null {
   const { t } = useTranslation()
   const [status, setStatus] = useState<AppStatus | null>(null)
@@ -316,6 +337,8 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
         </section>
 
         <GlobalShortcut />
+
+        <Autostart />
 
         <section>
           <h2>{t('settings.autoLock')}</h2>

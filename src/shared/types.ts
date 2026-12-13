@@ -10,6 +10,8 @@ export type Project = {
   parentId?: string
   /** A template: kept out of the task, tag and search lists; "+" offers copies of it. */
   template?: boolean
+  /** Listed before the others: top-level among projects, a subproject under its parent. */
+  pinned?: boolean
 }
 
 export type TagStyle = { name: string; icon: string; color: string }
@@ -20,9 +22,19 @@ export const MAX_NAME_CHARS = 1000
 export const MAX_TAG_CHARS = MAX_NAME_CHARS / 2
 /** Longest line the quick capture window may add. */
 export const MAX_CAPTURE_CHARS = 100_000
+/** How many recently opened projects the vault remembers. */
+export const MAX_RECENT = 10
 
 /** Pasted images: WebP bytes in base64, keyed by the first 16 hex of their SHA-256. */
 export type Attachments = Record<string, string>
+
+/** A view the app reopens after unlocking; a search is never reopened. */
+export type SavedView =
+  | { kind: 'project'; id: string }
+  | { kind: 'tag'; tag: string }
+  | { kind: 'tasks'; done: boolean }
+  | { kind: 'settings' }
+  | { kind: 'trash' }
 
 /** A deleted project, kept for 30 days. */
 export type TrashEntry = { project: Project; deletedAt: string }
@@ -34,6 +46,14 @@ export type VaultData = {
   tags: TagStyle[]
   /** Missing in vaults from before 0.6: no images. */
   attachments?: Attachments
+  /** Where the user was; missing in vaults from before 0.10. */
+  ui?: {
+    /** Ids of recently opened projects, the latest first. */
+    recent?: string[]
+    lastView?: SavedView
+    /** Cursor offset in each project, by project id. */
+    cursors?: Record<string, number>
+  }
   settings: {
     autoLockMinutes: number
     /** Missing in vaults from before 0.2: treat as on. */
@@ -116,6 +136,9 @@ export interface ZarubkaApi {
   /** Show/hide shortcut from any app; stored outside the vault so it works while locked. */
   getGlobalShortcut(): Promise<{ enabled: boolean; registered: boolean }>
   setGlobalShortcut(enabled: boolean): Promise<{ enabled: boolean; registered: boolean }>
+  /** Started by the system at login, hidden in the tray; returns what the system now reports. */
+  getAutostart(): Promise<boolean>
+  setAutostart(enabled: boolean): Promise<boolean>
   getLanguage(): Promise<Language>
   setLanguage(lang: Language): Promise<void>
   saveRecoveryKeyFile(key: string): Promise<void>

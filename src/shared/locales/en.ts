@@ -68,6 +68,8 @@ export const en: Translation = {
     shortcut: 'Global shortcut',
     shortcutHint: '{{keys}} shows or hides Zarubka, {{capture}} opens quick capture, from any app',
     shortcutTaken: 'Another app already uses this shortcut.',
+    autostart: 'Start at login',
+    autostartHint: 'Start with the system: an icon in the tray, no window',
     openWith: 'Open with {{method}}',
     screen: 'Screen recording',
     screenHide: 'Hide the window from screen recording, sharing and screenshots',
@@ -101,7 +103,9 @@ export const en: Translation = {
     expires: '. It disappears 30 days after deletion.',
     restore: 'Restore',
     confirmDelete: 'Delete “{{name}}” for good? It cannot be restored.',
-    deleteForever: 'Delete for good'
+    deleteForever: 'Delete for good',
+    emptyAll: 'Empty trash',
+    confirmEmpty: 'Delete everything in the trash for good ({{n}})? It cannot be restored.'
   },
   welcome: {
     damaged: 'The vault file is damaged or unreadable.',
@@ -174,9 +178,27 @@ export const en: Translation = {
     cannotNest: 'A project with subprojects cannot go inside another',
     move: 'Move to…',
     makeTemplate: 'Make a template',
+    pin: 'Pin',
+    unpin: 'Unpin',
     unmakeTemplate: 'No longer a template',
     export: 'Export…',
     delete: 'Delete'
+  },
+  selectionBar: {
+    label: 'Selection actions',
+    task: 'Task',
+    taskHint: '"- [ ] " at the start of a line makes it a task',
+    tag: 'Tag',
+    tagHint: '"#tag" on a line marks its block up to the next empty line',
+    date: 'Date',
+    dateHint: '"@2026-12-20" on a task line is its date',
+    day: 'Day',
+    secret: 'Secret',
+    secretHint: 'Lines under "#secrets" up to an empty line: everything after ":" is hidden',
+    link: 'Link',
+    linkHint: '"[[Project name]]" opens the project with Cmd+click (Ctrl+click)',
+    heading: 'Heading',
+    headingHint: '"## " at the start of a line makes it a heading'
   },
   gutter: {
     task: 'Task',

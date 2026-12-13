@@ -340,10 +340,13 @@ test('a line from quick capture is added to its project and saved; while locked 
   act(() => listeners.capture?.('site', 'загубиться'))
   await unlockWithPassword()
   act(() => listeners.capture?.('site', '- [ ] купити домен'))
-  await waitFor(() => expect(api.save).toHaveBeenCalled(), { timeout: 3000 })
-  const saved = api.save.mock.lastCall?.[0]
-  expect(saved?.projects.find((p) => p.id === 'site')?.content).toBe(
-    'оновити портфоліо\n- [ ] купити домен'
+  // opening the vault saves too (the recent projects), so wait for the save that has the line
+  await waitFor(
+    () =>
+      expect(api.save.mock.lastCall?.[0].projects.find((p) => p.id === 'site')?.content).toBe(
+        'оновити портфоліо\n- [ ] купити домен'
+      ),
+    { timeout: 3000 }
   )
   unmount()
   expect(listeners.capture).toBeUndefined()
@@ -383,8 +386,7 @@ test('expired trash is purged on unlock and saved when locking', async () => {
   await unlockWithPassword()
   fireEvent.click(screen.getByRole('button', { name: 'Заблокувати' }))
   await screen.findByPlaceholderText('Майстер-пароль')
-  expect(api.save).toHaveBeenCalledTimes(1)
-  expect(api.save.mock.calls[0][0].trash).toEqual([])
+  expect(api.save.mock.lastCall?.[0].trash).toEqual([])
 })
 
 test('a failed save does not stop the lock', async () => {

@@ -277,6 +277,21 @@ test('the global shortcut can be toggled and a taken combination is reported', a
   expect(screen.queryByText('Комбінація зайнята іншою програмою.')).toBeNull()
 })
 
+test('starting with the system is a switch that shows what the system reports', async () => {
+  const { api } = installApi()
+  api.setAutostart.mockResolvedValueOnce(false)
+  renderSettings()
+  const box = checkbox('Запускати разом із системою: значок у треї, без вікна')
+  await waitFor(() => expect(api.getAutostart).toHaveBeenCalled())
+  expect(box.checked).toBe(false)
+  fireEvent.click(box)
+  await waitFor(() => expect(api.setAutostart).toHaveBeenCalledWith(true))
+  // the system refused: the switch stays off
+  expect(box.checked).toBe(false)
+  fireEvent.click(box)
+  await waitFor(() => expect(box.checked).toBe(true))
+})
+
 test('auto-lock minutes are clamped to 1..240', () => {
   installApi()
   const view = renderSettings()

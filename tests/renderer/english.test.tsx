@@ -80,8 +80,6 @@ function Harness({ data: initial }: { data: VaultData }): React.JSX.Element {
       saveError="disk full"
       saveStatus="draft"
       openRequest={null}
-      lastView={null}
-      onViewChange={() => {}}
       onLock={() => {}}
     />
   )

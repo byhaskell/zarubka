@@ -520,6 +520,48 @@ button.icon {
   transition: background 0.3s;
 }
 
+/* actions over a selection, just above it */
+.selection-bar {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  transform: translateY(calc(-100% - 6px));
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px color-mix(in srgb, #000 20%, transparent);
+}
+
+.selection-bar-action {
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  padding: 4px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.selection-bar-action:disabled {
+  color: var(--muted);
+}
+
+.selection-bar-action:hover:not(:disabled) {
+  background: var(--panel);
+  color: var(--accent);
+}
+
+/* the date button opens its picker; the field itself stays out of sight */
+.selection-bar-day {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .gutter-menu {
   position: fixed;
   z-index: 10;
