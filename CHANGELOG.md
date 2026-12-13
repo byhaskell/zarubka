@@ -2,6 +2,12 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.10.1 — 2026-12-13
+
+- The sidebar no longer scrolls sideways: long project and tag names end with an ellipsis.
+- Scrollbars are thin and follow the theme, in the note text too.
+- The overview panel is shown or hidden with a button next to Export in the project header, highlighted while the panel is open. A hidden panel no longer leaves a strip, so the text takes the full width.
+
 ## 0.10.0 — 2026-12-13
 
 - **New look.** A calmer palette with a blue accent in both themes, headings in the text set larger, lines of `#secrets` blocks on a warm background with an amber bar, and dates in tasks as coloured labels: red when overdue, blue for today. The app icon follows the new colours.
