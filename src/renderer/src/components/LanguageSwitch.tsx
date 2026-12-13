@@ -18,6 +18,7 @@ export function LanguageSwitch(): React.JSX.Element {
             type="button"
             lang={lang}
             className="lang-option"
+            title={t(`language.${lang}`)}
             aria-pressed={i18n.language === lang}
             onClick={() => {
               // an unsaved choice changes nothing; another click tries again
@@ -25,7 +26,7 @@ export function LanguageSwitch(): React.JSX.Element {
             }}
           >
             <Flag />
-            {t(`language.${lang}`)}
+            <span className="visually-hidden">{t(`language.${lang}`)}</span>
           </button>
         )
       })}

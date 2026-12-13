@@ -62,8 +62,8 @@ function expectEnglish(): void {
     (el) => ['title', 'aria-label', 'placeholder', 'alt'].map((a) => el.getAttribute(a) ?? '')
   )
   // the switch names Ukrainian in its own language on purpose
-  const text = (document.body.textContent ?? '').replaceAll('УКР', '')
-  expect(`${text}\n${attrs.join('\n')}`).not.toMatch(/[а-яіїєґ]/i)
+  const seen = `${document.body.textContent ?? ''}\n${attrs.join('\n')}`
+  expect(seen.replaceAll('УКР', '')).not.toMatch(/[а-яіїєґ]/i)
 }
 
 beforeEach(async () => {
