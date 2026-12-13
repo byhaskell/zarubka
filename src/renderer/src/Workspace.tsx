@@ -28,7 +28,7 @@ import {
 } from '../../shared/projects'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
-import { DraftIcon, ExportIcon, OutlineIcon, SavedIcon } from './components/icons'
+import { DraftIcon, ExportIcon, OutlineIcon, PanelIcon, SavedIcon } from './components/icons'
 import { Picker } from './components/Picker'
 import { restoreVersion } from '../../shared/history'
 import { headings } from '../../shared/outline'
@@ -257,6 +257,7 @@ export function Workspace({
 
   const project = view.kind === 'project' ? data.projects.find((p) => p.id === view.id) : undefined
   const outline = project ? headings(project.content) : []
+  const overviewHidden = data.ui?.overviewHidden === true
   const historyProject =
     dialog?.kind === 'history' ? data.projects.find((p) => p.id === dialog.projectId) : undefined
   const working = withoutTemplates(data.projects)
@@ -334,6 +335,21 @@ export function Workspace({
                 >
                   <ExportIcon />
                 </button>
+                <button
+                  type="button"
+                  className="header-tool overview-tool"
+                  title={overviewHidden ? t('overview.show') : t('overview.hide')}
+                  aria-label={t('overview.title')}
+                  aria-pressed={!overviewHidden}
+                  onClick={() =>
+                    update((d) => ({
+                      ...d,
+                      ui: { ...d.ui, overviewHidden: overviewHidden ? undefined : true }
+                    }))
+                  }
+                >
+                  <PanelIcon />
+                </button>
               </header>
               <Editor
                 key={project.id}
@@ -357,24 +373,19 @@ export function Workspace({
                 }}
               />
             </section>
-            <Overview
-              project={deferredProjects.find((p) => p.id === project.id) ?? project}
-              projects={deferredProjects}
-              collapsed={data.ui?.overviewHidden === true}
-              onOpen={(id, line) =>
-                show(
-                  line === null
-                    ? { kind: 'project', id }
-                    : { kind: 'project', id, line, nonce: Date.now() }
-                )
-              }
-              onToggle={() =>
-                update((d) => ({
-                  ...d,
-                  ui: { ...d.ui, overviewHidden: d.ui?.overviewHidden ? undefined : true }
-                }))
-              }
-            />
+            {!overviewHidden && (
+              <Overview
+                project={deferredProjects.find((p) => p.id === project.id) ?? project}
+                projects={deferredProjects}
+                onOpen={(id, line) =>
+                  show(
+                    line === null
+                      ? { kind: 'project', id }
+                      : { kind: 'project', id, line, nonce: Date.now() }
+                  )
+                }
+              />
+            )}
           </div>
         )}
         {view.kind === 'tasks' && (

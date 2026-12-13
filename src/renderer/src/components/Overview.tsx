@@ -12,15 +12,12 @@ import { maskRefs } from '../../../shared/secrets'
 import { findTasks } from '../../../shared/tags'
 import { parseTotp, totpCode } from '../../../shared/totp'
 import type { Project } from '../../../shared/types'
-import { PanelIcon } from './icons'
 
 type Props = {
   project: Project
   projects: Project[]
-  collapsed: boolean
   /** `line` null opens the project where it was left. */
   onOpen: (projectId: string, line: number | null) => void
-  onToggle: () => void
 }
 
 const TASK_MARKER = /^\s*(?:[-*]\s+)?\[[ xX]\]\s+/
@@ -52,13 +49,7 @@ function CopyValue({ value, keyName }: { value: string; keyName: string }): Reac
 }
 
 /** The state of the open project at a glance: outline, tasks, secrets and links. */
-export function Overview({
-  project,
-  projects,
-  collapsed,
-  onOpen,
-  onToggle
-}: Props): React.JSX.Element {
+export function Overview({ project, projects, onOpen }: Props): React.JSX.Element {
   const { t } = useTranslation()
   const today = localToday()
   const toc = useMemo(() => sections(project.content), [project.content])
@@ -72,35 +63,6 @@ export function Overview({
   )
 
   const overdue = open.filter((r) => (taskDate(r.text) ?? today) < today).length
-  const expiring = secrets.filter(
-    (s) => s.expires && daysUntil(s.expires, today) <= EXPIRY_WARNING_DAYS
-  ).length
-
-  if (collapsed)
-    return (
-      <aside className="overview collapsed" aria-label={t('overview.title')}>
-        <button
-          type="button"
-          className="overview-toggle"
-          aria-label={t('overview.show')}
-          title={t('overview.show')}
-          onClick={onToggle}
-        >
-          <PanelIcon />
-        </button>
-        {overdue > 0 && (
-          <span className="overview-badge late" title={t('overview.overdueTasks')}>
-            {overdue}
-          </span>
-        )}
-        {expiring > 0 && (
-          <span className="overview-badge soon" title={t('overview.expiringSecrets')}>
-            {expiring}
-          </span>
-        )}
-      </aside>
-    )
-
   const when = (due: string): { text: string; tone: string } => {
     const days = daysUntil(due, today)
     if (days < 0) return { text: t('overview.overdueBy', { n: -days }), tone: 'late' }
@@ -126,15 +88,6 @@ export function Overview({
     <aside className="overview" aria-label={t('overview.title')}>
       <header className="overview-head">
         <h2>{t('overview.title')}</h2>
-        <button
-          type="button"
-          className="overview-toggle"
-          aria-label={t('overview.hide')}
-          title={t('overview.hide')}
-          onClick={onToggle}
-        >
-          <PanelIcon />
-        </button>
       </header>
       <div className="overview-body">
         {empty && <p className="hint overview-empty">{t('overview.empty')}</p>}

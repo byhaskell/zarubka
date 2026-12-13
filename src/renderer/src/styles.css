@@ -60,6 +60,8 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ghost) transparent;
 }
 
 ::selection {
@@ -303,6 +305,7 @@ label.check {
 
 .side-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
 }
 
@@ -337,6 +340,11 @@ label.check {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .side-list li.active .side-item {
@@ -473,7 +481,8 @@ button.icon {
 }
 
 .header-tool:hover,
-.header-tool:focus-visible {
+.header-tool:focus-visible,
+.header-tool[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -1285,13 +1294,6 @@ button.qr-overlay {
   border-left: 1px solid var(--border);
 }
 
-.overview.collapsed {
-  width: 48px;
-  align-items: center;
-  gap: 8px;
-  padding-top: 18px;
-}
-
 .overview-head {
   display: flex;
   align-items: center;
@@ -1305,43 +1307,6 @@ button.qr-overlay {
   margin: 0;
   font-size: 14px;
   font-weight: 680;
-}
-
-.overview-toggle {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--muted);
-  border-radius: 7px;
-}
-
-.overview-toggle:hover {
-  background: var(--well);
-  color: var(--text);
-}
-
-.overview-badge {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 9px;
-  font-size: 11.5px;
-  font-weight: 650;
-  line-height: 18px;
-  text-align: center;
-}
-
-.overview-badge.late {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.overview-badge.soon {
-  background: var(--warn-soft);
-  color: var(--warn);
 }
 
 .overview-body {
@@ -1588,7 +1553,8 @@ button.qr-overlay {
 
 /* a narrow window keeps its width for the note */
 @media (max-width: 860px) {
-  .overview {
+  .overview,
+  .overview-tool {
     display: none;
   }
 }

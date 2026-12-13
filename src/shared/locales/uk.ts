@@ -276,7 +276,7 @@ export const uk = {
   },
   overview: {
     title: 'Огляд',
-    hide: 'Згорнути огляд',
+    hide: 'Сховати огляд',
     show: 'Показати огляд',
     empty: "Тут з'являться зміст, задачі, доступи й посилання цього проєкту.",
     outline: 'Зміст',
@@ -295,9 +295,7 @@ export const uk = {
     links: 'Посилання',
     linksOut: 'Веде на',
     linksIn: 'Згадується в',
-    line: 'р. {{n}}',
-    overdueTasks: 'Прострочені задачі',
-    expiringSecrets: 'Доступи, що спливають'
+    line: 'р. {{n}}'
   },
   history: {
     title: 'Історія версій: {{name}}',

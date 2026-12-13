@@ -740,19 +740,25 @@ test('the contents button shows only when the project has headings', () => {
   expect(screen.queryByRole('button', { name: 'Зміст' })).toBeNull()
 })
 
-test('the overview beside the note jumps to a line, and stays collapsed once collapsed', () => {
+test('the overview beside the note jumps to a line, and stays hidden once hidden', () => {
   const { store } = setup(outlineData())
   const toc = within(screen.getByRole('region', { name: 'Зміст' }))
   fireEvent.click(toc.getByRole('button', { name: 'Production' }))
   expect(cursorLine()).toBe(6)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Згорнути огляд' }))
+  // the switch sits in the project header, next to export
+  const toggle = (): HTMLElement => screen.getByRole('button', { name: 'Огляд' })
+  expect(toggle().getAttribute('aria-pressed')).toBe('true')
+  expect(toggle().title).toBe('Сховати огляд')
+  fireEvent.click(toggle())
   expect(store.data.ui?.overviewHidden).toBe(true)
-  expect(screen.queryByRole('region', { name: 'Зміст' })).toBeNull()
+  expect(screen.queryByRole('complementary', { name: 'Огляд' })).toBeNull()
   fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
-  expect(screen.getByRole('button', { name: 'Показати огляд' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Показати огляд' }))
+  expect(toggle().getAttribute('aria-pressed')).toBe('false')
+  expect(toggle().title).toBe('Показати огляд')
+  fireEvent.click(toggle())
   expect(store.data.ui?.overviewHidden).toBeUndefined()
+  expect(screen.getByRole('complementary', { name: 'Огляд' })).toBeTruthy()
 })
 
 test('a link in the overview opens the other project', () => {

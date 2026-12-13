@@ -105,7 +105,7 @@ export function Sidebar(props: Props): React.JSX.Element {
           title={t('sidebar.renameHint')}
         >
           {p.pinned && <span aria-hidden="true">📌</span>}
-          {p.name}
+          <span className="side-name">{p.name}</span>
         </button>
         <button
           type="button"
@@ -286,7 +286,7 @@ export function Sidebar(props: Props): React.JSX.Element {
                 <span className="tag-icon" style={{ color: style.color || undefined }}>
                   {style.icon}
                 </span>
-                {tag}
+                <span className="side-name">{tag}</span>
                 <span className={expiring && isSecretTag(tag) ? 'count urgent' : 'count'}>
                   {count}
                 </span>

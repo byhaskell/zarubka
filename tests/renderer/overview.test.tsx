@@ -37,20 +37,11 @@ const server: Project = {
     'головний сервер\nдля [[Мобільний застосунок]] #доступи\npassword: [[Мобільний застосунок]]'
 }
 
-function setup(project = mobile, collapsed = false) {
+function setup(project = mobile) {
   const { api } = installApi()
   const onOpen = vi.fn()
-  const onToggle = vi.fn()
-  render(
-    <Overview
-      project={project}
-      projects={[mobile, server]}
-      collapsed={collapsed}
-      onOpen={onOpen}
-      onToggle={onToggle}
-    />
-  )
-  return { api, onOpen, onToggle }
+  render(<Overview project={project} projects={[mobile, server]} onOpen={onOpen} />)
+  return { api, onOpen }
 }
 
 beforeEach(() => {
@@ -127,21 +118,9 @@ test('links out and links in open their project; values in secret blocks stay hi
   expect(onOpen).toHaveBeenLastCalledWith('s', 1)
 })
 
-test('a project with nothing to show says what will appear; the panel collapses', () => {
-  const { onToggle } = setup({ ...mobile, id: 'n', name: 'Нове', content: 'просто текст' })
+test('a project with nothing to show says what will appear', () => {
+  setup({ ...mobile, id: 'n', name: 'Нове', content: 'просто текст' })
   expect(screen.getByText(/Тут з'являться зміст, задачі, доступи й посилання/)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Згорнути огляд' }))
-  expect(onToggle).toHaveBeenCalled()
-})
-
-test('collapsed, it is a strip with the overdue and expiring counts that opens again', () => {
-  const { onToggle } = setup(mobile, true)
-  expect(screen.queryByRole('region', { name: 'Задачі' })).toBeNull()
-  const open = screen.getByRole('button', { name: 'Показати огляд' })
-  expect(screen.getByTitle('Прострочені задачі').textContent).toBe('1')
-  expect(screen.getByTitle('Доступи, що спливають').textContent).toBe('1')
-  fireEvent.click(open)
-  expect(onToggle).toHaveBeenCalled()
 })
 
 test('the panel follows the interface language', async () => {
@@ -161,10 +140,4 @@ test('an expired or distant secret says so; a block without a name is untitled',
   expect(secrets.getByText('сплив 01.12')).toBeTruthy()
   expect(secrets.getByText('до 01.05')).toBeTruthy()
   expect(secrets.getByText('Без назви')).toBeTruthy()
-})
-
-test('collapsed with nothing overdue or expiring, the strip carries no counts', () => {
-  setup({ ...mobile, id: 'n', content: '- [ ] просто' }, true)
-  expect(screen.queryByTitle('Прострочені задачі')).toBeNull()
-  expect(screen.queryByTitle('Доступи, що спливають')).toBeNull()
 })

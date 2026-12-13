@@ -277,7 +277,7 @@ export const en: Translation = {
   },
   overview: {
     title: 'Overview',
-    hide: 'Collapse overview',
+    hide: 'Hide overview',
     show: 'Show overview',
     empty: 'The outline, tasks, secrets and links of this project will show up here.',
     outline: 'Outline',
@@ -296,9 +296,7 @@ export const en: Translation = {
     links: 'Links',
     linksOut: 'Links to',
     linksIn: 'Mentioned in',
-    line: 'l. {{n}}',
-    overdueTasks: 'Overdue tasks',
-    expiringSecrets: 'Expiring secrets'
+    line: 'l. {{n}}'
   },
   history: {
     title: 'Version history: {{name}}',
