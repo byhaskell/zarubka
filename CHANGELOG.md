@@ -2,6 +2,12 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## Unreleased
+
+- **Find and replace are apart.** Cmd+F (Ctrl+F) opens only the search: the field, match case, regexp, whole word, previous and next; Enter goes to the next match, Shift+Enter to the previous one. Cmd+Option+F (Ctrl+H) adds the replace row. Fields and buttons now follow the app's colours and read well in both themes. Selecting all matches is still Cmd+Shift+L (Ctrl+Shift+L).
+- After unlocking with the password, Touch ID or Windows Hello, the app opens the project or list that was open before it locked, as long as it keeps running. A search across all projects is not reopened.
+- Selected text in the dark theme is readable again: the selection has the app's accent colour in notes and in fields.
+
 ## 0.9.0 — 2026-12-04
 
 - **Quick capture.** Cmd+Option+Shift+Space (Ctrl+Alt+Shift+Space on Windows and Linux), or "Quick capture…" in the icon menu, opens a small window over any app: type a line, pick a project (the last one used comes first), press Enter, and the line is added at the end of that project. The window only knows project names, never note text. While Zarubka is locked the shortcut opens the main window to unlock it.
