@@ -2,6 +2,11 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.10.2 — 2026-12-13
+
+- The bottom of the sidebar is one row, as in the new design: import, settings and lock on the left, the language switch on the right.
+- The language switch shows only the flags; the language name appears on hover and is read out by screen readers.
+
 ## 0.10.1 — 2026-12-13
 
 - The sidebar no longer scrolls sideways: long project and tag names end with an ellipsis.
