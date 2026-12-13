@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type CaptureEntry, MAX_CAPTURE_CHARS } from '../../../shared/types'
 import { applyLanguage } from '../i18n'
@@ -12,21 +12,28 @@ export function Capture(): React.JSX.Element {
   const [active, setActive] = useState(0)
   const textField = useRef<HTMLInputElement>(null)
 
+  const reset = useCallback((): void => {
+    setText('')
+    setQuery('')
+    setActive(0)
+  }, [])
+
   useEffect(() => {
-    // the window is hidden between captures, not closed: every showing starts afresh
     const load = async (): Promise<void> => {
       const fresh = await window.capture.projects()
       await applyLanguage(fresh.language)
       setProjects(fresh.projects)
-      setText('')
-      setQuery('')
-      setActive(0)
       textField.current?.focus()
     }
     load()
     window.addEventListener('focus', load)
-    return () => window.removeEventListener('focus', load)
-  }, [])
+    // the window hides on blur instead of closing; clearing on focus would wipe text typed before it
+    window.addEventListener('blur', reset)
+    return () => {
+      window.removeEventListener('focus', load)
+      window.removeEventListener('blur', reset)
+    }
+  }, [reset])
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = projects.filter((p) => words.every((w) => p.label.toLowerCase().includes(w)))
@@ -34,9 +41,14 @@ export function Capture(): React.JSX.Element {
 
   const onKeyDown = (e: React.KeyboardEvent): void => {
     if (e.key === 'Enter') {
-      if (shown[current] && text.trim()) window.capture.save(shown[current].id, text)
-    } else if (e.key === 'Escape') window.capture.close()
-    else if (e.key === 'ArrowDown') setActive(Math.min(current + 1, shown.length - 1))
+      if (shown[current] && text.trim()) {
+        window.capture.save(shown[current].id, text)
+        reset()
+      }
+    } else if (e.key === 'Escape') {
+      window.capture.close()
+      reset()
+    } else if (e.key === 'ArrowDown') setActive(Math.min(current + 1, shown.length - 1))
     else if (e.key === 'ArrowUp') setActive(Math.max(current - 1, 0))
     else return
     e.preventDefault()

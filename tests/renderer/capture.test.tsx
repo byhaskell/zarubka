@@ -41,6 +41,7 @@ test('Enter adds the line to the first project, the one used last time', async (
   fireEvent.change(textField(), { target: { value: '- [ ] купити домен' } })
   fireEvent.keyDown(textField(), { key: 'Enter' })
   expect(api.save).toHaveBeenCalledExactlyOnceWith('site', '- [ ] купити домен')
+  expect(textField().value).toBe('')
 })
 
 test('the project list narrows by words; arrows and clicks pick the project', async () => {
@@ -59,6 +60,8 @@ test('the project list narrows by words; arrows and clicks pick the project', as
   fireEvent.keyDown(projectField(), { key: 'Enter' })
   expect(api.save).toHaveBeenLastCalledWith('app', 'ідея')
 
+  fireEvent.change(textField(), { target: { value: 'ідея' } })
+  fireEvent.change(projectField(), { target: { value: 'моб' } })
   fireEvent.click(screen.getByRole('button', { name: 'Мобільний застосунок › Дизайн' }))
   expect(document.activeElement).toBe(textField())
   fireEvent.keyDown(textField(), { key: 'Enter' })
@@ -80,6 +83,7 @@ test('Esc closes the window without writing anything', async () => {
   fireEvent.keyDown(textField(), { key: 'Escape' })
   expect(api.close).toHaveBeenCalledOnce()
   expect(api.save).not.toHaveBeenCalled()
+  expect(textField().value).toBe('')
 })
 
 test('each showing starts afresh with the current projects and language', async () => {
@@ -88,7 +92,9 @@ test('each showing starts afresh with the current projects and language', async 
   fireEvent.change(textField(), { target: { value: 'старе' } })
   fireEvent.change(projectField(), { target: { value: 'сайт' } })
   api.projects.mockResolvedValueOnce({ language: 'en', projects: [PROJECTS[1]] })
+  // the window hides when it loses focus, and shows again focused
   await act(async () => {
+    window.dispatchEvent(new Event('blur'))
     window.dispatchEvent(new Event('focus'))
   })
   await waitFor(() => expect(listed()).toEqual(['Мобільний застосунок']))
@@ -96,6 +102,19 @@ test('each showing starts afresh with the current projects and language', async 
   expect(field.value).toBe('')
   expect((screen.getByRole('searchbox', { name: 'Project' }) as HTMLInputElement).value).toBe('')
   expect(document.documentElement.lang).toBe('en')
+})
+
+test('a focus that comes after the typing started keeps the text', async () => {
+  const api = setup()
+  await waitFor(() => expect(listed()).toHaveLength(3))
+  fireEvent.change(textField(), { target: { value: 'швидко' } })
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  await waitFor(() => expect(api.projects).toHaveBeenCalledTimes(2))
+  expect(textField().value).toBe('швидко')
+  fireEvent.keyDown(textField(), { key: 'Enter' })
+  expect(api.save).toHaveBeenCalledWith('site', 'швидко')
 })
 
 test('with no projects yet it says so', async () => {
