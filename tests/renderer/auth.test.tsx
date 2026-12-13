@@ -349,6 +349,21 @@ test('a line from quick capture is added to its project and saved; while locked 
   expect(listeners.capture).toBeUndefined()
 })
 
+test('after a lock the vault opens where it was left: a project or a list', async () => {
+  installApi()
+  render(<App />)
+  await unlockWithPassword()
+  fireEvent.click(screen.getByRole('button', { name: 'Сайт' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Заблокувати' }))
+  await enterPassword()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Сайт' })).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: /Задачі/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Заблокувати' }))
+  await enterPassword()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Задачі' })).toBeTruthy()
+})
+
 const LONG_AGO = '2020-01-01T00:00:00.000Z'
 
 function dataWithExpiredTrash() {

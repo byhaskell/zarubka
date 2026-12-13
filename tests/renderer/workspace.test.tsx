@@ -7,6 +7,7 @@ import { Workspace } from '../../src/renderer/src/Workspace'
 import type { Project, VaultData } from '../../src/shared/types'
 import { emptyVaultData, MAX_NAME_CHARS } from '../../src/shared/types'
 import { demoData, installApi } from './api'
+import type { View } from '../../src/renderer/src/view'
 import { expectFollowsLanguage } from './language'
 
 const screenshot = vi.hoisted(() => ({ toAttachment: vi.fn() }))
@@ -31,6 +32,8 @@ type HarnessProps = {
   openRequest?: { id: string } | null
   saveError?: string | null
   saveStatus?: 'saved' | 'draft'
+  lastView?: View | null
+  onViewChange?: (view: View) => void
 }
 
 /** Keeps the vault in state so `update` re-renders, and exposes the latest data to the test. */
@@ -45,6 +48,8 @@ function Harness(props: HarnessProps): React.JSX.Element {
       saveError={props.saveError ?? null}
       saveStatus={props.saveStatus ?? 'saved'}
       openRequest={props.openRequest ?? null}
+      lastView={props.lastView ?? null}
+      onViewChange={props.onViewChange ?? (() => {})}
       onLock={props.onLock}
     />
   )
@@ -59,7 +64,7 @@ function setup(data: VaultData = demoData(), extra: Partial<HarnessProps> = {}) 
   const utils = render(<Harness {...props} />)
   const rerender = (next: Partial<HarnessProps>): void =>
     utils.rerender(<Harness {...props} {...next} />)
-  return { api, store, flush, onLock, rerender }
+  return { api, store, flush, onLock, rerender, unmount: utils.unmount }
 }
 
 const sidebar = () => within(document.querySelector('nav.sidebar') as HTMLElement)
@@ -910,4 +915,26 @@ test('with templates "+" asks what to start from; a copy of a template is a new 
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(store.data.projects).toHaveLength(count)
+})
+
+test('it opens on the remembered view, unless the project is gone or it was a search', () => {
+  const onViewChange = vi.fn()
+  const site = setup(demoData(), { lastView: { kind: 'project', id: 'site' }, onViewChange })
+  expect(heading()).toBe('Сайт')
+  // a jump to a line is not replayed on the next unlock
+  fireEvent.click(sidebar().getByRole('button', { name: /Задачі/ }))
+  fireEvent.click(screen.getByRole('button', { name: /зібрати збірку/ }))
+  expect(onViewChange).toHaveBeenLastCalledWith({ kind: 'project', id: 'app' })
+  site.unmount()
+
+  const gone = setup(demoData(), { lastView: { kind: 'project', id: 'gone' } })
+  expect(heading()).toBe('Мобільний застосунок')
+  gone.unmount()
+  setup(demoData(), { lastView: { kind: 'search', query: 'сайт' } })
+  expect(heading()).toBe('Мобільний застосунок')
+})
+
+test('the tray asking for a project wins over the remembered view', () => {
+  setup(demoData(), { lastView: { kind: 'tasks', done: true }, openRequest: { id: 'site' } })
+  expect(heading()).toBe('Сайт')
 })

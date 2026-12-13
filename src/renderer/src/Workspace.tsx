@@ -38,6 +38,9 @@ type Props = {
   saveStatus: 'saved' | 'draft'
   /** Set when the tray asks to open a project. */
   openRequest: { id: string } | null
+  /** Where the vault was left before the last lock. */
+  lastView: View | null
+  onViewChange: (view: View) => void
   onLock: () => void
 }
 
@@ -68,6 +71,11 @@ function dueLabel(ref: LineRef): React.ReactNode {
   return <span className={`due due-${tone}`}>{text}</span>
 }
 
+// a search is not reopened: the sidebar starts with an empty search field
+function canReopen(view: View, projects: Project[]): boolean {
+  return view.kind === 'project' ? projects.some((p) => p.id === view.id) : view.kind !== 'search'
+}
+
 function nextProjectName(
   projects: Project[],
   base: string = i18n.t('workspace.newProject')
@@ -85,16 +93,24 @@ export function Workspace({
   saveError,
   saveStatus,
   openRequest,
+  lastView,
+  onViewChange,
   onLock
 }: Props): React.JSX.Element {
   const { t } = useTranslation()
   const statusText = saveStatus === 'saved' ? t('workspace.saved') : t('workspace.draft')
   const [view, setView] = useState<View>(() => {
+    if (!openRequest && lastView && canReopen(lastView, data.projects)) return lastView
     const first = openRequest?.id ?? data.projects[0]?.id
     return first && data.projects.some((p) => p.id === first)
       ? { kind: 'project', id: first }
       : { kind: 'tasks', done: false }
   })
+  useEffect(
+    // without the line: a jump made before the lock is not replayed after it
+    () => onViewChange(view.kind === 'project' ? { kind: 'project', id: view.id } : view),
+    [view, onViewChange]
+  )
   const [handledRequest, setHandledRequest] = useState(openRequest)
   if (openRequest !== handledRequest) {
     setHandledRequest(openRequest)

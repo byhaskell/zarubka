@@ -13,6 +13,7 @@ import { Unlock } from './screens/Unlock'
 import { useAutosave } from './useAutosave'
 import { useIdleLock } from './useIdleLock'
 import { Workspace } from './Workspace'
+import type { View } from './view'
 import { useTranslation } from 'react-i18next'
 
 type Phase =
@@ -35,6 +36,7 @@ function App(): React.JSX.Element | null {
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [imported, setImported] = useState(0)
   const [openRequest, setOpenRequest] = useState<{ id: string } | null>(null)
+  const lastView = useRef<View | null>(null)
   const [lockedBySystem, setLockedBySystem] = useState(false)
   const [systemUnlocks, setSystemUnlocks] = useState(0)
   const [biometricError, setBiometricError] = useState<unknown>(null)
@@ -229,6 +231,10 @@ function App(): React.JSX.Element | null {
             saveError={saveError}
             saveStatus={saveStatus}
             openRequest={openRequest}
+            lastView={lastView.current}
+            onViewChange={(next) => {
+              lastView.current = next
+            }}
             onLock={() => lockNow()}
           />
         )
