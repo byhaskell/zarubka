@@ -935,10 +935,63 @@ button.image-overlay {
   word-break: break-all;
 }
 
-.cm-panel.cm-search input,
-.cm-panel.cm-search button {
+/* find and replace above the editor */
+
+.zr-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.zr-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zr-search-row[hidden] {
+  display: none;
+}
+
+.zr-search input[type="text"] {
+  width: 280px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.zr-search .zr-search-row button {
+  min-width: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.zr-search .zr-search-row button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.zr-search .zr-search-row button.zr-search-toggle {
+  font-family: var(--note-font);
+}
+
+.zr-search .zr-search-row button.zr-search-close {
+  margin-left: auto;
+  border-color: transparent;
+  background: none;
+  font-size: 16px;
+}
+
+.zr-search .zr-search-row button.zr-search-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* text for screen readers only */

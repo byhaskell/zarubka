@@ -1,5 +1,5 @@
 import { markdown } from '@codemirror/lang-markdown'
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
+import { highlightSelectionMatches } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
@@ -10,6 +10,7 @@ import type { Attachments, TagStyle } from '../../../shared/types'
 import { attachmentImages, setAttachments } from '../editor/attachments'
 import { generatePassword } from '../editor/generatePassword'
 import { linksChanged, projectLinks } from '../editor/projectLinks'
+import { findAndReplace } from '../editor/searchPanel'
 import { languageChanged, secretMask } from '../editor/secretMask'
 import { flashLine, refreshStyles, zarubkaExtensions } from '../editor/zarubkaExtensions'
 import { GutterMenu } from './GutterMenu'
@@ -105,9 +106,8 @@ export function Editor(props: Props): React.JSX.Element {
         lineNumbers(),
         markdownCompartment.of(latest.current.markdown ? markdown() : []),
         EditorView.lineWrapping,
-        search({ top: true }),
+        findAndReplace(),
         highlightSelectionMatches(),
-        keymap.of(searchKeymap),
         keymap.of([
           { key: 'Mod-Alt-]', run: (v) => jumpToTag(v, 1) },
           { key: 'Mod-Alt-[', run: (v) => jumpToTag(v, -1) },

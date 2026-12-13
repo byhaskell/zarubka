@@ -94,7 +94,7 @@ The builds are not signed with a developer certificate, so the system warns you 
 - **Subprojects** are projects inside a project, for example "Credentials" or "Discussion". Nesting is one level deep. "Move to…" makes a project a subproject of another one or moves a subproject back to the top.
 - **Templates**: "⋯" → "Make a template" on a top-level project without subprojects, for example "Server" with a `#secrets` block and a checklist. Templates sit in their own group in the sidebar, and their tasks, tags and text stay out of the Tasks list, tag lists and search. Once there is a template, "+" asks whether to start from an empty project or a copy of a template.
 - **Trash**: a deleted project and its subprojects stay in the trash (an item in the sidebar) for 30 days, and you can restore them from there.
-- **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** finds and replaces in the current project.
+- **Cmd+K** (Ctrl+K) jumps to a project by name; **Cmd+F** (Ctrl+F) finds in the current project, **Cmd+Option+F** (Ctrl+H) finds and replaces.
 - **Cmd+Option+]** and **Cmd+Option+[** (Ctrl+Alt+] and Ctrl+Alt+[) move to the next or previous line with a tag in the current project.
 - **Cmd+Option+P** (Ctrl+Alt+P) puts a new random password in place of the selection: 20 letters, digits and the symbols `!#%+-=?@^_`, with at least one of each kind. "Insert password" in the gutter menu adds one at the end of that line.
 - Text saves itself a second after the last change. An icon next to the project name shows the state: a pencil ("Draft") means unsaved changes, a check mark ("Saved") means everything is on disk.

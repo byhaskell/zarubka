@@ -817,3 +817,82 @@ test('an otpauth link under any key shows a code; other values do not', () => {
   )
   expect(document.querySelectorAll('.zr-totp')).toHaveLength(1)
 })
+
+const findField = (): HTMLInputElement => screen.getByPlaceholderText('Знайти') as HTMLInputElement
+const replaceField = (): HTMLInputElement =>
+  screen.getByPlaceholderText('Замінити на') as HTMLInputElement
+const selected = (): string => {
+  const { from, to } = editorView().state.selection.main
+  return `${from}-${to}`
+}
+
+test('Ctrl+F opens only the search; Enter and Shift+Enter go through the matches', () => {
+  installApi()
+  render(<Harness initial={'alpha Beta\nbeta gamma\nbeta'} />)
+  fireEvent.keyDown(editorView().contentDOM, { key: 'f', ctrlKey: true })
+  expect(document.activeElement).toBe(findField())
+  expect(replaceField().closest('.zr-search-row')?.hasAttribute('hidden')).toBe(true)
+
+  fireEvent.input(findField(), { target: { value: 'beta' } })
+  fireEvent.keyDown(findField(), { key: 'Enter', keyCode: 13 })
+  expect(selected()).toBe('6-10')
+  fireEvent.keyDown(findField(), { key: 'Enter', keyCode: 13 })
+  expect(selected()).toBe('11-15')
+  fireEvent.keyDown(findField(), { key: 'Enter', keyCode: 13, shiftKey: true })
+  expect(selected()).toBe('6-10')
+
+  const matchCase = screen.getByRole('button', { name: 'регістр' })
+  fireEvent.click(matchCase)
+  expect(matchCase.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'далі' }))
+  expect(selected()).toBe('11-15')
+  fireEvent.click(screen.getByRole('button', { name: 'назад' }))
+  expect(selected()).toBe('22-26')
+  fireEvent.click(screen.getByRole('button', { name: 'ціле слово' }))
+  fireEvent.click(screen.getByRole('button', { name: 'регулярний вираз' }))
+  fireEvent.click(matchCase)
+  expect(matchCase.getAttribute('aria-pressed')).toBe('false')
+
+  fireEvent.keyDown(findField(), { key: 'Escape', keyCode: 27 })
+  expect(screen.queryByPlaceholderText('Знайти')).toBeNull()
+})
+
+test('Ctrl+H adds the replace row; Ctrl+F hides it again; × closes the panel', () => {
+  installApi()
+  render(<Harness initial={'one two one\none'} />)
+  const view = editorView()
+  fireEvent.keyDown(view.contentDOM, { key: 'h', ctrlKey: true })
+  expect(replaceField().closest('.zr-search-row')?.hasAttribute('hidden')).toBe(false)
+  fireEvent.input(findField(), { target: { value: 'one' } })
+  fireEvent.input(replaceField(), { target: { value: '1' } })
+  fireEvent.keyDown(findField(), { key: 'Enter', keyCode: 13 })
+  fireEvent.keyDown(replaceField(), { key: 'Enter', keyCode: 13 })
+  expect(view.state.doc.toString()).toBe('1 two one\none')
+  fireEvent.click(screen.getByRole('button', { name: 'замінити' }))
+  expect(view.state.doc.toString()).toBe('1 two 1\none')
+  fireEvent.click(screen.getByRole('button', { name: 'замінити всі' }))
+  expect(view.state.doc.toString()).toBe('1 two 1\n1')
+  // other keys in the fields type as usual
+  fireEvent.keyDown(replaceField(), { key: 'a', keyCode: 65 })
+
+  fireEvent.keyDown(findField(), { key: 'f', ctrlKey: true })
+  expect(replaceField().closest('.zr-search-row')?.hasAttribute('hidden')).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'закрити' }))
+  expect(screen.queryByPlaceholderText('Знайти')).toBeNull()
+})
+
+test('the selected word becomes the search text, also with the panel already open', () => {
+  installApi()
+  render(<Harness initial={'alpha beta'} />)
+  const view = editorView()
+  act(() => view.dispatch({ selection: { anchor: 0, head: 5 } }))
+  fireEvent.keyDown(view.contentDOM, { key: 'f', ctrlKey: true })
+  expect(findField().value).toBe('alpha')
+  // back in the text, as after a click there
+  act(() => {
+    view.focus()
+    view.dispatch({ selection: { anchor: 6, head: 10 } })
+  })
+  fireEvent.keyDown(view.contentDOM, { key: 'f', ctrlKey: true })
+  expect(findField().value).toBe('beta')
+})
