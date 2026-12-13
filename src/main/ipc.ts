@@ -13,6 +13,8 @@ import {
   exportEncrypted,
   exportMarkdown,
   importEncrypted,
+  importNotesFolder,
+  importPasswordCsv,
   importTextFiles,
   pickBackupDir,
   pickEncryptedFile,
@@ -25,6 +27,7 @@ import { refreshAppMenu } from './menu'
 import { backupStatus, queueBackup } from './backup'
 import { globalShortcutState, setGlobalShortcutEnabled } from './shortcut'
 import { autostartEnabled, setAutostart } from './autostart'
+import { remindersEnabled, setReminders } from './reminders'
 import { currentLanguage, setLanguage } from './i18n'
 import { isAppUrl } from './pages'
 import { isLanguage, type Language } from '../shared/i18n'
@@ -187,6 +190,12 @@ export function registerIpc(
     ([enabled]) => isBoolean(enabled),
     (enabled: boolean) => setAutostart(enabled)
   )
+  handle('getReminders', none, () => remindersEnabled())
+  handle(
+    'setReminders',
+    ([enabled]) => isBoolean(enabled),
+    (enabled: boolean) => setReminders(enabled)
+  )
   handle('getLanguage', none, () => currentLanguage())
   handle(
     'setLanguage',
@@ -199,6 +208,8 @@ export function registerIpc(
   )
   handle('saveRecoveryKeyFile', strings(RK), (key: string) => saveRecoveryKeyFile(window(), key))
   handle('importTextFiles', none, () => importTextFiles(window()))
+  handle('importPasswordCsv', none, () => importPasswordCsv(window()))
+  handle('importNotesFolder', none, () => importNotesFolder(window()))
   handle('trashImportedFiles', none, () => trashImportedFiles())
   handle('pickEncryptedFile', none, () => pickEncryptedFile(window()))
   handle('importEncrypted', strings(PW), (password: string) => importEncrypted(password))

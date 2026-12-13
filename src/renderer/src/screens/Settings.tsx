@@ -203,6 +203,28 @@ function Autostart(): React.JSX.Element {
   )
 }
 
+function Reminders(): React.JSX.Element {
+  const { t } = useTranslation()
+  const [enabled, setEnabled] = useState(false)
+  useEffect(() => {
+    window.zarubka.getReminders().then(setEnabled)
+  }, [])
+  return (
+    <section>
+      <h2>{t('settings.reminders')}</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={async (e) => setEnabled(await window.zarubka.setReminders(e.target.checked))}
+        />
+        {t('settings.remindersHint')}
+      </label>
+      <p className="hint">{t('settings.remindersPrivacy')}</p>
+    </section>
+  )
+}
+
 function Biometric(): React.JSX.Element | null {
   const { t } = useTranslation()
   const [status, setStatus] = useState<AppStatus | null>(null)
@@ -339,6 +361,8 @@ export function Settings({ data, update, onBackup }: Props): React.JSX.Element {
         <GlobalShortcut />
 
         <Autostart />
+
+        <Reminders />
 
         <section>
           <h2>{t('settings.autoLock')}</h2>

@@ -38,6 +38,21 @@ test('edits are saved once, 1000 ms after the last change', async () => {
   expect(result.current.status).toBe('saved')
 })
 
+test('the text a project had before an edit goes into its history', () => {
+  installApi()
+  const { result } = loaded()
+  const before = demoData().projects[0]
+  act(() =>
+    result.current.update((d) => ({
+      ...d,
+      projects: d.projects.map((p, i) => (i === 0 ? { ...p, content: 'новий текст' } : p))
+    }))
+  )
+  expect(result.current.data?.history?.[before.id]).toEqual([
+    { at: expect.any(String), content: before.content }
+  ])
+})
+
 test('flush saves right away and does nothing when there is nothing new', async () => {
   vi.useFakeTimers()
   const { api } = installApi()

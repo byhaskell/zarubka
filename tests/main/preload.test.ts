@@ -42,15 +42,25 @@ const INVOKED = [
   'setGlobalShortcut',
   'getAutostart',
   'setAutostart',
+  'getReminders',
+  'setReminders',
   'saveRecoveryKeyFile',
   'importTextFiles',
+  'importPasswordCsv',
+  'importNotesFolder',
   'trashImportedFiles',
   'pickEncryptedFile',
   'importEncrypted',
   'exportMarkdown',
   'exportEncrypted'
 ] as const
-const LISTENERS = ['onLockRequest', 'onSystemUnlock', 'onOpenProject', 'onCapture'] as const
+const LISTENERS = [
+  'onLockRequest',
+  'onSystemUnlock',
+  'onOpenProject',
+  'onOpenTasks',
+  'onCapture'
+] as const
 
 test('only the zarubka API is exposed, with nothing beyond the known methods', () => {
   expect([...exposed.keys()]).toEqual(['zarubka'])
@@ -68,16 +78,20 @@ test('the listeners subscribe to their events and pass on only the payload', () 
   const lock = vi.fn()
   const unlocked = vi.fn()
   const open = vi.fn()
+  const tasks = vi.fn()
   api.onLockRequest(lock)
   api.onSystemUnlock(unlocked)
   api.onOpenProject(open)
+  api.onOpenTasks(tasks)
   const sender = { sender: 'renderer internals' }
   listeners.get('zarubka:lock-request')?.(sender, 'system')
   listeners.get('zarubka:system-unlocked')?.(sender, 'ignored')
   listeners.get('zarubka:open-project')?.(sender, 'p1')
+  listeners.get('zarubka:open-tasks')?.(sender, 'ignored')
   expect(lock).toHaveBeenCalledExactlyOnceWith('system')
   expect(unlocked).toHaveBeenCalledExactlyOnceWith()
   expect(open).toHaveBeenCalledExactlyOnceWith('p1')
+  expect(tasks).toHaveBeenCalledExactlyOnceWith()
 })
 
 test('a captured line reaches its listener until it unsubscribes', () => {

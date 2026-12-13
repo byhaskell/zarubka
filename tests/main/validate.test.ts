@@ -94,6 +94,21 @@ test('vault data: a pin is a boolean; recent projects are a short list of ids', 
   expect(isVaultData(ui({ recent: Array(11).fill('p1') }))).toBe(false)
   expect(isVaultData(ui({ recent: [1] }))).toBe(false)
   expect(isVaultData(ui('recent'))).toBe(false)
+  expect(isVaultData(ui({ overviewHidden: true }))).toBe(true)
+  expect(isVaultData(ui({ overviewHidden: 'yes' }))).toBe(false)
+})
+
+test('vault data: the history holds dated texts by project id, at most 50 each', () => {
+  const history = (value: unknown) => ({ ...withProjects([project]), history: value })
+  const snap = { at: project.createdAt, content: 'old text' }
+  expect(isVaultData(history({}))).toBe(true)
+  expect(isVaultData(history({ p1: [snap], gone: [snap] }))).toBe(true)
+  expect(isVaultData(history({ p1: Array(50).fill(snap) }))).toBe(true)
+  expect(isVaultData(history({ p1: Array(51).fill(snap) }))).toBe(false)
+  expect(isVaultData(history({ p1: [{ ...snap, at: 'yesterday' }] }))).toBe(false)
+  expect(isVaultData(history({ p1: [{ ...snap, content: 1 }] }))).toBe(false)
+  expect(isVaultData(history({ ['x'.repeat(257)]: [snap] }))).toBe(false)
+  expect(isVaultData(history([snap]))).toBe(false)
 })
 
 test('vault data: the last view is one the app can reopen; cursors are positions', () => {

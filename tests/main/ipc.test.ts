@@ -23,6 +23,8 @@ vi.mock('../../src/main/files', () => ({
   exportMarkdown: vi.fn(),
   importEncrypted: vi.fn(),
   importTextFiles: vi.fn(),
+  importPasswordCsv: vi.fn(),
+  importNotesFolder: vi.fn(),
   pickBackupDir: vi.fn(async () => '/Users/me/Backups'),
   pickEncryptedFile: vi.fn(),
   saveRecoveryKeyFile: vi.fn(),

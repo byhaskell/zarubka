@@ -12,7 +12,7 @@ import { Setup } from './screens/Setup'
 import { Unlock } from './screens/Unlock'
 import { useAutosave } from './useAutosave'
 import { useIdleLock } from './useIdleLock'
-import { Workspace } from './Workspace'
+import { type OpenRequest, Workspace } from './Workspace'
 import { useTranslation } from 'react-i18next'
 
 type Phase =
@@ -34,7 +34,7 @@ function App(): React.JSX.Element | null {
   const [afterKey, setAfterKey] = useState<'welcome' | 'unlocked'>('unlocked')
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [imported, setImported] = useState(0)
-  const [openRequest, setOpenRequest] = useState<{ id: string } | null>(null)
+  const [openRequest, setOpenRequest] = useState<OpenRequest | null>(null)
   const [lockedBySystem, setLockedBySystem] = useState(false)
   const [systemUnlocks, setSystemUnlocks] = useState(0)
   const [biometricError, setBiometricError] = useState<unknown>(null)
@@ -91,6 +91,7 @@ function App(): React.JSX.Element | null {
   useEffect(() => window.zarubka.onSystemUnlock(() => setSystemUnlocks((n) => n + 1)), [])
   // a new object each time, so asking for the same project again still opens it
   useEffect(() => window.zarubka.onOpenProject((id) => setOpenRequest({ id })), [])
+  useEffect(() => window.zarubka.onOpenTasks(() => setOpenRequest({ tasks: true })), [])
 
   useEffect(
     () =>

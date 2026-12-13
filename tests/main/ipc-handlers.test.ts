@@ -76,6 +76,15 @@ const autostart = {
   })
 }
 vi.mock('../../src/main/autostart', () => autostart)
+let remindersOn = true
+const reminders = {
+  remindersEnabled: () => remindersOn,
+  setReminders: vi.fn(async (enabled: boolean) => {
+    remindersOn = enabled
+    return enabled
+  })
+}
+vi.mock('../../src/main/reminders', () => reminders)
 
 const { registerIpc } = await import('../../src/main/ipc')
 const { Session } = await import('../../src/main/session')
@@ -297,6 +306,16 @@ describe('autostart', () => {
   })
 })
 
+describe('reminders', () => {
+  test('reports and switches the daily reminders', async () => {
+    expect(await call('getReminders')).toBe(true)
+    expect(await call('setReminders', false)).toBe(false)
+    expect(await call('getReminders')).toBe(false)
+    await expect(call('setReminders', 'off')).rejects.toThrow('Invalid arguments')
+    expect(reminders.setReminders).toHaveBeenCalledOnce()
+  })
+})
+
 describe('import and export', () => {
   const dir = mkdtempSync(join(tmpdir(), 'zarubka-ipc-io-'))
 
@@ -344,6 +363,24 @@ describe('import and export', () => {
     })
     await call('trashImportedFiles')
     expect(trashed).toEqual([note])
+  })
+
+  test('a password CSV and a notes folder come in through their own dialogs', async () => {
+    const csv = join(dir, 'pw.csv')
+    writeFileSync(csv, 'name,password\nMail,p1\n')
+    openPaths = [csv]
+    expect(await call('importPasswordCsv')).toEqual({
+      projects: [{ name: 'pw', content: 'Mail #доступи\npassword: p1\n' }],
+      count: 1
+    })
+    const folder = join(dir, 'vault')
+    mkdirSync(folder)
+    writeFileSync(join(folder, 'Note.md'), 'x')
+    openPaths = [folder]
+    expect(await call('importNotesFolder')).toEqual({
+      projects: [{ name: 'Note', content: 'x' }],
+      count: 1
+    })
   })
 })
 

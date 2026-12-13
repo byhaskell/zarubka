@@ -70,6 +70,11 @@ export const en: Translation = {
     shortcutTaken: 'Another app already uses this shortcut.',
     autostart: 'Start at login',
     autostartHint: 'Start with the system: an icon in the tray, no window',
+    reminders: 'Reminders',
+    remindersHint:
+      'Every day at 9:00, remind me of tasks due today, overdue ones and expiring secrets',
+    remindersPrivacy:
+      'So that reminders also come while Zarubka is locked, only the dates of tasks and secrets are kept outside the vault, with no text. Turning this off erases them.',
     openWith: 'Open with {{method}}',
     screen: 'Screen recording',
     screenHide: 'Hide the window from screen recording, sharing and screenshots',
@@ -118,6 +123,13 @@ export const en: Translation = {
     importHint: 'Each md or txt file becomes its own project.',
     skip: 'Skip',
     chooseFiles: 'Choose files…'
+  },
+  passwords: {
+    check: 'Check passwords',
+    title: 'Password check',
+    none: 'No repeated or weak passwords.',
+    repeated: 'repeated: {{n}}',
+    weak: 'weak'
   },
   workspace: {
     newProject: 'New project',
@@ -181,6 +193,7 @@ export const en: Translation = {
     pin: 'Pin',
     unpin: 'Unpin',
     unmakeTemplate: 'No longer a template',
+    history: 'Version history',
     export: 'Export…',
     delete: 'Delete'
   },
@@ -250,6 +263,8 @@ export const en: Translation = {
     title: 'Import',
     damaged: 'The file is damaged or is not a Zarubka export',
     textFiles: 'md/txt files…',
+    passwordCsv: 'Password manager CSV…',
+    folder: 'Folder of notes…',
     encrypted: 'Encrypted file (.zrbx)…',
     password: 'Password of this file',
     submit: 'Import',
@@ -260,9 +275,45 @@ export const en: Translation = {
   image: {
     close: 'Close image'
   },
+  overview: {
+    title: 'Overview',
+    hide: 'Collapse overview',
+    show: 'Show overview',
+    empty: 'The outline, tasks, secrets and links of this project will show up here.',
+    outline: 'Outline',
+    progress: '{{done}} of {{total}}',
+    tasks: 'Tasks',
+    overdueCount: 'overdue: {{n}}',
+    overdueBy: 'overdue by {{n}} d',
+    today: 'today',
+    inDays: 'in {{n}} d',
+    doneCount: 'Done: {{n}}',
+    secrets: 'Secrets',
+    untitled: 'Untitled',
+    expires: 'expires {{date}}',
+    expired: 'expired {{date}}',
+    until: 'until {{date}}',
+    links: 'Links',
+    linksOut: 'Links to',
+    linksIn: 'Mentioned in',
+    line: 'l. {{n}}',
+    overdueTasks: 'Overdue tasks',
+    expiringSecrets: 'Expiring secrets'
+  },
+  history: {
+    title: 'Version history: {{name}}',
+    empty:
+      'No history yet: Zarubka keeps the previous text of a project when it changes, at most once every 15 minutes. Versions are kept for 30 days.',
+    legend: 'Highlighted lines are gone or changed since.',
+    restore: 'Restore this version'
+  },
+  qr: {
+    close: 'Close QR code'
+  },
   editor: {
     copyValue: 'Copy value',
     copyCode: 'Copy code',
+    showQr: 'Show QR code',
     totpSeconds: '{{n}}s',
     toggleTask: 'Mark done / not done',
     imageMissing: 'Image not found',
@@ -318,11 +369,18 @@ export const en: Translation = {
       lock: 'Lock',
       quit: 'Quit'
     },
+    reminders: {
+      today: 'Tasks for today: {{n}}',
+      overdue: 'Overdue: {{n}}',
+      expiring: 'Secrets expiring: {{n}}'
+    },
     dialog: {
       saveRecoveryKey: 'Save recovery key',
       recoveryKeyFile: 'Zarubka: recovery key',
       importNotes: 'Import notes',
       textNotes: 'Text notes',
+      importPasswords: 'Import passwords from CSV',
+      importFolder: 'Import a folder of notes',
       importEncrypted: 'Import encrypted file',
       exportMarkdown: 'Export to Markdown',
       exportEncrypted: 'Export to encrypted file',
@@ -331,7 +389,9 @@ export const en: Translation = {
     error: {
       tooManyFiles: 'Up to {{max}} files at a time',
       fileTooBig: '{{name}}: the file is larger than {{mb}} MB',
-      filesTooBig: 'Together the files are larger than {{mb}} MB'
+      filesTooBig: 'Together the files are larger than {{mb}} MB',
+      notPasswordCsv:
+        'This does not look like a password manager export: the file has no login or password columns'
     },
     touchId: {
       // macOS shows it as “Zarubka is trying to open your notes”

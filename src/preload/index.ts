@@ -26,10 +26,14 @@ const api: ZarubkaApi = {
   setGlobalShortcut: invoke('setGlobalShortcut'),
   getAutostart: invoke('getAutostart'),
   setAutostart: invoke('setAutostart'),
+  getReminders: invoke('getReminders'),
+  setReminders: invoke('setReminders'),
   getLanguage: invoke('getLanguage'),
   setLanguage: invoke('setLanguage'),
   saveRecoveryKeyFile: invoke('saveRecoveryKeyFile'),
   importTextFiles: invoke('importTextFiles'),
+  importPasswordCsv: invoke('importPasswordCsv'),
+  importNotesFolder: invoke('importNotesFolder'),
   trashImportedFiles: invoke('trashImportedFiles'),
   pickEncryptedFile: invoke('pickEncryptedFile'),
   importEncrypted: invoke('importEncrypted'),
@@ -43,6 +47,9 @@ const api: ZarubkaApi = {
   },
   onOpenProject: (cb) => {
     ipcRenderer.on('zarubka:open-project', (_event, id: string) => cb(id))
+  },
+  onOpenTasks: (cb) => {
+    ipcRenderer.on('zarubka:open-tasks', () => cb())
   },
   onCapture: (cb) => {
     const listener = (_event: unknown, id: string, text: string): void => cb(id, text)

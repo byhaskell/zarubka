@@ -1,12 +1,15 @@
 import { type BrowserWindow, ClipboardItem, clipboard, dialog, shell } from 'electron'
 import { chmod, readFile, stat, writeFile } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import type { Attachments, ProjectText } from '../shared/types'
 import { decodeText, textFileToProject } from './textImport'
 import { isExportData } from './validate'
 import { createExportContainer, dekFromPassword, readData } from './vault/container'
 import { MAX_VAULT_BYTES, readContainer, writeContainer } from './vault/file'
-import { t } from './i18n'
+import { currentLanguage, t } from './i18n'
+import { csvToProject } from './csvImport'
+import { folderToProjects, notesInFolder } from './folderImport'
+import { SECRET_TAG, SECRET_TAG_EN } from '../shared/secrets'
 
 const CLIPBOARD_CLEAR_MS = 60_000
 // text files of notes are a few MB; anything far bigger is not ours and only eats memory
@@ -72,6 +75,23 @@ let pickedEncryptedFile: string | null = null
 const safeFileName = (name: string): string =>
   name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'zarubka'
 
+/** Checks every size before reading anything, then reads one file at a time. */
+async function readTextFiles(paths: string[]): Promise<string[]> {
+  if (paths.length > MAX_TEXT_FILES)
+    throw new Error(t('main.error.tooManyFiles', { max: MAX_TEXT_FILES }))
+  const sizes = await Promise.all(paths.map(async (p) => (await stat(p)).size))
+  const tooBig = paths.find((_, i) => sizes[i] > MAX_TEXT_FILE_BYTES)
+  if (tooBig)
+    throw new Error(
+      t('main.error.fileTooBig', { name: basename(tooBig), mb: MAX_TEXT_FILE_BYTES / MB })
+    )
+  if (sizes.reduce((a, b) => a + b, 0) > MAX_IMPORT_BYTES)
+    throw new Error(t('main.error.filesTooBig', { mb: MAX_IMPORT_BYTES / MB }))
+  const texts: string[] = []
+  for (const p of paths) texts.push(decodeText(await readFile(p)))
+  return texts
+}
+
 export async function importTextFiles(
   win: BrowserWindow
 ): Promise<{ projects: ProjectText[]; count: number }> {
@@ -81,22 +101,55 @@ export async function importTextFiles(
     filters: [{ name: t('main.dialog.textNotes'), extensions: ['md', 'txt', 'markdown'] }]
   })
   if (canceled) return { projects: [], count: 0 }
-  if (filePaths.length > MAX_TEXT_FILES)
-    throw new Error(t('main.error.tooManyFiles', { max: MAX_TEXT_FILES }))
-  // check every size before reading anything, then read one file at a time
-  const sizes = await Promise.all(filePaths.map(async (p) => (await stat(p)).size))
-  const tooBig = filePaths.find((_, i) => sizes[i] > MAX_TEXT_FILE_BYTES)
-  if (tooBig)
-    throw new Error(
-      t('main.error.fileTooBig', { name: basename(tooBig), mb: MAX_TEXT_FILE_BYTES / MB })
-    )
-  if (sizes.reduce((a, b) => a + b, 0) > MAX_IMPORT_BYTES)
-    throw new Error(t('main.error.filesTooBig', { mb: MAX_IMPORT_BYTES / MB }))
-  const projects: ProjectText[] = []
-  for (const p of filePaths)
-    projects.push(textFileToProject(basename(p), decodeText(await readFile(p))))
+  const texts = await readTextFiles(filePaths)
   importedTextFiles = filePaths
-  return { projects, count: filePaths.length }
+  return {
+    projects: filePaths.map((p, i) => textFileToProject(basename(p), texts[i])),
+    count: filePaths.length
+  }
+}
+
+/** An export of Bitwarden, 1Password or KeePass; the file may go to the trash afterwards. */
+export async function importPasswordCsv(
+  win: BrowserWindow
+): Promise<{ projects: ProjectText[]; count: number }> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: t('main.dialog.importPasswords'),
+    properties: ['openFile'],
+    filters: [{ name: 'CSV', extensions: ['csv'] }]
+  })
+  if (canceled) return { projects: [], count: 0 }
+  const [path] = filePaths
+  const [text] = await readTextFiles([path])
+  const tag = currentLanguage() === 'en' ? SECRET_TAG_EN : SECRET_TAG
+  const project = csvToProject(basename(path), text, tag)
+  if (!project) throw new Error(t('main.error.notPasswordCsv'))
+  importedTextFiles = [path]
+  return { projects: [project], count: 1 }
+}
+
+/** An Obsidian vault or any folder of notes; the folder itself is never trashed. */
+export async function importNotesFolder(
+  win: BrowserWindow
+): Promise<{ projects: ProjectText[]; count: number }> {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: t('main.dialog.importFolder'),
+    properties: ['openDirectory']
+  })
+  if (canceled) return { projects: [], count: 0 }
+  const [dir] = filePaths
+  const files = await notesInFolder(dir, MAX_TEXT_FILES)
+  const texts = await readTextFiles(files.map((parts) => join(dir, ...parts)))
+  importedTextFiles = []
+  return {
+    projects: folderToProjects(
+      files.map((parts, i) => ({
+        parts,
+        content: textFileToProject(parts.at(-1) as string, texts[i]).content
+      }))
+    ),
+    count: files.length
+  }
 }
 
 export async function trashImportedFiles(): Promise<void> {

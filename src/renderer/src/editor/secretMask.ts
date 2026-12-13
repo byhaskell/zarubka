@@ -79,6 +79,32 @@ class CopyButton extends WidgetType {
   }
 }
 
+class QrButton extends WidgetType {
+  constructor(
+    readonly value: string,
+    readonly label: string,
+    readonly onQr: (value: string) => void
+  ) {
+    super()
+  }
+  eq(other: QrButton): boolean {
+    return other.value === this.value && other.label === this.label
+  }
+  toDOM(): HTMLElement {
+    const el = document.createElement('button')
+    el.className = 'zr-qr'
+    el.type = 'button'
+    el.title = this.label
+    el.setAttribute('aria-label', this.label)
+    el.textContent = 'QR'
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      this.onQr(this.value)
+    })
+    return el
+  }
+}
+
 const timers = new WeakMap<HTMLElement, ReturnType<typeof setInterval>>()
 
 /** The current 2FA code of a key, hidden like the key itself, with seconds left and a copy button. */
@@ -128,12 +154,18 @@ class TotpCode extends WidgetType {
   }
 }
 
-function build(view: EditorView, onCopy: (value: string) => Promise<void>): DecorationSet {
+type SecretActions = {
+  onCopy: (value: string) => Promise<void>
+  onQr: (value: string) => void
+}
+
+function build(view: EditorView, { onCopy, onQr }: SecretActions): DecorationSet {
   const { state } = view
   const cursorLines = new Set(state.selection.ranges.map((r) => state.doc.lineAt(r.head).number))
   const hovered = state.field(hoverLine)
   const label = i18n.t('editor.copyValue')
   const codeLabel = i18n.t('editor.copyCode')
+  const qrLabel = i18n.t('editor.showQr')
   const builder = new RangeSetBuilder<Decoration>()
   for (const s of state.field(secrets)) {
     const line = state.doc.line(s.line + 1)
@@ -145,6 +177,11 @@ function build(view: EditorView, onCopy: (value: string) => Promise<void>): Deco
       line.to,
       Decoration.widget({ widget: new CopyButton(s.value, label, onCopy), side: 1 })
     )
+    builder.add(
+      line.to,
+      line.to,
+      Decoration.widget({ widget: new QrButton(s.value, qrLabel, onQr), side: 1 })
+    )
     const totp = parseTotp(line.text.slice(0, s.from).replace(/[:\s]+$/, ''), s.value)
     if (totp) {
       const widget = new TotpCode(s.value, totp, revealed, codeLabel, onCopy)
@@ -155,18 +192,18 @@ function build(view: EditorView, onCopy: (value: string) => Promise<void>): Deco
 }
 
 /** Masks values in #доступи blocks; the line under the cursor or the mouse shows them. */
-export function secretMask(onCopy: (value: string) => Promise<void>): Extension {
+export function secretMask(actions: SecretActions): Extension {
   const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
       constructor(view: EditorView) {
-        this.decorations = build(view, onCopy)
+        this.decorations = build(view, actions)
       }
       update(u: ViewUpdate): void {
         const hoverChanged = u.startState.field(hoverLine) !== u.state.field(hoverLine)
         const relabel = u.transactions.some((t) => t.effects.some((e) => e.is(languageChanged)))
         if (u.docChanged || u.selectionSet || hoverChanged || relabel)
-          this.decorations = build(u.view, onCopy)
+          this.decorations = build(u.view, actions)
       }
     },
     {

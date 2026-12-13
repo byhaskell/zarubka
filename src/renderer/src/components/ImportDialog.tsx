@@ -22,6 +22,15 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const run = async (importFrom: () => Promise<void>): Promise<void> => {
+    setError('')
+    try {
+      await importFrom()
+    } catch (err) {
+      setError(failure(err))
+    }
+  }
+
   const importEncrypted = async (): Promise<void> => {
     setBusy(true)
     setError('')
@@ -51,16 +60,29 @@ export function ImportDialog({ update, flush, onClose }: Props): React.JSX.Eleme
             <button
               type="button"
               className="primary"
-              onClick={async () => {
-                setError('')
-                try {
-                  setImported(await importTextFilesInto(update))
-                } catch (err) {
-                  setError(failure(err))
-                }
-              }}
+              onClick={() => run(async () => setImported(await importTextFilesInto(update)))}
             >
               {t('import.textFiles')}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                run(async () =>
+                  setImported(await importTextFilesInto(update, window.zarubka.importPasswordCsv))
+                )
+              }
+            >
+              {t('import.passwordCsv')}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                run(async () => {
+                  if (await importTextFilesInto(update, window.zarubka.importNotesFolder)) onClose()
+                })
+              }
+            >
+              {t('import.folder')}
             </button>
             <button
               type="button"

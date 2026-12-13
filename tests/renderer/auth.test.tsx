@@ -325,6 +325,19 @@ test('the app locks itself after the idle timeout', async () => {
   expect(api.lock).toHaveBeenCalled()
 })
 
+test('a reminder click opens the tasks, also when it comes while locked', async () => {
+  const { listeners } = installApi()
+  render(<App />)
+  act(() => listeners.openTasks?.())
+  await enterPassword()
+  expect(await screen.findByRole('heading', { name: 'Задачі' })).toBeTruthy()
+
+  act(() => listeners.openProject?.('site'))
+  expect(await screen.findByRole('heading', { name: 'Сайт' })).toBeTruthy()
+  act(() => listeners.openTasks?.())
+  expect(await screen.findByRole('heading', { name: 'Задачі' })).toBeTruthy()
+})
+
 test('main can ask to open a project', async () => {
   const { listeners } = installApi()
   render(<App />)

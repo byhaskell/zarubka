@@ -122,6 +122,11 @@ vi.mock('../../src/main/capture', () => capture)
 const i18n = { initLanguage: vi.fn(), currentLanguage: () => 'uk' }
 const autostart = { startedHidden: vi.fn(() => false) }
 vi.mock('../../src/main/autostart', () => autostart)
+const reminders = {
+  remindIfDue: vi.fn((_now: Date, _onClick: () => void) => {}),
+  storeReminderDates: vi.fn()
+}
+vi.mock('../../src/main/reminders', () => reminders)
 vi.mock('../../src/main/i18n', () => i18n)
 const appMenu = { installAppMenu: vi.fn() }
 vi.mock('../../src/main/menu', () => appMenu)
@@ -322,6 +327,27 @@ describe('window', () => {
     win().events.emit('closed')
     registered()[2]()
     expect(win().setContentProtection).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('reminders', () => {
+  test('checked at start and every minute; a click opens the tasks in the window', async () => {
+    await start()
+    expect(reminders.remindIfDue).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(reminders.remindIfDue).toHaveBeenCalledTimes(2)
+    const [now, open] = reminders.remindIfDue.mock.calls[0]
+    expect(now).toBeInstanceOf(Date)
+    open()
+    expect(win().show).toHaveBeenCalled()
+    expect(win().webContents.send).toHaveBeenCalledWith('zarubka:open-tasks')
+  })
+
+  test('every unlock and save hands the projects over for their dates', async () => {
+    await start()
+    const projects = [{ id: 'p', name: 'P', content: '', createdAt: '', updatedAt: '' }]
+    registered()[4]({ projects, tags: [], settings: { autoLockMinutes: 5 } })
+    expect(reminders.storeReminderDates).toHaveBeenCalledWith(projects)
   })
 })
 

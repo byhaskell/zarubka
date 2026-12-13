@@ -2,8 +2,11 @@ import { expect, test } from 'vitest'
 import {
   byDueDate,
   daysUntil,
+  expiringSecretCount,
   findDates,
   localToday,
+  reminderCounts,
+  reminderDates,
   taskDate,
   urgentTaskCount
 } from '../../src/shared/dates'
@@ -63,4 +66,50 @@ test('open tasks go by date, the undated ones after them in their own order', ()
 test('urgent tasks are the open ones due today or before', () => {
   expect(urgentTaskCount(projects, '2026-12-04')).toBe(2)
   expect(urgentTaskCount(projects, '2026-11-30')).toBe(0)
+})
+
+test('a secret block expires on the date in its tag line; within a week it counts as expiring', () => {
+  const vault = (content: string): Project[] => [
+    { id: 's', name: 'S', content, createdAt: at, updatedAt: at }
+  ]
+  const content = [
+    'сертифікат #доступи @2026-12-10',
+    'key: a',
+    '',
+    'token #secrets @01.12.2026',
+    'value: b',
+    '',
+    'пізніше #доступи @2027-03-01',
+    'x: c',
+    '',
+    'ідея #ідея @2026-12-05',
+    '',
+    'без дати #доступи',
+    'expires: @2026-12-05'
+  ].join('\n')
+  expect(expiringSecretCount(vault(content), '2026-12-04')).toBe(2)
+  expect(expiringSecretCount(vault(content), '2026-11-20')).toBe(0)
+})
+
+test('reminders keep only the dates of open tasks and secret blocks, earliest first', () => {
+  const secrets: Project = {
+    id: 's',
+    name: 'S',
+    content: 'token #secrets @2026-12-08\nkey: a\n\nбез дати #доступи\nx: b',
+    createdAt: at,
+    updatedAt: at
+  }
+  expect(reminderDates([...projects, secrets])).toEqual({
+    tasks: ['2026-12-01', '2026-12-04', '2026-12-20'],
+    secrets: ['2026-12-08']
+  })
+})
+
+test('reminder counts: due today, overdue, and secrets expiring within a week', () => {
+  const dates = {
+    tasks: ['2026-12-01', '2026-12-04', '2026-12-04', '2026-12-20'],
+    secrets: ['2026-12-11', '2026-12-12']
+  }
+  expect(reminderCounts(dates, '2026-12-04')).toEqual({ today: 2, overdue: 1, expiring: 1 })
+  expect(reminderCounts(dates, '2026-11-01')).toEqual({ today: 0, overdue: 0, expiring: 0 })
 })

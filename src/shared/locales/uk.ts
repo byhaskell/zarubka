@@ -69,6 +69,11 @@ export const uk = {
     shortcutTaken: 'Комбінація зайнята іншою програмою.',
     autostart: 'Автозапуск',
     autostartHint: 'Запускати разом із системою: значок у треї, без вікна',
+    reminders: 'Нагадування',
+    remindersHint:
+      'Щодня о 9:00 нагадувати про задачі на сьогодні, прострочені й доступи, що спливають',
+    remindersPrivacy:
+      'Щоб нагадування приходили й тоді, коли Zarubka заблокована, поза сховищем зберігаються лише дати задач і доступів, без тексту. Вимкнення їх стирає.',
     openWith: 'Відкривати через {{method}}',
     screen: 'Запис екрана',
     screenHide: 'Ховати вікно від запису екрана, демонстрації й скриншотів',
@@ -117,6 +122,13 @@ export const uk = {
     importHint: 'Кожен md або txt файл стане окремим проєктом.',
     skip: 'Пропустити',
     chooseFiles: 'Вибрати файли…'
+  },
+  passwords: {
+    check: 'Перевірити паролі',
+    title: 'Перевірка паролів',
+    none: 'Повторюваних і слабких паролів немає.',
+    repeated: 'повторюється: {{n}}',
+    weak: 'слабкий'
   },
   workspace: {
     newProject: 'Новий проєкт',
@@ -180,6 +192,7 @@ export const uk = {
     unmakeTemplate: 'Більше не шаблон',
     pin: 'Закріпити',
     unpin: 'Відкріпити',
+    history: 'Історія версій',
     export: 'Експорт…',
     delete: 'Видалити'
   },
@@ -249,6 +262,8 @@ export const uk = {
     title: 'Імпорт',
     damaged: 'Файл пошкоджено або це не експорт Zarubka',
     textFiles: 'Файли md/txt…',
+    passwordCsv: 'CSV з менеджера паролів…',
+    folder: 'Папка з нотатками…',
     encrypted: 'Зашифрований файл (.zrbx)…',
     password: 'Пароль цього файлу',
     submit: 'Імпортувати',
@@ -259,9 +274,45 @@ export const uk = {
   image: {
     close: 'Закрити картинку'
   },
+  overview: {
+    title: 'Огляд',
+    hide: 'Згорнути огляд',
+    show: 'Показати огляд',
+    empty: "Тут з'являться зміст, задачі, доступи й посилання цього проєкту.",
+    outline: 'Зміст',
+    progress: '{{done}} з {{total}}',
+    tasks: 'Задачі',
+    overdueCount: 'прострочено: {{n}}',
+    overdueBy: 'прострочено на {{n}} дн.',
+    today: 'сьогодні',
+    inDays: 'через {{n}} дн.',
+    doneCount: 'Виконано: {{n}}',
+    secrets: 'Доступи',
+    untitled: 'Без назви',
+    expires: 'спливає {{date}}',
+    expired: 'сплив {{date}}',
+    until: 'до {{date}}',
+    links: 'Посилання',
+    linksOut: 'Веде на',
+    linksIn: 'Згадується в',
+    line: 'р. {{n}}',
+    overdueTasks: 'Прострочені задачі',
+    expiringSecrets: 'Доступи, що спливають'
+  },
+  history: {
+    title: 'Історія версій: {{name}}',
+    empty:
+      'Історії ще немає: Zarubka зберігає попередній текст проєкту, коли його змінюють, не частіше ніж раз на 15 хвилин. Версії живуть 30 днів.',
+    legend: 'Підсвічено рядки, яких тепер немає або які змінилися.',
+    restore: 'Відновити цю версію'
+  },
+  qr: {
+    close: 'Закрити QR-код'
+  },
   editor: {
     copyValue: 'Скопіювати значення',
     copyCode: 'Скопіювати код',
+    showQr: 'Показати QR-код',
     totpSeconds: '{{n}} с',
     toggleTask: 'Позначити виконаною / невиконаною',
     imageMissing: 'Картинку не знайдено',
@@ -317,11 +368,18 @@ export const uk = {
       lock: 'Заблокувати',
       quit: 'Завершити'
     },
+    reminders: {
+      today: 'Задачі на сьогодні: {{n}}',
+      overdue: 'Прострочені: {{n}}',
+      expiring: 'Доступи спливають: {{n}}'
+    },
     dialog: {
       saveRecoveryKey: 'Зберегти ключ відновлення',
       recoveryKeyFile: 'Zarubka: ключ відновлення',
       importNotes: 'Імпорт нотаток',
       textNotes: 'Текстові нотатки',
+      importPasswords: 'Імпорт паролів з CSV',
+      importFolder: 'Імпорт папки з нотатками',
       importEncrypted: 'Імпорт зашифрованого файлу',
       exportMarkdown: 'Експорт у Markdown',
       exportEncrypted: 'Експорт у зашифрований файл',
@@ -330,7 +388,9 @@ export const uk = {
     error: {
       tooManyFiles: 'За раз можна імпортувати до {{max}} файлів',
       fileTooBig: '{{name}}: файл більший за {{mb}} МБ',
-      filesTooBig: 'Разом файли більші за {{mb}} МБ'
+      filesTooBig: 'Разом файли більші за {{mb}} МБ',
+      notPasswordCsv:
+        'Це не схоже на експорт менеджера паролів: у файлі немає стовпців із логінами чи паролями'
     },
     touchId: {
       reason: 'відкрити нотатки',

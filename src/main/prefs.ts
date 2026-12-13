@@ -4,7 +4,13 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 /** Choices kept outside the vault: they are needed before it is unlocked. */
-type Prefs = { globalShortcut?: boolean; language?: unknown }
+type Prefs = {
+  globalShortcut?: boolean
+  language?: unknown
+  reminders?: boolean
+  reminderDates?: unknown
+  remindedOn?: string
+}
 
 const prefsPath = (): string => join(app.getPath('userData'), 'prefs.json')
 

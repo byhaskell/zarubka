@@ -51,6 +51,7 @@ type Listeners = {
   lock?: (reason: LockReason) => void
   systemUnlock?: () => void
   openProject?: (id: string) => void
+  openTasks?: () => void
   capture?: (id: string, text: string) => void
 }
 
@@ -87,6 +88,9 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
     onOpenProject: vi.fn((cb: (id: string) => void) => {
       listeners.openProject = cb
     }),
+    onOpenTasks: vi.fn((cb: () => void) => {
+      listeners.openTasks = cb
+    }),
     onCapture: vi.fn((cb: (id: string, text: string) => void) => {
       listeners.capture = cb
       return () => {
@@ -102,11 +106,24 @@ export function installApi(status: Partial<AppStatus> = {}, data: VaultData = de
     setGlobalShortcut: vi.fn(async (enabled: boolean) => ({ enabled, registered: enabled })),
     getAutostart: vi.fn(async () => false),
     setAutostart: vi.fn(async (enabled: boolean) => enabled),
+    getReminders: vi.fn(async () => true),
+    setReminders: vi.fn(async (enabled: boolean) => enabled),
     getLanguage: vi.fn(async (): Promise<Language> => 'uk'),
     setLanguage: vi.fn(async (_lang: Language) => {}),
     saveRecoveryKeyFile: vi.fn(async () => {}),
     importTextFiles: vi.fn(async () => ({
       projects: [{ name: 'notes', content: '- [ ] з файлу' }],
+      count: 1
+    })),
+    importPasswordCsv: vi.fn(async () => ({
+      projects: [{ name: 'bitwarden', content: 'GitHub #доступи\npassword: p\n' }],
+      count: 1
+    })),
+    importNotesFolder: vi.fn(async () => ({
+      projects: [
+        { id: 'folder:Робота', name: 'Робота', content: '' },
+        { name: 'План', parentId: 'folder:Робота', content: 'кроки' }
+      ],
       count: 1
     })),
     trashImportedFiles: vi.fn(async () => {}),

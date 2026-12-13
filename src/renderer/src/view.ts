@@ -5,6 +5,7 @@ export type View =
   | { kind: 'tag'; tag: string }
   | { kind: 'tasks'; done: boolean }
   | { kind: 'search'; query: string }
+  | { kind: 'passwords' }
   | { kind: 'settings' }
   | { kind: 'trash' }
 

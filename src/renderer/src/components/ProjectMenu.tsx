@@ -14,6 +14,7 @@ type Props = {
   onTemplate: () => void
   onPin: () => void
   onExport: () => void
+  onHistory: () => void
   onDelete: () => void
   onClose: () => void
 }
@@ -102,6 +103,9 @@ export function ProjectMenu(props: Props): React.JSX.Element {
               {project.pinned ? t('projectMenu.unpin') : t('projectMenu.pin')}
             </button>
           )}
+          <button type="button" role="menuitem" onClick={props.onHistory}>
+            {t('projectMenu.history')}
+          </button>
           <button type="button" role="menuitem" onClick={props.onExport}>
             {t('projectMenu.export')}
           </button>

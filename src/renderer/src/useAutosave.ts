@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { VaultData } from '../../shared/types'
+import { recordHistory } from '../../shared/history'
 
 const SAVE_DELAY_MS = 1000
 
@@ -52,7 +53,7 @@ export function useAutosave(): {
   const update = useCallback(
     (fn: (data: VaultData) => VaultData) => {
       if (!current.current) return
-      const next = fn(current.current)
+      const next = recordHistory(current.current, fn(current.current), new Date())
       current.current = next
       pending.current = next
       setData(next)

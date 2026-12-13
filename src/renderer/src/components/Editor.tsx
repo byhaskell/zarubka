@@ -3,7 +3,7 @@ import { highlightSelectionMatches } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { minimalSetup } from 'codemirror'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addTaskMarker, lineTags, nextTagLine, toggleTagOnLine } from '../../../shared/tags'
 import { attachmentRef } from '../../../shared/attachments'
 import { secretRanges } from '../../../shared/secrets'
@@ -27,6 +27,7 @@ import {
   wrapLink
 } from '../editor/selectionActions'
 import { ImageOverlay } from './ImageOverlay'
+import { QrOverlay } from './QrOverlay'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 
@@ -124,6 +125,9 @@ export function Editor(props: Props): React.JSX.Element {
   const latest = useRef(props)
   const [menu, setMenu] = useState<{ line: number; x: number; y: number } | null>(null)
   const [openImage, setOpenImage] = useState<string | null>(null)
+  const [qrValue, setQrValue] = useState<string | null>(null)
+  // stable, so a re-render does not restart the overlay's one-minute timer
+  const closeQr = useCallback(() => setQrValue(null), [])
   const [bar, setBar] = useState<{ x: number; y: number; canLink: boolean } | null>(null)
 
   useEffect(() => {
@@ -168,7 +172,10 @@ export function Editor(props: Props): React.JSX.Element {
           }
         ]),
         phrasesCompartment.of(searchPhrases(i18n.language)),
-        secretMask((value) => window.zarubka.copySecret(value)),
+        secretMask({
+          onCopy: (value) => window.zarubka.copySecret(value),
+          onQr: setQrValue
+        }),
         projectLinks({
           names: () => latest.current.links,
           exists: (name) => latest.current.linkExists(name),
@@ -318,6 +325,7 @@ export function Editor(props: Props): React.JSX.Element {
         />
       )}
       {openImage && <ImageOverlay src={openImage} onClose={() => setOpenImage(null)} />}
+      {qrValue !== null && <QrOverlay value={qrValue} onClose={closeQr} />}
     </div>
   )
 }

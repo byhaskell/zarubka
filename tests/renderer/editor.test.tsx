@@ -252,6 +252,33 @@ test('the copy button copies the secret and shows the result', async () => {
   await waitFor(() => expect(buttons[0].textContent).toBe('!'))
 })
 
+test('the QR button shows the value as a code that Escape, a click or a minute closes', () => {
+  installApi()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  render(<Harness initial={'#доступи\nuser: demo\npassword: s3cret'} />)
+  const qr = (): Element | null => document.querySelector('.qr-overlay svg path')
+  const buttons = screen.getAllByRole('button', { name: 'Показати QR-код' })
+  expect(buttons).toHaveLength(2)
+
+  fireEvent.mouseDown(buttons[1])
+  expect(qr()?.getAttribute('d')).toMatch(/^M\d/)
+  fireEvent.keyDown(document, { key: 'a' })
+  expect(qr()).not.toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(qr()).toBeNull()
+
+  fireEvent.mouseDown(buttons[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Закрити QR-код' }))
+  expect(qr()).toBeNull()
+
+  fireEvent.mouseDown(buttons[0])
+  act(() => vi.advanceTimersByTime(59_000))
+  expect(qr()).not.toBeNull()
+  act(() => vi.advanceTimersByTime(1000))
+  expect(qr()).toBeNull()
+  vi.useRealTimers()
+})
+
 test('hovering a line and leaving the editor updates the masking', () => {
   installApi()
   render(<Harness initial={'#доступи\nuser: demo'} />)
@@ -778,17 +805,48 @@ test('a date in an open task is marked, in red once it is past', () => {
   vi.setSystemTime(new Date(2026, 11, 4, 12))
   render(
     <Harness
-      initial={'- [ ] a @01.12.2026\n- [ ] b @2026-12-04\n- [x] c @01.12.2026\nтекст @01.12.2026'}
+      initial={
+        '- [ ] a @01.12.2026\n- [ ] b @2026-12-04\n- [x] c @01.12.2026\nтекст @01.12.2026\n\nтокен #доступи @01.12.2026\nk: v\n\nключ #доступи @2026-12-10\nk: v\n\nпізніше #доступи @2027-01-10\n\n- [ ] d @2026-12-30'
+      }
     />
   )
   expect(
     [...document.querySelectorAll('.zr-date')].map((d) => [d.textContent, d.className])
   ).toEqual([
     ['@01.12.2026', 'zr-date zr-date-overdue'],
-    ['@2026-12-04', 'zr-date'],
-    ['@01.12.2026', 'zr-date']
+    ['@2026-12-04', 'zr-date zr-date-today'],
+    ['@01.12.2026', 'zr-date'],
+    ['@01.12.2026', 'zr-date zr-date-overdue'],
+    ['@2026-12-10', 'zr-date zr-date-soon'],
+    ['@2027-01-10', 'zr-date'],
+    ['@2026-12-30', 'zr-date']
   ])
   vi.useRealTimers()
+})
+
+test('headings and the lines of a secret block are marked for their own look', () => {
+  installApi()
+  render(
+    <Harness
+      initial={
+        '## Реліз\nтекст\n```\n# не заголовок\n```\n\nstaging #доступи\nlogin: a\npassword: b\n\nкінець'
+      }
+    />
+  )
+  const lines = [...document.querySelectorAll('.cm-line')]
+  expect(lines.map((l) => l.className.replace('cm-line', '').trim())).toEqual([
+    'zr-heading',
+    '',
+    '',
+    '',
+    '',
+    '',
+    'zr-secret-line zr-secret-first',
+    'zr-secret-line',
+    'zr-secret-line zr-secret-last',
+    '',
+    ''
+  ])
 })
 
 // RFC 6238 test seed; at 59 s its 6-digit code is 287082 and is valid 1 s more

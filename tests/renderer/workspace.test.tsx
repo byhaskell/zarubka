@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { EditorView } from '@codemirror/view'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Workspace } from '../../src/renderer/src/Workspace'
@@ -740,6 +740,79 @@ test('the contents button shows only when the project has headings', () => {
   expect(screen.queryByRole('button', { name: 'Зміст' })).toBeNull()
 })
 
+test('the overview beside the note jumps to a line, and stays collapsed once collapsed', () => {
+  const { store } = setup(outlineData())
+  const toc = within(screen.getByRole('region', { name: 'Зміст' }))
+  fireEvent.click(toc.getByRole('button', { name: 'Production' }))
+  expect(cursorLine()).toBe(6)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Згорнути огляд' }))
+  expect(store.data.ui?.overviewHidden).toBe(true)
+  expect(screen.queryByRole('region', { name: 'Зміст' })).toBeNull()
+  fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
+  expect(screen.getByRole('button', { name: 'Показати огляд' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Показати огляд' }))
+  expect(store.data.ui?.overviewHidden).toBeUndefined()
+})
+
+test('a link in the overview opens the other project', () => {
+  const data = demoData()
+  data.projects[0].content += '\nДив. [[Сайт]]'
+  setup(data)
+  const links = within(screen.getByRole('region', { name: 'Посилання' }))
+  fireEvent.click(links.getByRole('button', { name: /Сайт/ }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Сайт' })).toBeTruthy()
+})
+
+test('the history of a project shows its versions, marks what changed since, and restores one', () => {
+  const data = demoData()
+  data.projects[2] = {
+    ...data.projects[2],
+    content: 'перший\nновий рядок\nкод #доступи\npin: 1234'
+  }
+  data.history = {
+    site: [
+      { at: '2026-12-10T09:00:00.000Z', content: 'перший\nстарий рядок\nкод #доступи\npin: 0000' },
+      { at: '2026-12-12T18:30:00.000Z', content: 'перший' }
+    ]
+  }
+  const { store } = setup(data)
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Історія версій' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Історія версій: Сайт' }))
+  const versions = dialog.getAllByRole('button', { name: /2026/ })
+  expect(versions).toHaveLength(2)
+  // the newest version is shown first
+  expect(versions[0].getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(versions[1])
+  expect(versions[1].getAttribute('aria-pressed')).toBe('true')
+  const lines = [...document.querySelectorAll('.history-line')]
+  expect(lines.map((l) => [l.textContent, l.classList.contains('changed')])).toEqual([
+    ['перший', false],
+    ['старий рядок', true],
+    ['код #доступи', false],
+    ['pin: ••••••••', true]
+  ])
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Відновити цю версію' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const site = store.data.projects.find((p) => p.id === 'site')
+  expect(site?.content).toBe('перший\nстарий рядок\nкод #доступи\npin: 0000')
+  expect(store.data.history?.site.at(-1)?.content).toBe(
+    'перший\nновий рядок\nкод #доступи\npin: 1234'
+  )
+  expect(screen.getByRole('heading', { level: 1, name: 'Сайт' })).toBeTruthy()
+})
+
+test('a project without history says when versions appear', () => {
+  setup()
+  openMenu('Сайт')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Історія версій' }))
+  expect(screen.getByText(/Історії ще немає/)).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 test('a project without headings says how to make one', () => {
   setup()
   fireEvent.click(sidebar().getByRole('button', { name: 'Сайт' }))
@@ -894,6 +967,61 @@ test('open tasks go by date with a due label, and due ones turn the task count r
   vi.useRealTimers()
 })
 
+test('a secret block with a date in its tag line shows when it expires; expiring ones turn the count red', () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 4, 12))
+  const data = demoData()
+  const secrets = () => sidebar().getByRole('button', { name: /доступи/ })
+  setup(data)
+  expect(secrets().querySelector('.count.urgent')).toBeNull()
+  cleanup()
+
+  data.projects[2] = {
+    ...data.projects[2],
+    content: 'сертифікат #доступи @2026-12-06\nkey: x\n\nхостинг #доступи @2027-02-01\nlogin: y'
+  }
+  setup(data)
+  expect(secrets().querySelector('.count.urgent')).not.toBeNull()
+  fireEvent.click(secrets())
+  expect([...document.querySelectorAll('.results .due')].map((d) => d.textContent)).toEqual([
+    '6 груд.',
+    '1 лют. 2027 р.'
+  ])
+  vi.useRealTimers()
+})
+
+test('the secrets list checks passwords: repeated and weak ones, masked, and not reopened later', () => {
+  const data = demoData()
+  data.projects[2] = {
+    ...data.projects[2],
+    content: 'хостинг #доступи\nlogin: me\npassword: s3cret'
+  }
+  const { store } = setup(data)
+  fireEvent.click(sidebar().getByRole('button', { name: /доступи/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Перевірити паролі' }))
+  expect(heading()).toBe('Перевірка паролів')
+  const rows = [...document.querySelectorAll('.results li')].map((li) => [
+    li.querySelector('.result-text')?.textContent,
+    li.querySelector('.due')?.textContent
+  ])
+  expect(rows).toEqual([
+    ['password: ••••••••', 'повторюється: 2 · слабкий'],
+    ['password: ••••••••', 'повторюється: 2 · слабкий']
+  ])
+  expect(store.data.ui?.lastView).toEqual({ kind: 'tag', tag: 'доступи' })
+  fireEvent.click(screen.getAllByRole('button', { name: /password: / })[1])
+  expect(heading()).toBe('Сайт')
+})
+
+test('with nothing to fix the password check says so', () => {
+  const data = demoData()
+  data.projects[0].content = data.projects[0].content.replace('s3cret', 'Tr1cky-Long-Phrase')
+  setup(data)
+  fireEvent.click(sidebar().getByRole('button', { name: /доступи/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Перевірити паролі' }))
+  expect(screen.getByText('Повторюваних і слабких паролів немає.')).toBeTruthy()
+})
+
 test('without due tasks the task count stays plain', () => {
   setup()
   expect(
@@ -945,7 +1073,13 @@ test('a project made a template is listed apart and left out of tasks, tags and 
 
   openMenu('Сайт')
   const items = screen.getAllByRole('menuitem').map((b) => b.textContent)
-  expect(items).toEqual(['Перейменувати', 'Більше не шаблон', 'Експорт…', 'Видалити'])
+  expect(items).toEqual([
+    'Перейменувати',
+    'Більше не шаблон',
+    'Історія версій',
+    'Експорт…',
+    'Видалити'
+  ])
   fireEvent.click(screen.getByRole('menuitem', { name: 'Більше не шаблон' }))
   expect(project(store, 'site')?.template).toBeUndefined()
   expect(screen.queryByText('Шаблони')).toBeNull()

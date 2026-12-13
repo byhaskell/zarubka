@@ -277,6 +277,19 @@ test('the global shortcut can be toggled and a taken combination is reported', a
   expect(screen.queryByText('Комбінація зайнята іншою програмою.')).toBeNull()
 })
 
+test('daily reminders are on until switched off', async () => {
+  const { api } = installApi()
+  renderSettings()
+  const box = checkbox(
+    'Щодня о 9:00 нагадувати про задачі на сьогодні, прострочені й доступи, що спливають'
+  )
+  await waitFor(() => expect(box.checked).toBe(true))
+  fireEvent.click(box)
+  await waitFor(() => expect(box.checked).toBe(false))
+  expect(api.setReminders).toHaveBeenCalledWith(false)
+  expect(screen.getByText(/поза сховищем зберігаються лише дати/)).toBeTruthy()
+})
+
 test('starting with the system is a switch that shows what the system reports', async () => {
   const { api } = installApi()
   api.setAutostart.mockResolvedValueOnce(false)

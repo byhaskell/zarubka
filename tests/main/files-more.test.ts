@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -147,6 +155,64 @@ test('only the files of the last import go to the trash, and only once', async (
   await files.trashImportedFiles()
   expect(trashed).toEqual([a, b])
   expect(existsSync(a)).toBe(true)
+})
+
+test('a password CSV becomes one project of secret blocks, and the CSV may go to the trash', async () => {
+  result = cancelled
+  expect(await files.importPasswordCsv(win)).toEqual({ projects: [], count: 0 })
+  const csv = join(dir, 'export.csv')
+  writeFileSync(csv, 'name,url,username,password\nGitHub,https://github.com,me,pa55\n')
+  result = open(csv)
+  expect(await files.importPasswordCsv(win)).toEqual({
+    projects: [
+      {
+        name: 'export',
+        content: 'GitHub #доступи\nurl: https://github.com\nlogin: me\npassword: pa55\n'
+      }
+    ],
+    count: 1
+  })
+  await files.trashImportedFiles()
+  expect(trashed).toEqual([csv])
+
+  await setLanguage('en')
+  try {
+    expect((await files.importPasswordCsv(win)).projects[0].content).toContain('GitHub #secrets')
+  } finally {
+    await setLanguage('uk')
+  }
+})
+
+test('a CSV without login or password columns is refused', async () => {
+  const csv = join(dir, 'table.csv')
+  writeFileSync(csv, 'a,b\n1,2\n')
+  result = open(csv)
+  await expect(files.importPasswordCsv(win)).rejects.toThrow('логінами чи паролями')
+})
+
+test('a notes folder becomes projects; its files never go to the trash', async () => {
+  result = cancelled
+  expect(await files.importNotesFolder(win)).toEqual({ projects: [], count: 0 })
+  mkdirSync(join(dir, 'Робота'))
+  writeFileSync(join(dir, 'Inbox.md'), 'see [[План]]')
+  writeFileSync(join(dir, 'Робота', 'План.md'), 'кроки')
+  result = open(dir)
+  expect(await files.importNotesFolder(win)).toEqual({
+    projects: [
+      { name: 'Inbox', content: 'see [[Робота › План]]' },
+      { id: 'folder:Робота', name: 'Робота', content: '' },
+      { name: 'План', parentId: 'folder:Робота', content: 'кроки' }
+    ],
+    count: 2
+  })
+  await files.trashImportedFiles()
+  expect(trashed).toEqual([])
+})
+
+test('a folder with more notes than one import takes is refused', async () => {
+  for (let i = 0; i <= 500; i++) writeFileSync(join(dir, `n${i}.md`), '')
+  result = open(dir)
+  await expect(files.importNotesFolder(win)).rejects.toThrow('500')
 })
 
 test('the backup folder comes from the dialog, or null when cancelled', async () => {

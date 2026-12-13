@@ -14,6 +14,7 @@ import { initLanguage } from './i18n'
 import { installAppMenu } from './menu'
 import { createLockRequester } from './autoLock'
 import { registerCaptureIpc, showCapture, showCaptureProjects } from './capture'
+import { remindIfDue, storeReminderDates } from './reminders'
 
 let mainWindow: BrowserWindow | null = null
 let session: Session
@@ -151,6 +152,7 @@ if (!app.requestSingleInstanceLock()) {
         contentProtection = data.settings.contentProtection !== false
         mainWindow?.setContentProtection(contentProtection)
         showCaptureProjects(data.projects)
+        storeReminderDates(data.projects)
       }
     )
     // the main window owns the vault data: it adds the line and saves it with everything else
@@ -160,6 +162,10 @@ if (!app.requestSingleInstanceLock()) {
       else showWindow()
     }
     setInterval(lockIfSystemIdle, IDLE_CHECK_MS)
+    const openTasks = (): void => showWindow().webContents.send('zarubka:open-tasks')
+    const remind = (): void => remindIfDue(new Date(), openTasks)
+    // a minute check survives sleep and a new day, where one long timer would not
+    setInterval(remind, IDLE_CHECK_MS)
     powerMonitor.on('lock-screen', () => lockSoon('system'))
     powerMonitor.on('suspend', () => lockSoon('system'))
     // Touch ID can only be asked once the Mac itself is unlocked again
@@ -178,6 +184,7 @@ if (!app.requestSingleInstanceLock()) {
       quit: () => app.quit()
     })
     app.on('activate', showWindow)
+    remind()
     initGlobalShortcut(() => {
       if (mainWindow?.isVisible() && mainWindow.isFocused()) mainWindow.hide()
       else showWindow()

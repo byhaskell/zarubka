@@ -1,11 +1,13 @@
 import { isAbsolute } from 'node:path'
 import { ATTACHMENT_ID } from '../shared/attachments'
+import { MAX_SNAPSHOTS } from '../shared/history'
 import {
   type Attachments,
   MAX_NAME_CHARS,
   MAX_RECENT,
   type Project,
   type ProjectText,
+  type Snapshot,
   type TagStyle,
   type TrashEntry,
   type VaultData
@@ -91,10 +93,22 @@ const isUi = (v: unknown): boolean =>
   isObject(v) &&
   optional(v.recent, (r) => arrayOf(r, MAX_RECENT, isStringUpTo(MAX_ID_CHARS))) &&
   optional(v.lastView, isSavedView) &&
-  optional(v.cursors, isCursors)
+  optional(v.cursors, isCursors) &&
+  optional(v.overviewHidden, isBoolean)
 
 const isTrashEntry = (v: unknown): v is TrashEntry =>
   isObject(v) && isProject(v.project) && isIsoDate(v.deletedAt)
+
+const isSnapshot = (v: unknown): v is Snapshot =>
+  isObject(v) && isIsoDate(v.at) && isStringUpTo(MAX_CONTENT_CHARS)(v.content)
+
+// keyed by project id: those in the trash keep theirs too
+const isHistory = (v: unknown): boolean =>
+  isObject(v) &&
+  Object.keys(v).length <= MAX_PROJECTS * 2 &&
+  Object.entries(v).every(
+    ([id, list]) => isStringUpTo(MAX_ID_CHARS)(id) && arrayOf(list, MAX_SNAPSHOTS, isSnapshot)
+  )
 
 const isTagStyle = (v: unknown): v is TagStyle =>
   isObject(v) &&
@@ -163,6 +177,7 @@ export function isVaultData(v: unknown): v is VaultData {
     !optional(v.trash, (t) => arrayOf(t, MAX_PROJECTS, isTrashEntry)) ||
     !optional(v.attachments, isAttachments) ||
     !optional(v.ui, isUi) ||
+    !optional(v.history, isHistory) ||
     !arrayOf(v.tags, MAX_TAGS, isTagStyle) ||
     !isAutoLockMinutes(s.autoLockMinutes) ||
     !optional(s.markdownHighlight, isBoolean) ||

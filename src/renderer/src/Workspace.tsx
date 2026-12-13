@@ -4,13 +4,16 @@ import type { Attachments, LineRef, Project, TrashEntry, VaultData } from '../..
 import { MAX_RECENT, type SavedView } from '../../shared/types'
 import { Editor } from './components/Editor'
 import { ExportDialog } from './components/ExportDialog'
+import { HistoryDialog } from './components/HistoryDialog'
 import { ImportDialog } from './components/ImportDialog'
+import { Overview } from './components/Overview'
 import { QuickSwitch } from './components/QuickSwitch'
 import { ResultsList } from './components/ResultsList'
 import { Sidebar } from './components/Sidebar'
 import { Settings } from './screens/Settings'
 import { Trash } from './screens/Trash'
-import { filterRefs, maskRefs, searchVisible } from '../../shared/secrets'
+import { filterRefs, isSecretTag, maskRefs, searchVisible } from '../../shared/secrets'
+import { type PasswordIssue, passwordIssues } from '../../shared/passwords'
 import { failure } from './failure'
 import { ImageTooLarge, toAttachment } from './screenshot'
 import type { View } from './view'
@@ -27,9 +30,13 @@ import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
 import { DraftIcon, ExportIcon, OutlineIcon, SavedIcon } from './components/icons'
 import { Picker } from './components/Picker'
+import { restoreVersion } from '../../shared/history'
 import { headings } from '../../shared/outline'
 import { findLinkedProject, renameWithLinks } from '../../shared/links'
 import { byDueDate, daysUntil, localToday, taskDate } from '../../shared/dates'
+
+/** What main asked to show: a project from the tray, or the tasks from a reminder. */
+export type OpenRequest = { id: string } | { tasks: true }
 
 type Props = {
   data: VaultData
@@ -38,7 +45,7 @@ type Props = {
   saveError: string | null
   saveStatus: 'saved' | 'draft'
   /** Set when the tray asks to open a project. */
-  openRequest: { id: string } | null
+  openRequest: OpenRequest | null
   onLock: () => void
 }
 
@@ -72,10 +79,19 @@ function dueLabel(ref: LineRef): React.ReactNode {
 const canReopen = (view: SavedView, projects: Project[]): boolean =>
   view.kind !== 'project' || projects.some((p) => p.id === view.id)
 
-/** What the vault keeps of a view: no jump to a line, and no search, whose field starts empty. */
+/** What the vault keeps of a view: no jump to a line, no search (its field starts empty), no check. */
 function savedView(view: View): SavedView | null {
   if (view.kind === 'project') return { kind: 'project', id: view.id }
-  return view.kind === 'search' ? null : view
+  return view.kind === 'search' || view.kind === 'passwords' ? null : view
+}
+
+function issueLabel(ref: LineRef): React.ReactNode {
+  const { repeats, weak } = ref as PasswordIssue
+  const parts = [
+    repeats > 1 && i18n.t('passwords.repeated', { n: repeats }),
+    weak && i18n.t('passwords.weak')
+  ].filter(Boolean)
+  return <span className="due due-overdue">{parts.join(' · ')}</span>
 }
 
 function nextProjectName(
@@ -100,6 +116,7 @@ export function Workspace({
   const { t } = useTranslation()
   const statusText = saveStatus === 'saved' ? t('workspace.saved') : t('workspace.draft')
   const [view, setView] = useState<View>(() => {
+    if (openRequest && 'tasks' in openRequest) return { kind: 'tasks', done: false }
     const saved = data.ui?.lastView
     if (!openRequest && saved && canReopen(saved, data.projects)) return saved
     const first = openRequest?.id ?? data.projects[0]?.id
@@ -126,7 +143,8 @@ export function Workspace({
   const [handledRequest, setHandledRequest] = useState(openRequest)
   if (openRequest !== handledRequest) {
     setHandledRequest(openRequest)
-    if (openRequest && data.projects.some((p) => p.id === openRequest.id))
+    if (openRequest && 'tasks' in openRequest) setView({ kind: 'tasks', done: false })
+    else if (openRequest && data.projects.some((p) => p.id === openRequest.id))
       setView({ kind: 'project', id: openRequest.id })
   }
   const deferredProjects = useDeferredValue(data.projects)
@@ -144,6 +162,7 @@ export function Workspace({
     | { kind: 'export'; projectId?: string }
     | { kind: 'switch' }
     | { kind: 'outline' }
+    | { kind: 'history'; projectId: string }
     | null
   >(null)
   const projectOpen = view.kind === 'project'
@@ -238,6 +257,8 @@ export function Workspace({
 
   const project = view.kind === 'project' ? data.projects.find((p) => p.id === view.id) : undefined
   const outline = project ? headings(project.content) : []
+  const historyProject =
+    dialog?.kind === 'history' ? data.projects.find((p) => p.id === dialog.projectId) : undefined
   const working = withoutTemplates(data.projects)
   const filter = (refs: LineRef[], query: string): LineRef[] =>
     filterRefs(refs, data.projects, query)
@@ -266,6 +287,7 @@ export function Workspace({
         onEmptyTrash={emptyTrash}
         onPin={(id, pinned) => setProject(id, () => ({ pinned: pinned || undefined }))}
         onExport={(id) => setDialog({ kind: 'export', projectId: id })}
+        onHistory={(id) => setDialog({ kind: 'history', projectId: id })}
         onImport={() => setDialog({ kind: 'import' })}
         onLock={onLock}
         searchField={searchField}
@@ -284,56 +306,76 @@ export function Workspace({
           </div>
         )}
         {view.kind === 'project' && project && (
-          <section className="project">
-            <header className="pane-header">
-              <h1>{project.name}</h1>
-              <span className={`save-status ${saveStatus}`} aria-live="polite" title={statusText}>
-                {saveStatus === 'saved' ? <SavedIcon /> : <DraftIcon />}
-                <span className="visually-hidden">{statusText}</span>
-              </span>
-              {outline.length > 0 && (
+          <div className="project-row">
+            <section className="project">
+              <header className="pane-header">
+                <h1>{project.name}</h1>
+                <span className={`save-status ${saveStatus}`} aria-live="polite" title={statusText}>
+                  {saveStatus === 'saved' ? <SavedIcon /> : <DraftIcon />}
+                  <span className="visually-hidden">{statusText}</span>
+                </span>
+                {outline.length > 0 && (
+                  <button
+                    type="button"
+                    className="header-tool"
+                    title={t('outline.title')}
+                    aria-label={t('outline.title')}
+                    onClick={() => setDialog({ kind: 'outline' })}
+                  >
+                    <OutlineIcon />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="header-tool"
-                  title={t('outline.title')}
-                  aria-label={t('outline.title')}
-                  onClick={() => setDialog({ kind: 'outline' })}
+                  title={t('workspace.export')}
+                  aria-label={t('workspace.export')}
+                  onClick={() => setDialog({ kind: 'export', projectId: project.id })}
                 >
-                  <OutlineIcon />
+                  <ExportIcon />
                 </button>
-              )}
-              <button
-                type="button"
-                className="header-tool"
-                title={t('workspace.export')}
-                aria-label={t('workspace.export')}
-                onClick={() => setDialog({ kind: 'export', projectId: project.id })}
-              >
-                <ExportIcon />
-              </button>
-            </header>
-            <Editor
-              key={project.id}
-              content={project.content}
-              line={view.line}
-              nonce={view.nonce}
-              styles={data.tags}
-              tags={tagNames}
-              markdown={data.settings.markdownHighlight !== false}
-              attachments={data.attachments ?? NO_ATTACHMENTS}
-              onImage={storeImage}
-              onChange={(content) => setProject(project.id, () => ({ content }))}
-              cursor={data.ui?.cursors?.[project.id]}
-              onCursor={(pos) => storeCursor(project.id, pos)}
-              links={linkLabels}
-              linkExists={(name) => findLinkedProject(data.projects, name) !== undefined}
-              onOpenLink={(name) => {
-                // the editor offers to open only links that exist
-                const target = findLinkedProject(data.projects, name) as Project
-                show({ kind: 'project', id: target.id })
-              }}
+              </header>
+              <Editor
+                key={project.id}
+                content={project.content}
+                line={view.line}
+                nonce={view.nonce}
+                styles={data.tags}
+                tags={tagNames}
+                markdown={data.settings.markdownHighlight !== false}
+                attachments={data.attachments ?? NO_ATTACHMENTS}
+                onImage={storeImage}
+                onChange={(content) => setProject(project.id, () => ({ content }))}
+                cursor={data.ui?.cursors?.[project.id]}
+                onCursor={(pos) => storeCursor(project.id, pos)}
+                links={linkLabels}
+                linkExists={(name) => findLinkedProject(data.projects, name) !== undefined}
+                onOpenLink={(name) => {
+                  // the editor offers to open only links that exist
+                  const target = findLinkedProject(data.projects, name) as Project
+                  show({ kind: 'project', id: target.id })
+                }}
+              />
+            </section>
+            <Overview
+              project={deferredProjects.find((p) => p.id === project.id) ?? project}
+              projects={deferredProjects}
+              collapsed={data.ui?.overviewHidden === true}
+              onOpen={(id, line) =>
+                show(
+                  line === null
+                    ? { kind: 'project', id }
+                    : { kind: 'project', id, line, nonce: Date.now() }
+                )
+              }
+              onToggle={() =>
+                update((d) => ({
+                  ...d,
+                  ui: { ...d.ui, overviewHidden: d.ui?.overviewHidden ? undefined : true }
+                }))
+              }
             />
-          </section>
+          </div>
         )}
         {view.kind === 'tasks' && (
           <ResultsList
@@ -376,6 +418,23 @@ export function Workspace({
             refs={maskRefs(findTagBlocks(working, view.tag), data.projects)}
             empty={t('workspace.noTagLines', { tag: view.tag })}
             onOpen={openRef}
+            // a date in a block's tag line is when it is due, e.g. when a secret expires
+            aside={dueLabel}
+          >
+            {isSecretTag(view.tag) && (
+              <button type="button" onClick={() => show({ kind: 'passwords' })}>
+                {t('passwords.check')}
+              </button>
+            )}
+          </ResultsList>
+        )}
+        {view.kind === 'passwords' && (
+          <ResultsList
+            title={t('passwords.title')}
+            refs={maskRefs(passwordIssues(working), data.projects)}
+            empty={t('passwords.none')}
+            onOpen={openRef}
+            aside={issueLabel}
           />
         )}
         {view.kind === 'search' && (
@@ -423,6 +482,18 @@ export function Workspace({
           onPick={(line) => {
             setDialog(null)
             show({ kind: 'project', id: project.id, line: Number(line), nonce: Date.now() })
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {historyProject && (
+        <HistoryDialog
+          project={historyProject}
+          snapshots={data.history?.[historyProject.id] ?? []}
+          onRestore={(content) => {
+            setDialog(null)
+            update((d) => restoreVersion(d, historyProject.id, content, new Date()))
+            show({ kind: 'project', id: historyProject.id })
           }}
           onClose={() => setDialog(null)}
         />

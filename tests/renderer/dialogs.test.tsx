@@ -83,6 +83,35 @@ test('imported text files can be kept in place', async () => {
   expect(api.trashImportedFiles).not.toHaveBeenCalled()
 })
 
+test('a password CSV becomes a project, and the CSV is offered to the trash', async () => {
+  const { api } = installApi()
+  const view = renderImport()
+  fireEvent.click(screen.getByRole('button', { name: 'CSV з менеджера паролів…' }))
+  expect(
+    await screen.findByText('Імпортовано файлів: 1. Перемістити оригінали в кошик?')
+  ).toBeTruthy()
+  expect(view.names()).toContain('bitwarden')
+  expect(api.importPasswordCsv).toHaveBeenCalled()
+})
+
+test('a notes folder comes in with its subprojects, and nothing is offered to the trash', async () => {
+  const { api } = installApi()
+  const view = renderImport()
+  fireEvent.click(screen.getByRole('button', { name: 'Папка з нотатками…' }))
+  await waitFor(() => expect(view.onClose).toHaveBeenCalled())
+  expect(view.names()).toEqual(expect.arrayContaining(['Робота', 'План']))
+  expect(api.trashImportedFiles).not.toHaveBeenCalled()
+})
+
+test('a cancelled folder import keeps the dialog open', async () => {
+  const { api } = installApi()
+  api.importNotesFolder.mockResolvedValueOnce({ projects: [], count: 0 })
+  const view = renderImport()
+  fireEvent.click(screen.getByRole('button', { name: 'Папка з нотатками…' }))
+  await waitFor(() => expect(api.importNotesFolder).toHaveBeenCalled())
+  expect(view.onClose).not.toHaveBeenCalled()
+})
+
 test('a cancelled text import changes nothing', async () => {
   const { api } = installApi()
   api.importTextFiles.mockResolvedValueOnce({ projects: [], count: 0 })

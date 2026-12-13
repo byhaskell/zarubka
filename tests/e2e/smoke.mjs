@@ -13,7 +13,7 @@ const PORT = 9350 + Math.floor(Math.random() * 500)
 const work = mkdtempSync(join(tmpdir(), 'zarubka-e2e-'))
 const userData = join(work, 'data')
 mkdirSync(userData)
-writeFileSync(join(userData, 'prefs.json'), JSON.stringify({ language: 'en' }))
+writeFileSync(join(userData, 'prefs.json'), JSON.stringify({ language: 'en', reminders: false }))
 
 // the app is started through a wrapper that keeps its window invisible; app paths still resolve to the repo
 const app = join(work, 'app')

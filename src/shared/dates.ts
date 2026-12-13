@@ -1,9 +1,11 @@
-import { findTasks } from './tags'
+import { SECRET_TAG, SECRET_TAG_EN } from './secrets'
+import { findTagBlocks, findTasks } from './tags'
 import type { LineRef, Project } from './types'
 
 // after a space or at the line start, so an e-mail like a@2026-12-20 is not a date
 const DATE = /(?<=^|\s)@(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})\.(\d{2})\.(\d{4}))(?=$|[\s,.;:!?)])/g
 const DAY_MS = 24 * 60 * 60 * 1000
+export const EXPIRY_WARNING_DAYS = 7
 
 export type DateMatch = { from: number; to: number; iso: string }
 
@@ -48,4 +50,38 @@ export function urgentTaskCount(projects: Project[], today: string): number {
     const due = taskDate(r.text)
     return due !== null && due <= today
   }).length
+}
+
+/** Secret blocks whose tag line holds a date that is past or less than a week away. */
+export function expiringSecretCount(projects: Project[], today: string): number {
+  return [SECRET_TAG, SECRET_TAG_EN]
+    .flatMap((tag) => findTagBlocks(projects, tag))
+    .filter((r) => {
+      const expires = taskDate(r.text)
+      return expires !== null && daysUntil(expires, today) <= EXPIRY_WARNING_DAYS
+    }).length
+}
+
+/** What reminders need while the vault is locked: dates only, no text. */
+export type ReminderDates = { tasks: string[]; secrets: string[] }
+
+const sortedDates = (refs: LineRef[]): string[] =>
+  refs.flatMap((r) => taskDate(r.text) ?? []).sort()
+
+export function reminderDates(projects: Project[]): ReminderDates {
+  return {
+    tasks: sortedDates(findTasks(projects, false)),
+    secrets: sortedDates([SECRET_TAG, SECRET_TAG_EN].flatMap((tag) => findTagBlocks(projects, tag)))
+  }
+}
+
+export function reminderCounts(
+  { tasks, secrets }: ReminderDates,
+  today: string
+): { today: number; overdue: number; expiring: number } {
+  return {
+    today: tasks.filter((d) => d === today).length,
+    overdue: tasks.filter((d) => d < today).length,
+    expiring: secrets.filter((d) => daysUntil(d, today) <= EXPIRY_WARNING_DAYS).length
+  }
 }

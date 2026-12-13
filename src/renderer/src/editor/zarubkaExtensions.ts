@@ -15,8 +15,10 @@ import {
   ViewPlugin,
   type ViewUpdate
 } from '@codemirror/view'
-import { findDates, localToday } from '../../../shared/dates'
-import { lineTags, TAG_RE, taskState, toggleTask } from '../../../shared/tags'
+import { daysUntil, EXPIRY_WARNING_DAYS, findDates, localToday } from '../../../shared/dates'
+import { headings } from '../../../shared/outline'
+import { isSecretTag } from '../../../shared/secrets'
+import { lineTags, TAG_RE, tagBlocks, taskState, toggleTask } from '../../../shared/tags'
 import type { TagStyle } from '../../../shared/types'
 import i18n from '../i18n'
 import { languageChanged } from './secretMask'
@@ -177,6 +179,16 @@ const doneTasks = ViewPlugin.fromClass(
 
 const dateMark = Decoration.mark({ class: 'zr-date' })
 const overdueMark = Decoration.mark({ class: 'zr-date zr-date-overdue' })
+const todayMark = Decoration.mark({ class: 'zr-date zr-date-today' })
+const soonMark = Decoration.mark({ class: 'zr-date zr-date-soon' })
+
+function dateDecoration(iso: string, today: string, task: boolean, secret: boolean): Decoration {
+  if (!task && !secret) return dateMark
+  if (iso < today) return overdueMark
+  if (task && iso === today) return todayMark
+  if (secret && daysUntil(iso, today) <= EXPIRY_WARNING_DAYS) return soonMark
+  return dateMark
+}
 
 const taskDates = ViewPlugin.fromClass(
   class {
@@ -194,12 +206,14 @@ const taskDates = ViewPlugin.fromClass(
         for (let pos = from; pos <= to; ) {
           const line = view.state.doc.lineAt(pos)
           const state = taskState(line.text)
-          if (state)
+          // the tag line of a secrets block may say when the secret expires
+          const secret = lineTags(line.text).some(isSecretTag)
+          if (state || secret)
             for (const d of findDates(line.text))
               builder.add(
                 line.from + d.from,
                 line.from + d.to,
-                state === 'open' && d.iso < today ? overdueMark : dateMark
+                dateDecoration(d.iso, today, state === 'open', secret)
               )
           pos = line.to + 1
         }
@@ -224,6 +238,45 @@ const flashed = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f)
 })
 
+/** Classes of whole lines: markdown headings and the lines of #доступи blocks. */
+function lineClasses(doc: Text): Map<number, string> {
+  const content = doc.toString()
+  const classes = new Map<number, string>()
+  for (const h of headings(content)) classes.set(h.line, 'zr-heading')
+  for (const b of tagBlocks(content)) {
+    if (!isSecretTag(b.tag)) continue
+    for (let i = b.startLine; i <= b.endLine; i++) {
+      const edge = [i === b.startLine && 'zr-secret-first', i === b.endLine && 'zr-secret-last']
+      classes.set(i, ['zr-secret-line', ...edge.filter(Boolean)].join(' '))
+    }
+  }
+  return classes
+}
+
+const blockLines = ViewPlugin.fromClass(
+  class {
+    lines: DecorationSet
+    constructor(view: EditorView) {
+      this.lines = this.build(view)
+    }
+    update(u: ViewUpdate): void {
+      if (u.docChanged) this.lines = this.build(u.view)
+    }
+    build(view: EditorView): DecorationSet {
+      const builder = new RangeSetBuilder<Decoration>()
+      const classes = [...lineClasses(view.state.doc)].sort(([a], [b]) => a - b)
+      for (const [line, cls] of classes)
+        builder.add(
+          view.state.doc.line(line + 1).from,
+          view.state.doc.line(line + 1).from,
+          Decoration.line({ class: cls })
+        )
+      return builder.finish()
+    }
+  },
+  { decorations: (v) => v.lines }
+)
+
 const theme = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'var(--surface)', color: 'var(--text)' },
   '.cm-scroller': { fontFamily: 'var(--note-font)', lineHeight: '1.6' },
@@ -241,5 +294,5 @@ const theme = EditorView.theme({
 })
 
 export function zarubkaExtensions(opts: Options): Extension[] {
-  return [notchGutter(opts), tagChips(opts), doneTasks, taskDates, flashed, theme]
+  return [notchGutter(opts), tagChips(opts), doneTasks, taskDates, blockLines, flashed, theme]
 }

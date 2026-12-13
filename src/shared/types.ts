@@ -36,6 +36,9 @@ export type SavedView =
   | { kind: 'settings' }
   | { kind: 'trash' }
 
+/** An earlier text of a project. */
+export type Snapshot = { at: string; content: string }
+
 /** A deleted project, kept for 30 days. */
 export type TrashEntry = { project: Project; deletedAt: string }
 
@@ -46,6 +49,8 @@ export type VaultData = {
   tags: TagStyle[]
   /** Missing in vaults from before 0.6: no images. */
   attachments?: Attachments
+  /** Earlier texts of projects, by project id, oldest first; missing before 0.10. */
+  history?: Record<string, Snapshot[]>
   /** Where the user was; missing in vaults from before 0.10. */
   ui?: {
     /** Ids of recently opened projects, the latest first. */
@@ -53,6 +58,8 @@ export type VaultData = {
     lastView?: SavedView
     /** Cursor offset in each project, by project id. */
     cursors?: Record<string, number>
+    /** The overview beside the note was collapsed. */
+    overviewHidden?: boolean
   }
   settings: {
     autoLockMinutes: number
@@ -125,6 +132,7 @@ export interface ZarubkaApi {
   onLockRequest(cb: (reason: LockReason) => void): void
   onSystemUnlock(cb: () => void): void
   onOpenProject(cb: (id: string) => void): void
+  onOpenTasks(cb: () => void): void
   /** A line from the quick capture window to add to a project; returns the unsubscribe. */
   onCapture(cb: (id: string, text: string) => void): () => void
   copyRecoveryKey(key: string): Promise<void>
@@ -139,10 +147,17 @@ export interface ZarubkaApi {
   /** Started by the system at login, hidden in the tray; returns what the system now reports. */
   getAutostart(): Promise<boolean>
   setAutostart(enabled: boolean): Promise<boolean>
+  /** Daily 9:00 notification; keeps task and secret dates, no text, outside the vault. */
+  getReminders(): Promise<boolean>
+  setReminders(enabled: boolean): Promise<boolean>
   getLanguage(): Promise<Language>
   setLanguage(lang: Language): Promise<void>
   saveRecoveryKeyFile(key: string): Promise<void>
   importTextFiles(): Promise<{ projects: ProjectText[]; count: number }>
+  /** Bitwarden, 1Password or KeePass CSV: one project; the file may be trashed afterwards. */
+  importPasswordCsv(): Promise<{ projects: ProjectText[]; count: number }>
+  /** Obsidian or any folder of notes; the folder is never trashed. */
+  importNotesFolder(): Promise<{ projects: ProjectText[]; count: number }>
   trashImportedFiles(): Promise<void>
   pickEncryptedFile(): Promise<string | null>
   importEncrypted(

@@ -7,7 +7,8 @@ import {
   withoutTemplates
 } from '../../../shared/projects'
 import { openTaskCount, tagCounts } from '../../../shared/tags'
-import { localToday, urgentTaskCount } from '../../../shared/dates'
+import { expiringSecretCount, localToday, urgentTaskCount } from '../../../shared/dates'
+import { isSecretTag } from '../../../shared/secrets'
 import { MAX_NAME_CHARS, type Project, type VaultData } from '../../../shared/types'
 import { tagStyle, type View } from '../view'
 import { ImportIcon, LockIcon, SettingsIcon } from './icons'
@@ -29,6 +30,7 @@ type Props = {
   onMove: (id: string, targetId: string | null) => void
   onTemplate: (id: string, template: boolean) => void
   onPin: (id: string, pinned: boolean) => void
+  onHistory: (id: string) => void
   /** Deletes everything in the trash for good. */
   onEmptyTrash: () => void
   onExport: (id: string) => void
@@ -48,6 +50,7 @@ export function Sidebar(props: Props): React.JSX.Element {
   const [choosing, setChoosing] = useState(false)
   const openTasks = useMemo(() => openTaskCount(projects), [projects])
   const urgent = useMemo(() => urgentTaskCount(projects, localToday()) > 0, [projects])
+  const expiring = useMemo(() => expiringSecretCount(projects, localToday()) > 0, [projects])
   const counts = useMemo(() => tagCounts(projects, data.tags), [projects, data.tags])
   const [renaming, setRenaming] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -211,6 +214,10 @@ export function Sidebar(props: Props): React.JSX.Element {
             setMenu(null)
             props.onExport(menuProject.id)
           }}
+          onHistory={() => {
+            setMenu(null)
+            props.onHistory(menuProject.id)
+          }}
           onTemplate={() => {
             setMenu(null)
             props.onTemplate(menuProject.id, !menuProject.template)
@@ -280,7 +287,9 @@ export function Sidebar(props: Props): React.JSX.Element {
                   {style.icon}
                 </span>
                 {tag}
-                <span className="count">{count}</span>
+                <span className={expiring && isSecretTag(tag) ? 'count urgent' : 'count'}>
+                  {count}
+                </span>
               </button>
             </li>
           )
