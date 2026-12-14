@@ -233,11 +233,13 @@ test('a cancelled prompt can be retried with the Touch ID button', async () => {
 })
 
 test('a hidden window prompts for Touch ID once it gets focus', async () => {
-  vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+  const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
   const { api } = installApi({ biometricEnabled: true })
   render(<App />)
   await screen.findByRole('button', { name: 'Touch ID' })
   expect(api.unlockWithBiometric).not.toHaveBeenCalled()
+  // a slow runner may attach the listener after the event: then the focus itself is seen
+  hasFocus.mockReturnValue(true)
   act(() => {
     window.dispatchEvent(new Event('focus'))
   })
