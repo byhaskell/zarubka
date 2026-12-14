@@ -2,6 +2,11 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.10.4 — 2026-12-14
+
+- **Cmd+W hides the window on macOS again**, as closing it does; it had stopped working when the menus were translated.
+- **On macOS the app leaves the Dock while its window is hidden.** It keeps running in the menu bar, and the Dock icon comes back when the window is shown. Started hidden at login, the app is in the menu bar only.
+
 ## 0.10.3 — 2026-12-14
 
 - **New app icon:** three grey notches and an amber one on graphite. The sign-in screen and the tray icon use the same mark.
