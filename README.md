@@ -182,7 +182,7 @@ Screenshots go along: a `.zrbx` carries the images of the exported text, and Mar
   - after 10 minutes of inactivity (configurable in the settings, 1–240 min);
   - when the screen locks and when the computer goes to sleep;
   - manually, with the "Lock" button.
-- Closing the window only hides it: the app stays in the macOS menu bar (in the tray on Windows and Linux). From the icon menu you can open any project directly, lock the app or quit it. While the app is locked the menu only has "Unlock…": project names are encrypted.
+- Closing the window only hides it: the app stays in the macOS menu bar (in the tray on Windows and Linux). From the icon menu you can open any project directly, lock the app or quit it. While the app is locked the menu only has "Unlock…": project names are encrypted. On macOS the last notch of the menu bar icon shows the state: red while the app is locked, green while it is unlocked.
 - **Cmd+Shift+Space** (Ctrl+Shift+Space) shows or hides Zarubka from any app; it can be turned off in the settings.
 - **Cmd+Option+Shift+Space** (Ctrl+Alt+Shift+Space), or "Quick capture…" in the icon menu, opens a small window over any app: type a line, pick a project (the last one used comes first, words narrow the list), press Enter, and the line is added at the end of that project. Esc or clicking elsewhere closes it without writing. The window only knows project names, never note text. While Zarubka is locked the shortcut opens the main window to unlock it. The same setting turns both shortcuts off.
 - To quit: Cmd+Q, the app menu or "Quit" in the icon menu. Everything is saved before exit.

@@ -3,10 +3,10 @@ import { LanguageSwitch } from '../components/LanguageSwitch'
 
 function Tally(): React.JSX.Element {
   return (
-    <svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-        <path d="M5 4v22M12 4v22M19 4v22M26 4v22" />
-        <path className="tally-strike" d="M2 22 31 8" />
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="3.4" strokeLinecap="round">
+        <path d="M5.4 4v22M11.8 4v22M18.2 4v22" />
+        <path className="tally-strike" d="M24.6 4v22" />
       </g>
     </svg>
   )

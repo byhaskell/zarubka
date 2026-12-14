@@ -9,8 +9,11 @@ class FakeTray {
   menu: Item[] = []
   tooltip = ''
   clicks: (() => void)[] = []
-  constructor(readonly icon: { path: string; setTemplateImage: ReturnType<typeof vi.fn> }) {
+  constructor(public icon: { path: string }) {
     FakeTray.created.push(this)
+  }
+  setImage(icon: { path: string }): void {
+    this.icon = icon
   }
   setToolTip(text: string): void {
     this.tooltip = text
@@ -32,7 +35,7 @@ vi.mock('electron', () => ({
     getAppPath: () => '/app'
   },
   Menu: { buildFromTemplate: (items: Item[]) => items },
-  nativeImage: { createFromPath: (path: string) => ({ path, setTemplateImage: vi.fn() }) },
+  nativeImage: { createFromPath: (path: string) => ({ path }) },
   Tray: FakeTray
 }))
 
@@ -85,12 +88,15 @@ test('before the tray exists there is nothing to update', async () => {
   expect(FakeTray.created).toHaveLength(0)
 })
 
-test('on macOS the icon is a template image and a click only opens the menu', async () => {
+test('on macOS the icon is red while locked, green while unlocked, and a click only opens the menu', async () => {
   setPlatform('darwin')
-  const { createTray } = await import('../../src/main/tray')
+  const { createTray, showTrayProjects } = await import('../../src/main/tray')
   createTray(actions)
-  expect(tray().icon.path).toBe(join('/app', 'resources', 'trayTemplate.png'))
-  expect(tray().icon.setTemplateImage).toHaveBeenCalledWith(true)
+  expect(tray().icon.path).toBe(join('/app', 'resources', 'trayLocked.png'))
+  showTrayProjects([project('a', 'A')])
+  expect(tray().icon.path).toBe(join('/app', 'resources', 'trayUnlocked.png'))
+  showTrayProjects(null)
+  expect(tray().icon.path).toBe(join('/app', 'resources', 'trayLocked.png'))
   expect(tray().tooltip).toBe('Zarubka')
   expect(tray().clicks).toHaveLength(0)
 })
@@ -102,8 +108,10 @@ test('elsewhere the packaged icon is used and a click shows the window', async (
     value: '/opt/zarubka/resources',
     configurable: true
   })
-  const { createTray } = await import('../../src/main/tray')
+  const { createTray, showTrayProjects } = await import('../../src/main/tray')
   createTray(actions)
+  expect(tray().icon.path).toBe(join('/opt/zarubka/resources', 'tray', 'tray.png'))
+  showTrayProjects([project('a', 'A')])
   expect(tray().icon.path).toBe(join('/opt/zarubka/resources', 'tray', 'tray.png'))
   tray().clicks[0]()
   expect(actions.show).toHaveBeenCalledOnce()

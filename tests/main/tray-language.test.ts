@@ -15,9 +15,10 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (name: string, fn: Handler) => handlers.set(name, fn) },
   clipboard: { readText: () => '', clear: () => {} },
   Menu: { buildFromTemplate: (items: Item[]) => items },
-  nativeImage: { createFromPath: () => ({ setTemplateImage: () => {} }) },
+  nativeImage: { createFromPath: () => ({}) },
   Tray: class {
     setToolTip(): void {}
+    setImage(): void {}
     on(): void {}
     setContextMenu(items: Item[]): void {
       menu = items

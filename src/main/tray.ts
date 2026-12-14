@@ -15,20 +15,18 @@ type Actions = {
 let tray: Tray | null = null
 let actions: Actions
 
-function trayIcon(): Electron.NativeImage {
+function trayIcon(locked: boolean): Electron.NativeImage {
   const dir = app.isPackaged
     ? join(process.resourcesPath, 'tray')
     : join(app.getAppPath(), 'resources')
   if (process.platform !== 'darwin') return nativeImage.createFromPath(join(dir, 'tray.png'))
-  // template images follow the menu bar's light/dark appearance; @2x is picked up automatically
-  const image = nativeImage.createFromPath(join(dir, 'trayTemplate.png'))
-  image.setTemplateImage(true)
-  return image
+  // in the menu bar the colour tells locked from unlocked; @2x is picked up automatically
+  return nativeImage.createFromPath(join(dir, locked ? 'trayLocked.png' : 'trayUnlocked.png'))
 }
 
 export function createTray(a: Actions): void {
   actions = a
-  tray = new Tray(trayIcon())
+  tray = new Tray(trayIcon(true))
   tray.setToolTip('Zarubka')
   if (process.platform !== 'darwin') tray.on('click', () => actions.show())
   showTrayProjects(null)
@@ -47,6 +45,7 @@ export function showTrayProjects(projects: Project[] | null): void {
       id: p.id,
       label: isSubproject(p, projects) ? `   › ${p.name}` : p.name
     }))
+  if (tray && process.platform === 'darwin') tray.setImage(trayIcon(entries === null))
   refreshTray()
 }
 
