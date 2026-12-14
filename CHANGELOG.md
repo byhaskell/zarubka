@@ -2,6 +2,12 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.10.3 — 2026-12-14
+
+- **New app icon:** three grey notches and an amber one on graphite. The sign-in screen and the tray icon use the same mark.
+- **Lock state in the macOS menu bar.** The menu bar icon is larger, and its last notch is red while the app is locked and green while it is unlocked.
+- The save icon no longer flickers when only the view changes, for example when the overview panel is shown or hidden.
+
 ## 0.10.2 — 2026-12-13
 
 - The bottom of the sidebar is one row, as in the new design: import, settings and lock on the left, the language switch on the right.
