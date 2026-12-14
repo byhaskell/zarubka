@@ -64,8 +64,12 @@ let idleSeconds: number
 let clipboardText: string
 let appEvents: ReturnType<typeof emitter>
 let powerEvents: ReturnType<typeof emitter>
+let dock: { hide: ReturnType<typeof vi.fn>; show: ReturnType<typeof vi.fn> } | undefined
 
 const app = {
+  get dock() {
+    return dock
+  },
   get isPackaged() {
     return packaged
   },
@@ -167,6 +171,7 @@ beforeEach(() => {
   clipboardText = ''
   appEvents = emitter()
   powerEvents = emitter()
+  dock = undefined
 })
 
 afterEach(() => {
@@ -299,6 +304,30 @@ describe('window', () => {
     appEvents.emit('activate')
     expect(win().restore).toHaveBeenCalled()
     expect(FakeWindow.created).toHaveLength(2)
+  })
+
+  test('on macOS the Dock icon is there only while the window is shown', async () => {
+    dock = { hide: vi.fn(), show: vi.fn(async () => {}) }
+    await start()
+    expect(dock.hide).not.toHaveBeenCalled()
+    win().events.emit('close', event())
+    win().events.emit('hide')
+    expect(dock.hide).toHaveBeenCalledOnce()
+    win().events.emit('show')
+    expect(dock.show).toHaveBeenCalledOnce()
+  })
+
+  test('started at login on macOS, the app is in the menu bar only', async () => {
+    dock = { hide: vi.fn(), show: vi.fn(async () => {}) }
+    autostart.startedHidden.mockReturnValueOnce(true)
+    await start()
+    expect(dock.hide).toHaveBeenCalledOnce()
+  })
+
+  test('elsewhere there is no Dock and hiding or showing the window still works', async () => {
+    await start()
+    expect(() => win().events.emit('hide')).not.toThrow()
+    expect(() => win().events.emit('show')).not.toThrow()
   })
 
   test('the global shortcut hides a focused window and shows it otherwise', async () => {

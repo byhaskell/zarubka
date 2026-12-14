@@ -43,6 +43,10 @@ function createWindow(showWhenReady = true): BrowserWindow {
 
   mainWindow.setContentProtection(contentProtection)
   if (showWhenReady) mainWindow.on('ready-to-show', () => mainWindow?.show())
+  else app.dock?.hide()
+  // while the window is hidden the app lives in the menu bar only: no Dock icon to quit from
+  mainWindow.on('hide', () => app.dock?.hide())
+  mainWindow.on('show', () => app.dock?.show())
   mainWindow.on('closed', () => (mainWindow = null))
 
   // closing only hides: the app keeps living in the tray until the user quits
