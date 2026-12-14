@@ -46,7 +46,14 @@ test('on macOS the app, edit and window menus speak the interface language', asy
     'Вставити',
     'Вибрати все'
   ])
-  expect(labels(submenu('windowMenu'))).toEqual(['Згорнути', 'Масштабувати', 'Усі вікна наперед'])
+  expect(labels(submenu('windowMenu'))).toEqual([
+    'Згорнути',
+    'Масштабувати',
+    'Закрити вікно',
+    'Усі вікна наперед'
+  ])
+  // Cmd+W hides the window only through the close role
+  expect(submenu('windowMenu').some((i) => i.role === 'close')).toBe(true)
   // no Reload: it drops unsaved text and desyncs the lock screen from main
   expect(JSON.stringify(menu())).not.toMatch(/reload|viewMenu/i)
 })
@@ -75,7 +82,12 @@ test('a language switch rebuilds the menu in the new language', async () => {
     'Paste',
     'Select All'
   ])
-  expect(labels(submenu('windowMenu'))).toEqual(['Minimize', 'Zoom', 'Bring All to Front'])
+  expect(labels(submenu('windowMenu'))).toEqual([
+    'Minimize',
+    'Zoom',
+    'Close Window',
+    'Bring All to Front'
+  ])
 })
 
 test('outside macOS there is no app menu and the window menu can close the window', async () => {

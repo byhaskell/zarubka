@@ -47,6 +47,7 @@ function template(): MenuItemConstructorOptions[] {
         ? [
             item('minimize', t('main.menu.minimize')),
             item('zoom', t('main.menu.zoom')),
+            item('close', t('main.menu.close')),
             separator,
             item('front', t('main.menu.front'))
           ]
