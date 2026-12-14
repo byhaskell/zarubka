@@ -4,6 +4,10 @@ import { recordHistory } from '../../shared/history'
 
 const SAVE_DELAY_MS = 1000
 
+/** Where the user was (`ui`) is saved too, but only edits count as unsaved work. */
+const sameWork = (a: VaultData | null, b: VaultData | null): boolean =>
+  (Object.keys({ ...a, ...b }) as (keyof VaultData)[]).every((k) => k === 'ui' || a?.[k] === b?.[k])
+
 /**
  * Vault data with debounced saving. Edits are queued synchronously in `update`,
  * so a lock or quit that arrives right after a keystroke still flushes it.
@@ -72,6 +76,6 @@ export function useAutosave(): {
     flush,
     error,
     clearError,
-    status: data === savedData ? 'saved' : 'draft'
+    status: sameWork(data, savedData) ? 'saved' : 'draft'
   }
 }

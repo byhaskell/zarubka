@@ -38,6 +38,20 @@ test('edits are saved once, 1000 ms after the last change', async () => {
   expect(result.current.status).toBe('saved')
 })
 
+test('where the user was is saved too, but it does not count as an unsaved edit', async () => {
+  vi.useFakeTimers()
+  const { api } = installApi()
+  const { result } = loaded()
+  act(() => result.current.update((d) => ({ ...d, ui: { ...d.ui, overviewHidden: true } })))
+  expect(result.current.status).toBe('saved')
+  await act(async () => vi.advanceTimersByTime(1000))
+  expect(api.save.mock.calls[0][0].ui?.overviewHidden).toBe(true)
+
+  act(() => result.current.update(rename('Змінено')))
+  act(() => result.current.update((d) => ({ ...d, ui: { ...d.ui, overviewHidden: undefined } })))
+  expect(result.current.status).toBe('draft')
+})
+
 test('the text a project had before an edit goes into its history', () => {
   installApi()
   const { result } = loaded()
