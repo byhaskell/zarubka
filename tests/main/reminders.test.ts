@@ -26,7 +26,7 @@ vi.mock('electron', () => ({
 const { remindersEnabled, remindIfDue, setReminders, storeReminderDates } = await import(
   '../../src/main/reminders'
 )
-const { readPrefs } = await import('../../src/main/prefs')
+const { readPrefs, writePrefs } = await import('../../src/main/prefs')
 
 const at = '2026-12-01T10:00:00.000Z'
 const project = (content: string): Project[] => [
@@ -34,7 +34,9 @@ const project = (content: string): Project[] => [
 ]
 const prefsFile = (): string => join(userData, 'prefs.json')
 const morning = new Date(2026, 11, 4, 9, 0)
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20))
+// prefs writes run one after another, so an empty one ends after those already started;
+// it fails too where the test makes writes fail
+const settle = (): Promise<void> => writePrefs({}).catch(() => {})
 
 beforeEach(() => {
   userData = mkdtempSync(join(tmpdir(), 'zarubka-reminders-'))
