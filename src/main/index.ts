@@ -44,9 +44,6 @@ function createWindow(showWhenReady = true): BrowserWindow {
   mainWindow.setContentProtection(contentProtection)
   if (showWhenReady) mainWindow.on('ready-to-show', () => mainWindow?.show())
   else app.dock?.hide()
-  // while the window is hidden the app lives in the menu bar only: no Dock icon to quit from
-  mainWindow.on('hide', () => app.dock?.hide())
-  mainWindow.on('show', () => app.dock?.show())
   mainWindow.on('closed', () => (mainWindow = null))
 
   // closing only hides: the app keeps living in the tray until the user quits
@@ -54,7 +51,7 @@ function createWindow(showWhenReady = true): BrowserWindow {
     // while quitting, the window may only go once the session is saved and locked
     if (quitting && !session.isUnlocked()) return
     event.preventDefault()
-    if (!quitting) mainWindow?.hide()
+    if (!quitting) hideWindow()
   })
 
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
@@ -92,7 +89,15 @@ function lockIfSystemIdle(): void {
   if (powerMonitor.getSystemIdleTime() >= autoLockMinutes * 60) lockSoon('user')
 }
 
+// while hidden the app lives in the menu bar only: no Dock icon to quit from. Not on the
+// window's 'hide' event: that also fires on minimize, which left no way back to the window
+function hideWindow(): void {
+  mainWindow?.hide()
+  app.dock?.hide()
+}
+
 function showWindow(): BrowserWindow {
+  app.dock?.show()
   const win = appWindow()
   if (win.isMinimized()) win.restore()
   win.show()
@@ -190,7 +195,7 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', showWindow)
     remind()
     initGlobalShortcut(() => {
-      if (mainWindow?.isVisible() && mainWindow.isFocused()) mainWindow.hide()
+      if (mainWindow?.isVisible() && mainWindow.isFocused()) hideWindow()
       else showWindow()
     }, capture)
   })

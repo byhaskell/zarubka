@@ -311,10 +311,21 @@ describe('window', () => {
     await start()
     expect(dock.hide).not.toHaveBeenCalled()
     win().events.emit('close', event())
-    win().events.emit('hide')
     expect(dock.hide).toHaveBeenCalledOnce()
-    win().events.emit('show')
+    trayActions().show()
     expect(dock.show).toHaveBeenCalledOnce()
+    const toggle = shortcut.initGlobalShortcut.mock.calls[0][0]
+    win().focused = true
+    toggle()
+    expect(dock.hide).toHaveBeenCalledTimes(2)
+  })
+
+  test('a minimized window keeps its Dock icon, though Electron reports it as hidden', async () => {
+    dock = { hide: vi.fn(), show: vi.fn(async () => {}) }
+    await start()
+    win().events.emit('minimize')
+    win().events.emit('hide')
+    expect(dock.hide).not.toHaveBeenCalled()
   })
 
   test('started at login on macOS, the app is in the menu bar only', async () => {
@@ -326,8 +337,10 @@ describe('window', () => {
 
   test('elsewhere there is no Dock and hiding or showing the window still works', async () => {
     await start()
-    expect(() => win().events.emit('hide')).not.toThrow()
-    expect(() => win().events.emit('show')).not.toThrow()
+    win().events.emit('close', event())
+    expect(win().hide).toHaveBeenCalledOnce()
+    trayActions().show()
+    expect(win().show).toHaveBeenCalledOnce()
   })
 
   test('the global shortcut hides a focused window and shows it otherwise', async () => {
