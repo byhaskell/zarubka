@@ -2,6 +2,10 @@
 
 What changed for users in each version. Files and checksums are on the [releases](https://github.com/byhaskell/zarubka/releases) page.
 
+## 0.10.5 — 2026-12-15
+
+- **A minimized window can be brought back again.** Since 0.10.4 minimizing the window, or leaving it for a full-screen app, also removed Zarubka from the Dock and Cmd+Tab. Now only closing the window (Cmd+W, the close button or the global shortcut) takes it out of the Dock.
+
 ## 0.10.4 — 2026-12-14
 
 - **Cmd+W hides the window on macOS again**, as closing it does; it had stopped working when the menus were translated.
